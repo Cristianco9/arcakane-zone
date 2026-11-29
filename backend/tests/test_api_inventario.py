@@ -2,7 +2,6 @@
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
-from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -11,7 +10,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
 from django.forms import inlineformset_factory
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -366,7 +365,7 @@ def test_pago_aprobado_escribe_un_movimiento_con_responsable(
     stock_inicial = oferta.stock
     detalle = pedido_con_item.detalles.first()
 
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         exito, _ = procesar_pago_simulado(pedido_con_item)
 
     assert exito is True
@@ -384,7 +383,7 @@ def test_pago_aprobado_escribe_un_movimiento_con_responsable(
 
 
 def test_pago_rechazado_no_escribe_movimiento(pedido_con_item, oferta):
-    with patch("pagos.services.random.random", return_value=0.99):
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         exito, _ = procesar_pago_simulado(pedido_con_item)
 
     assert exito is False

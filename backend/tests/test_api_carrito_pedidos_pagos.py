@@ -1,7 +1,5 @@
 """Pruebas del carrito, pedidos y pagos a través de la API REST."""
 from decimal import Decimal
-from unittest.mock import patch
-
 import pytest
 from django.test import override_settings
 from rest_framework.test import APIClient
@@ -299,7 +297,7 @@ def test_pago_aprobado(usuario_cliente, pedido_con_item, oferta):
     cantidad = pedido_con_item.detalles.first().cantidad
     client = _auth(usuario_cliente)
 
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         response = client.post(
             "/api/v1/pagos/",
             {"pedido": pedido_con_item.pk},
@@ -323,7 +321,7 @@ def test_pago_rechazado_devuelve_402_y_no_cambia_stock(
 ):
     stock_inicial = oferta.stock
 
-    with patch("pagos.services.random.random", return_value=0.95):
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         response = _auth(usuario_cliente).post(
             "/api/v1/pagos/",
             {"pedido": pedido_con_item.pk},
@@ -341,13 +339,13 @@ def test_pago_rechazado_devuelve_402_y_no_cambia_stock(
 def test_reintento_despues_de_rechazo(usuario_cliente, pedido_con_item):
     client = _auth(usuario_cliente)
 
-    with patch("pagos.services.random.random", return_value=0.95):
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         rechazado = client.post(
             "/api/v1/pagos/",
             {"pedido": pedido_con_item.pk},
             format="json",
         )
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         aprobado = client.post(
             "/api/v1/pagos/",
             {"pedido": pedido_con_item.pk},
@@ -567,7 +565,7 @@ def test_pago_tras_consultar_carrito_usa_el_precio_sincronizado(
     consulta = client.get("/api/v1/carrito/")
     assert consulta.json()["data"]["advertencias"][0]["codigo"] == "precio_cambiado"
 
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         pago = client.post(
             "/api/v1/pagos/", {"pedido": pedido_con_item.pk}, format="json"
         )

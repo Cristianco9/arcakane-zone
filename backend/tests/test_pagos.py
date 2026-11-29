@@ -4,9 +4,8 @@ Pruebas del pago simulado:
   - Rechazado: estado sigue pendiente, stock sin cambios, Venta NO generada
   - No se puede pagar un pedido ya pagado
 """
-from unittest.mock import patch
-
 import pytest
+from django.test import override_settings
 
 from pagos.models import IntentoPago, Venta
 from pagos.services import procesar_pago_simulado
@@ -15,7 +14,7 @@ from pedidos.models import Pedido
 
 @pytest.mark.django_db
 def test_pago_aprobado_cambia_estado_a_pagado(pedido_con_item):
-    with patch("pagos.services.random.random", return_value=0.0):  # 0.0 < 0.9 → aprobado
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         exito, _ = procesar_pago_simulado(pedido_con_item)
 
     assert exito is True
@@ -28,7 +27,7 @@ def test_pago_aprobado_descuenta_stock(pedido_con_item, oferta):
     stock_inicial = oferta.stock
     cantidad_pedida = pedido_con_item.detalles.first().cantidad
 
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         procesar_pago_simulado(pedido_con_item)
 
     oferta.refresh_from_db()
@@ -37,7 +36,7 @@ def test_pago_aprobado_descuenta_stock(pedido_con_item, oferta):
 
 @pytest.mark.django_db
 def test_pago_aprobado_genera_venta(pedido_con_item):
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         procesar_pago_simulado(pedido_con_item)
 
     assert Venta.objects.filter(pedido=pedido_con_item).exists()
@@ -49,7 +48,7 @@ def test_pago_aprobado_genera_venta(pedido_con_item):
 
 @pytest.mark.django_db
 def test_pago_rechazado_no_cambia_estado(pedido_con_item):
-    with patch("pagos.services.random.random", return_value=0.95):  # 0.95 >= 0.9 → rechazado
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         exito, _ = procesar_pago_simulado(pedido_con_item)
 
     assert exito is False
@@ -61,7 +60,7 @@ def test_pago_rechazado_no_cambia_estado(pedido_con_item):
 def test_pago_rechazado_no_descuenta_stock(pedido_con_item, oferta):
     stock_inicial = oferta.stock
 
-    with patch("pagos.services.random.random", return_value=0.95):
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         procesar_pago_simulado(pedido_con_item)
 
     oferta.refresh_from_db()
@@ -70,7 +69,7 @@ def test_pago_rechazado_no_descuenta_stock(pedido_con_item, oferta):
 
 @pytest.mark.django_db
 def test_pago_rechazado_no_genera_venta(pedido_con_item):
-    with patch("pagos.services.random.random", return_value=0.95):
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         procesar_pago_simulado(pedido_con_item)
 
     assert not Venta.objects.filter(pedido=pedido_con_item).exists()
@@ -79,7 +78,7 @@ def test_pago_rechazado_no_genera_venta(pedido_con_item):
 @pytest.mark.django_db
 def test_no_se_puede_pagar_pedido_ya_pagado(pedido_con_item):
     """Intentar pagar un pedido que ya fue pagado debe fallar."""
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         procesar_pago_simulado(pedido_con_item)
 
     # Segundo intento sobre el mismo pedido
