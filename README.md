@@ -131,6 +131,18 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
   cliente vuelva a consultar el carrito.
 - El frontend consulta `/api/v1/health/` para mostrar el estado de la API.
 
+### Pasarela de pago
+
+`POST /api/v1/pagos/` delega la decisión en `pagos.pasarelas.PasarelaPago`; el
+proveedor `simulado` es determinista (hash de semilla, pedido e intento) y se
+configura con `PAGOS_*`. El webhook público `POST /api/v1/pagos/webhook/` solo
+acepta eventos con firma HMAC válida; sin `PAGOS_WEBHOOK_SECRETO` rechaza todo.
+Con `PAGOS_SIMULADO_DIFERIDO=True` el pago responde `202` y queda `pendiente`
+hasta el webhook. Para añadir un proveedor, implementa `PasarelaPago`
+(`crear_cobro`, `consultar`, `verificar_firma`), regístralo en
+`pagos/pasarelas/registro.py` y define `PAGOS_PROVEEDOR`; no hace falta tocar
+`pagos/services.py`. Contrato y ejemplo de firma en [`docs/api/API.md`](docs/api/API.md).
+
 El acceso por rol (RBAC) se rige por `Rol.codigo` (`administrador`,
 `gestor_inventario`, `soporte`, `cliente`), asignado con `UsuarioRol` o
 `usuario.roles.add(rol)`. `administrador`, `is_staff` e `is_superuser` pasan
@@ -212,6 +224,7 @@ Toda la configuración está centralizada en el `.env` de la raíz. El Compose n
 | pgAdmin | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, `PGADMIN_PORT`, `PGADMIN_PUBLISHED_PORT`, `PGADMIN_MASTER_PASSWORD_REQUIRED` |
 | Frontend | `FRONTEND_PORT`, `FRONTEND_PUBLISHED_PORT`, `VITE_API_BASE_URL` |
 | Throttling / caché | `CACHE_TABLE`, `REDIS_URL`, `THROTTLE_NUM_PROXIES`, `THROTTLE_RATE_*`, `LOGIN_MAX_FAILED_ATTEMPTS`, `LOGIN_FAILURE_WINDOW_SECONDS`, `LOGIN_LOCKOUT_SECONDS` |
+| Pasarela de pagos | `PAGOS_PROVEEDOR`, `PAGOS_SIMULADO_MODO`, `PAGOS_TASA_APROBACION`, `PAGOS_SIMULADO_SEMILLA`, `PAGOS_SIMULADO_DIFERIDO`, `PAGOS_WEBHOOK_SECRETO`, `PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS` |
 
 Los contadores de la API usan una tabla de PostgreSQL (`django_cache`) creada
 automáticamente por el entrypoint con `createcachetable`; para usar Redis

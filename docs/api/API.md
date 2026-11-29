@@ -132,6 +132,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/pedidos/{pk}/cancelar/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pagos/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pagos/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
+| `/api/v1/pagos/webhook/` | público | público | público | público | firma HMAC; sin usuario |
 | `/api/v1/ventas/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/ventas/{pk}/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/soporte/contactos/` | administrador, soporte, cliente | público | administrador, soporte | administrador, soporte | propietario |
@@ -453,6 +454,82 @@ gana el primero y el otro recibe `409` sin efectos. Intento, venta, estado,
 stock y movimientos se escriben en una sola transacción. Las pruebas de
 concurrencia requieren PostgreSQL: `select_for_update` no bloquea en SQLite y
 se omiten explícitamente en otros motores.
+
+#### Pasarela de pago
+
+El servicio de pagos solo habla con la interfaz `pagos.pasarelas.PasarelaPago`
+(`crear_cobro`, `consultar`, `verificar_firma`). El proveedor se elige por
+configuración; añadir uno nuevo no requiere cambiar la lógica de pedidos.
+
+| Variable | Defecto | Significado |
+|---|---|---|
+| `PAGOS_PROVEEDOR` | `simulado` | Nombre del proveedor registrado; desconocido ⇒ error `pagos.E001` en `manage.py check`. |
+| `PAGOS_SIMULADO_MODO` | `tasa` | `tasa`, `aprobar` (siempre aprueba) o `rechazar` (siempre rechaza). |
+| `PAGOS_TASA_APROBACION` | `0.9` | Probabilidad de aprobación en modo `tasa`; debe estar entre 0 y 1. |
+| `PAGOS_SIMULADO_SEMILLA` | `arkane-zone-v1` | Semilla del hash estable; no puede estar vacía. |
+| `PAGOS_SIMULADO_DIFERIDO` | `False` | El cobro queda `pendiente` y se resuelve en el webhook. |
+| `PAGOS_WEBHOOK_SECRETO` | *(vacío)* | Secreto HMAC; sin él el webhook rechaza todo (falla cerrado). |
+| `PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS` | `300` | Desviación máxima aceptada en `X-Firma-Timestamp`. |
+
+El proveedor simulado no usa aleatoriedad: calcula
+`SHA256(f"{semilla}|{pedido_id}|{numero_intento}")`, compara los primeros 16
+hexadecimales (como entero sobre 2^64) con `PAGOS_TASA_APROBACION` y usa
+`SIM-<16 hex en mayúsculas>` como referencia. La misma semilla, pedido e intento
+dan siempre el mismo resultado, reproducible en demos.
+
+#### Webhook de pagos
+
+`POST /api/v1/pagos/webhook/` es público (sin usuario, sin CSRF) y aplica los
+throttles globales. Su única autenticación es la firma: HMAC-SHA256 en hexadecimal
+de `<timestamp>.<cuerpo crudo>`, con `PAGOS_WEBHOOK_SECRETO`, enviada en
+`X-Firma-Pago` y `X-Firma-Timestamp`; se compara con `hmac.compare_digest`. Fuera
+de tolerancia, ausente o con secreto sin configurar ⇒ `401 firma_invalida`.
+
+Cuerpo JSON: `id_evento` (cadena), `tipo` (`pago.aprobado` o `pago.rechazado`),
+`referencia` (la del `IntentoPago`) y datos opcionales. Solo un intento
+`pendiente` cambia de estado; el evento repetido responde `200` con
+`ya_procesado: true` y `Idempotent-Replayed: true`, y uno contradictorio sobre
+un estado final responde `409` sin modificar nada.
+
+Firma reproducible (el cuerpo enviado debe ser **exactamente** el que se firma):
+
+```python
+import hashlib, hmac, json, time
+
+cuerpo = json.dumps(
+    {"id_evento": "evt-1", "tipo": "pago.aprobado", "referencia": "SIM-1234567890ABCDEF"},
+    separators=(",", ":"),
+).encode()
+marca = str(int(time.time()))
+firma = hmac.new(
+    b"reemplaza-por-el-secreto-real", marca.encode() + b"." + cuerpo, hashlib.sha256
+).hexdigest()
+print(marca, firma, cuerpo.decode())
+```
+
+```bash
+curl -i -X POST http://localhost:8000/api/v1/pagos/webhook/ \
+  -H 'Content-Type: application/json' \
+  -H "X-Firma-Timestamp: $MARCA" -H "X-Firma-Pago: $FIRMA" \
+  --data-binary "$CUERPO"
+```
+
+| Código | `error.code` / respuesta | Ejemplo |
+|---|---|---|
+| `200` | `data.ya_procesado` | `{"success": true, "data": {"id_evento": "evt-1", "ya_procesado": false}}` |
+| `400` | `datos_invalidos` | `{"success": false, "error": {"code": "datos_invalidos", "message": "Datos de entrada inválidos."}}` |
+| `401` | `firma_invalida` | `{"success": false, "error": {"code": "firma_invalida", "message": "La firma del evento de pago no es válida."}}` |
+| `404` | `intento_no_encontrado` | `{"success": false, "error": {"code": "intento_no_encontrado", "message": "El intento de pago referenciado no existe."}}` |
+| `409` | `evento_conflictivo` | `{"success": false, "error": {"code": "evento_conflictivo", "message": "El evento contradice el estado actual del intento de pago."}}` |
+
+#### Modo diferido
+
+Con `PAGOS_SIMULADO_DIFERIDO=True`, `POST /api/v1/pagos/` responde `202 Accepted`
+con el intento `pendiente`; el pedido sigue pendiente y no hay descuento de stock,
+movimiento ni venta hasta que llega el webhook. Para demostrarlo: configura la
+variable y un secreto, reinicia el backend, paga un pedido, copia la
+`referencia` de la respuesta, firma un evento `pago.aprobado` con el script
+anterior y envíalo al webhook; la venta y el movimiento se crean una sola vez.
 
 ### Inventario (solo administrador)
 
