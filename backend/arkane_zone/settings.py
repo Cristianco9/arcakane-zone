@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "rest_framework.authtoken",
+    "drf_spectacular",
     "api",
     # Apps del proyecto
     "cuentas",
@@ -295,6 +296,10 @@ def ttl_token_desde_entorno() -> int:
 
 API_TOKEN_TTL_DAYS = ttl_token_desde_entorno()
 
+# Documentación interactiva: abierta en desarrollo por defecto y cerrada en
+# producción salvo que se force con la variable de entorno.
+API_DOCS_HABILITADA = env.bool("API_DOCS_HABILITADA", default=DEBUG)
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         # Primero: un token inválido/vencido debe dar 401, no 403.
@@ -308,6 +313,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "api.renderers.EnvelopeJSONRenderer",
     ],
+    "DEFAULT_SCHEMA_CLASS": "api.schema.ApiAutoSchema",
     "DEFAULT_PAGINATION_CLASS": "api.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "api.exceptions.api_exception_handler",
@@ -329,6 +335,41 @@ REST_FRAMEWORK = {
     "COMPACT_JSON": False,
     # Los importes viajan como cadenas decimales para no perder precisión.
     "COERCE_DECIMAL_TO_STRING": True,
+}
+
+# OpenAPI: la generación se hace siempre con `arkane_zone.settings_test`, que
+# fija los `SERVERS` y desactiva el throttling para que el YAML sea determinista.
+_servidor_render = env("RENDER_EXTERNAL_HOSTNAME", default="")
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Arcakane Zone API",
+    "DESCRIPTION": (
+        "API REST v1 de Arcakane Zone. Todas las respuestas exitosas usan el "
+        "sobre `{success: true, data: ...}` y los listados añaden "
+        "`pagination`. Los errores usan `{success: false, error: {code, message}}`. "
+        "La autenticación es `Authorization: Token <clave>` o sesión/cookie."
+    ),
+    "VERSION": "1.0.0",
+    "SCHEMA_PATH_PREFIX": r"/api/v[0-9]",
+    "SERVERS": (
+        [{"url": f"https://{_servidor_render}", "description": "Producción (Render)"}]
+        if _servidor_render
+        else []
+    )
+    + [{"url": "http://localhost:8000", "description": "Desarrollo local"}],
+    # Separa los campos de entrada de los de respuesta (ids/fechas de solo lectura).
+    "COMPONENT_SPLIT_REQUEST": True,
+    # La documentación es herramienta, no un recurso de negocio: se sirve en
+    # /schema/ y /docs/ pero no se incluye en el esquema generado.
+    "SERVE_INCLUDE_SCHEMA": False,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "api.schema.envolver_respuestas",
+    ],
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": True,
+        "tryItOutEnabled": True,
+    },
 }
 
 # CORS: el frontend puede vivir en otro origen (por ejemplo, un dominio

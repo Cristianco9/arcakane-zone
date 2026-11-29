@@ -21,6 +21,7 @@ from .views.auth import (
 )
 from .views.base import ApiNotFoundView, ApiRootView, HealthReadyView, HealthView
 from .views.carrito import CarritoItemDetalleView, CarritoItemsView, CarritoView
+from .views.documentacion import SchemaView, SwaggerView
 from .views.catalogo import (
     CategoriaViewSet,
     GeneroViewSet,
@@ -60,6 +61,9 @@ router.register("roles", RolViewSet, basename="rol")
 
 urlpatterns = [
     path("", ApiRootView.as_view(), name="api-root"),
+    # Documentación interactiva (acceso gobernado por API_DOCS_HABILITADA/DEBUG).
+    path("schema/", SchemaView.as_view(), name="api-schema"),
+    path("docs/", SwaggerView.as_view(), name="api-docs"),
     path("health/", HealthView.as_view(), name="api-health"),
     path("health/ready/", HealthReadyView.as_view(), name="api-health-ready"),
     # Autenticación y perfil

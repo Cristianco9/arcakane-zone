@@ -40,6 +40,17 @@ PEDIDOS_NOTIFICAR_CAMBIOS = False
 # La suite no depende del entorno: usa el TTL por defecto salvo override.
 API_TOKEN_TTL_DAYS = 7
 
+# Documentación disponible y esquema independiente del entorno: mismos SERVERS
+# en la máquina local y en CI para que el YAML generado sea reproducible.
+API_DOCS_HABILITADA = True
+SPECTACULAR_SETTINGS = {
+    **SPECTACULAR_SETTINGS,  # noqa: F405
+    "SERVERS": [
+        {"url": "http://localhost:8000", "description": "Desarrollo local"},
+        {"url": "https://arkanezone.co", "description": "Producción"},
+    ],
+}
+
 # Las vistas del admin renderizan estáticos; en tests no hay collectstatic
 # ni manifiesto de WhiteNoise, así que usamos el almacenamiento simple.
 STORAGES = {
