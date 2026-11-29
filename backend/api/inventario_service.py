@@ -45,13 +45,15 @@ def registrar_movimiento(
     detalle_pedido=None,
     clave_idempotencia=None,
     observacion="",
+    movimiento_compensado=None,
 ):
     """Aplica ``cantidad`` según la naturaleza del tipo y escribe el ledger.
 
     Devuelve ``(movimiento, creado)``. Si la clave de idempotencia o el detalle
     de pedido ya están registrados, devuelve el movimiento existente sin volver
     a tocar el stock: el propio libro mayor es la fuente de verdad de la
-    idempotencia.
+    idempotencia. ``movimiento_compensado`` es opcional y solo añade la
+    referencia al movimiento original que se está compensando (devolución).
     """
     if not isinstance(cantidad, int) or isinstance(cantidad, bool) or cantidad <= 0:
         raise ValueError("La cantidad del movimiento debe ser un entero positivo.")
@@ -115,6 +117,7 @@ def registrar_movimiento(
                 usuario_responsable=usuario,
                 detalle_pedido=detalle_pedido,
                 clave_idempotencia=clave,
+                movimiento_compensado=movimiento_compensado,
             )
             oferta_bloqueada.stock = posterior
             oferta_bloqueada.save(update_fields=["stock"])
