@@ -11,6 +11,7 @@ Sistema de gestión para una tienda de videojuegos. El repositorio está organiz
 | [`.env.example`](.env.example) | Plantilla única de variables de entorno para todo el stack |
 | [`render.yaml`](render.yaml) | Blueprint de despliegue del backend en Render |
 | [`docs/api/API.md`](docs/api/API.md) | Contrato de la API REST versionada (`/api/v1/`) |
+| [`docs/api/openapi.yaml`](docs/api/openapi.yaml) | Esquema OpenAPI versionado; acceso y colección `.http` en [`docs/api/http/`](docs/api/http/README.md) |
 
 > **Nota sobre el frontend:** el issue AZ-S1-22 menciona Next.js, pero el repositorio ya contiene un frontend inicializado con **Vite + React + TypeScript** (issue AZ-S2-01). El stack Docker se construyó sobre el frontend real y es agnóstico al framework: si más adelante se migra a Next.js, solo cambia el `Dockerfile` de `frontend/`.
 
@@ -135,6 +136,30 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
   `GET /api/v1/pedidos/{id}/historial/`. Cancelar un pedido pagado repone stock
   y crea un intento `reembolsado` sin borrar la `Venta`; los correos opcionales
   se activan con `PEDIDOS_NOTIFICAR_CAMBIOS=True`.
+
+#### Documentación OpenAPI
+
+- **Swagger UI:** <http://localhost:8000/api/v1/docs/> (también a través de Vite
+  en `http://localhost:5173/api/v1/docs/`). La interfaz usa el CDN de
+  `swagger-ui-dist`, sin añadir dependencias al backend.
+- **Esquema:** `GET /api/v1/schema/` devuelve YAML y `?format=json` devuelve JSON.
+  Es público con `DEBUG=True`; con `DEBUG=False` exige administrador, y
+  `API_DOCS_HABILITADA=False` lo cierra con `403` en cualquier entorno. Son
+  herramientas, no endpoints nuevos: no aparecen en el YAML versionado.
+- **Archivo versionado:** [`docs/api/openapi.yaml`](docs/api/openapi.yaml) describe
+  las 91 operaciones de los 53 recursos con ejemplos, paginación, idempotencia y
+  el sobre `{success, data, error}`. Se genera desde vistas y serializers; no se
+  edita a mano.
+- **Regenerar:** desde `backend/`, `python scripts/generar_openapi.py` reescribe el
+  YAML (fuerza `settings_test`, no lee `.env` y falla si hay errores,
+  advertencias o validación inválida). `python scripts/generar_openapi.py --check`
+  solo comprueba que esté al día: es lo que ejecuta CI en
+  `.github/workflows/backend.yml`.
+- **Importar:** File → Import en Postman o Create → Import file en Insomnia,
+  seleccionando `docs/api/openapi.yaml`; para las rutas protegidas define una
+  variable y envía `Authorization: Token {{token}}`. También hay peticiones
+  listas para VS Code REST Client o IntelliJ HTTP Client en
+  [`docs/api/http/`](docs/api/http/README.md), sin credenciales reales.
 
 ### Pasarela de pago
 

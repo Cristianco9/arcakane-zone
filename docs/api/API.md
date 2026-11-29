@@ -20,6 +20,50 @@ y se conservaron todos los existentes. Los campos históricos marcados como
 son la forma preferida. El sobre de respuesta y los códigos HTTP de esta guía
 no cambian.
 
+## Documentación interactiva (OpenAPI)
+
+El contrato también se publica como esquema OpenAPI 3.0.3 y Swagger UI. Son
+herramientas que leen las mismas vistas y serializers: no añaden endpoints ni
+cambian el comportamiento de la API.
+
+| Herramienta | Ruta | Uso |
+|---|---|---|
+| Esquema | `GET /api/v1/schema/` | YAML por defecto; `?format=json` para JSON |
+| Swagger UI | `GET /api/v1/docs/` | Pruebas interactivas desde el navegador |
+
+Ambas son públicas con `DEBUG=True`. Con `DEBUG=False` exigen un usuario
+administrador, y `API_DOCS_HABILITADA=False` las cierra con `403` en cualquier
+entorno (el valor por defecto sigue a `DEBUG`). `/schema/` y `/docs/` no se
+incluyen en el esquema generado porque son herramientas, no recursos de negocio.
+La interfaz usa el CDN de `swagger-ui-dist`; no se añade otra dependencia.
+
+El archivo versionado es [`openapi.yaml`](./openapi.yaml): cubre las 91
+operaciones de los 53 recursos de `/api/v1/`, con el sobre `{success, data,
+error}`, la paginación real, la idempotencia, las cabeceras HMAC del webhook y
+ejemplos de petición/respuesta. **No se edita a mano**; se regenera desde
+`backend/`:
+
+```bash
+python scripts/generar_openapi.py          # reescribe docs/api/openapi.yaml
+python scripts/generar_openapi.py --check  # solo comprueba que esté al día
+```
+
+La generación fuerza `DJANGO_SETTINGS_MODULE=arkane_zone.settings_test` (nunca
+lee `backend/.env`), fija los servidores `http://localhost:8000` y
+`https://arkanezone.co`, y falla si drf-spectacular emite errores o advertencias,
+si el esquema no valida o si el YAML desactualizado. Dos generaciones
+consecutivas producen el mismo hash. En CI, `.github/workflows/backend.yml`
+ejecuta `--check` y pide regenerar el archivo si hay diferencias.
+
+- **Postman:** File → Import → selecciona `docs/api/openapi.yaml` (o arrástralo).
+  Se crea una colección con operaciones y ejemplos; define la variable `token` y
+  usa `Authorization: Token {{token}}`. La colección histórica
+  [`Arcakane_Zone.postman_collection.json`](./Arcakane_Zone.postman_collection.json)
+  sigue disponible.
+- **Insomnia:** Create → Import file → `docs/api/openapi.yaml`.
+- **REST Client / IntelliJ HTTP Client:** la colección [`http/`](./http/README.md)
+  incluye un flujo con variables y valores de ejemplo, sin credenciales reales.
+
 ## Salud y trazabilidad
 
 | Ruta | Uso | Respuesta correcta | Respuesta con fallo |
@@ -93,6 +137,8 @@ abajo. Las reglas efectivas por ruta y método son:
 | Ruta | GET | POST | PUT/PATCH | DELETE | Nota |
 |---|---|---|---|---|---|
 | `/api/v1/` | público | público | público | público |  |
+| `/api/v1/schema/` | administrador | administrador | administrador | administrador | Público con DEBUG=True; OpenAPI YAML/JSON; API_DOCS_HABILITADA |
+| `/api/v1/docs/` | administrador | administrador | administrador | administrador | Público con DEBUG=True; Swagger UI; API_DOCS_HABILITADA |
 | `/api/v1/health/` | público | público | público | público |  |
 | `/api/v1/health/ready/` | público | público | público | público |  |
 | `/api/v1/{ruta}` | público | público | público | público | JSON 404 |
@@ -760,6 +806,7 @@ Las pruebas específicas de la API están en:
 - `tests/test_api_reportes_soporte.py`
 - `tests/test_api_usuarios_ventas.py`
 - `tests/test_api_contrato_modelo_normalizado.py`
+- `tests/test_api_openapi.py` (esquema, YAML versionado, acceso a `/docs/` y sobre)
 
 ## Compatibilidad con el sitio HTML
 
