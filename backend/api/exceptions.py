@@ -72,6 +72,29 @@ class ClaveIdempotenciaEnUso(ErrorDeNegocio):
     )
 
 
+class FirmaInvalida(APIException):
+    """Firma de webhook ausente, inválida o fuera de tolerancia."""
+
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_code = "firma_invalida"
+    default_detail = "La firma del evento de pago no es válida."
+
+
+class IntentoNoEncontrado(APIException):
+    """La referencia del evento no corresponde a ningún intento."""
+
+    status_code = status.HTTP_404_NOT_FOUND
+    default_code = "intento_no_encontrado"
+    default_detail = "El intento de pago referenciado no existe."
+
+
+class EventoConflictivo(ErrorDeNegocio):
+    """El evento contradice el estado final ya registrado del intento."""
+
+    default_code = "evento_conflictivo"
+    default_detail = "El evento contradice el estado actual del intento de pago."
+
+
 def respuesta_exitosa(
     data: Any = None,
     message: str | None = None,
