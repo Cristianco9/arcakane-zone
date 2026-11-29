@@ -63,6 +63,31 @@ class PedidoNoCancelable(ErrorDeNegocio):
     default_detail = "Solo se pueden cancelar pedidos en estado pendiente."
 
 
+class TransicionNoPermitida(ErrorDeNegocio):
+    """La transición no está en la matriz o está reservada al sistema (409)."""
+
+    default_code = "transicion_no_permitida"
+    default_detail = "La transición de estado no está permitida para este pedido."
+
+    def __init__(
+        self,
+        estado_actual=None,
+        estado_solicitado=None,
+        transiciones_permitidas=None,
+        matriz=None,
+        detail=None,
+    ):
+        super().__init__(
+            detail or self.default_detail,
+            extra={
+                "estado_actual": estado_actual,
+                "estado_solicitado": estado_solicitado,
+                "transiciones_permitidas": list(transiciones_permitidas or []),
+                "matriz": list(matriz or []),
+            },
+        )
+
+
 class ClaveIdempotenciaEnUso(ErrorDeNegocio):
     """La clave de idempotencia ya está ligada a otro pedido del usuario."""
 

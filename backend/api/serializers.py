@@ -24,7 +24,7 @@ from catalogo.models import (
 from cuentas.models import AuditoriaCuenta, Rol, Usuario
 from inventario.models import MotivoMovimientoInventario, MovimientoInventarioOfertaVideojuego
 from pagos.models import IntentoPago, Venta
-from pedidos.models import DetallePedido, EstadoPedido, Pedido
+from pedidos.models import DetallePedido, EstadoPedido, HistorialEstadoPedido, Pedido
 from pedidos.services import motivo_indisponibilidad
 from soporte.models import Contacto
 
@@ -558,6 +558,52 @@ class PedidoEstadoSerializer(serializers.Serializer):
                 "La única transición permitida por este endpoint es 'cancelado'."
             )
         return value
+
+
+class TransicionPedidoSerializer(serializers.Serializer):
+    """Cuerpo de ``POST /pedidos/{id}/transicion/`` (solo administradores)."""
+
+    estado = serializers.CharField(required=True, allow_blank=False)
+    observacion = serializers.CharField(
+        required=False, allow_blank=True, default=""
+    )
+
+    def validate_estado(self, value):
+        if value not in codigos_estado_pedido():
+            raise serializers.ValidationError(f'"{value}" no es un estado válido.')
+        return value
+
+
+class HistorialEstadoPedidoSerializer(serializers.ModelSerializer):
+    """Fila del historial; ``desde`` se calcula al ordenar el queryset."""
+
+    desde = serializers.SerializerMethodField()
+    hacia = serializers.CharField(source="estado_id", read_only=True)
+    actor = serializers.SerializerMethodField()
+
+    class Meta:
+        model = HistorialEstadoPedido
+        fields = ["desde", "hacia", "fecha", "observacion", "actor"]
+
+    def get_desde(self, obj):
+        return getattr(obj, "_estado_anterior", None)
+
+    def get_actor(self, obj):
+        if obj.actor_id is None:
+            return {"tipo": "sistema", "usuario": None}
+        roles = getattr(obj.actor, "_roles_cargados", None)
+        if roles is None:
+            roles = list(obj.actor.roles.values_list("codigo", flat=True))
+        es_gestion = (
+            obj.actor.is_staff
+            or getattr(obj.actor, "es_administrador", False)
+            or "administrador" in roles
+            or "soporte" in roles
+        )
+        tipo = "administracion" if es_gestion else "cliente"
+        if self.context.get("actor_enmascarado"):
+            return {"tipo": tipo, "usuario": None}
+        return {"tipo": tipo, "id": obj.actor_id, "usuario": obj.actor.username}
 
 
 # ── Pagos y ventas ───────────────────────────────────────────────────────────

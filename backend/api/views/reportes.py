@@ -1,8 +1,7 @@
 """Reportes de administración expuestos como recursos JSON de solo lectura."""
 from django.db.models import Count, Sum
-from rest_framework import serializers, status
+from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
-from rest_framework.response import Response
 
 from catalogo.models import (
     Categoria,
@@ -63,7 +62,13 @@ class DashboardView(ReporteBaseView):
             .order_by("estado")
         )
         conteo_estados = {e["estado"]: e["total"] for e in estados}
-        total_ventas = Venta.objects.aggregate(suma=Sum("total"))["suma"] or 0
+        # Los pedidos cancelados conservan su Venta, pero no cuentan como venta vigente.
+        total_ventas = (
+            Venta.objects.exclude(pedido__estado_id="cancelado").aggregate(
+                suma=Sum("total")
+            )["suma"]
+            or 0
+        )
 
         ofertas = _ofertas_catalogo()
         agotados = ofertas.publicadas().filter(stock=0, videojuego__activo=True)
@@ -113,7 +118,9 @@ class ReporteVentasView(ReporteBaseView):
         params.is_valid(raise_exception=True)
         datos = params.validated_data
 
-        ventas = Venta.objects.select_related("pedido", "pedido__cliente").prefetch_related(
+        ventas = Venta.objects.exclude(
+            pedido__estado_id="cancelado"
+        ).select_related("pedido", "pedido__cliente").prefetch_related(
             "pedido__detalles__oferta__videojuego",
             "pedido__detalles__oferta__plataforma",
             "pedido__detalles__oferta__estado_publicacion",
