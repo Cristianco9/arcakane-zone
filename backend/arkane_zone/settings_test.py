@@ -34,6 +34,8 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Desactiva el backend real de correo durante tests
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+# Las pruebas activan las notificaciones con override_settings cuando lo necesitan.
+PEDIDOS_NOTIFICAR_CAMBIOS = False
 
 # La suite no depende del entorno: usa el TTL por defecto salvo override.
 API_TOKEN_TTL_DAYS = 7
@@ -53,10 +55,10 @@ CACHES = {
     }
 }
 REST_FRAMEWORK = {
-    **REST_FRAMEWORK,
+    **REST_FRAMEWORK,  # noqa: F405
     "DEFAULT_THROTTLE_CLASSES": [],
     "DEFAULT_THROTTLE_RATES": {
-        scope: None for scope in REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
+        scope: None for scope in REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]  # noqa: F405
     },
 }
 THROTTLE_NUM_PROXIES = 0

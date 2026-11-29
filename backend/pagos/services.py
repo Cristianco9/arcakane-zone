@@ -14,7 +14,8 @@ from api.exceptions import (
 from api.inventario_service import StockInsuficiente, registrar_movimiento
 from catalogo.models import OfertaVideojuego
 from pedidos.models import Pedido
-from pedidos.services import revalidar_carrito
+from pedidos.services import cambiar_estado_pedido, revalidar_carrito
+from pedidos.transiciones import SISTEMA
 
 from .models import IntentoPago, Venta
 from .pasarelas import obtener_pasarela
@@ -137,6 +138,8 @@ def finalizar_intento(
 
     La reutiliza el webhook para los cobros pendientes. ``preparado`` evita
     volver a tomar los bloqueos cuando ya vienen del mismo ``procesar_pago``.
+    El cambio ``pendiente -> pagado`` pasa por el servicio único de transición,
+    que escribe el historial (AZ-S2-BE-13).
     """
     if preparado is None:
         preparado = _preparar_pedido_para_cobro(intento.pedido_id)
@@ -153,8 +156,14 @@ def finalizar_intento(
 
     if aprobado:
         _descontar_stock(bloqueado, detalles, ofertas)
+        cambiar_estado_pedido(
+            bloqueado.pk,
+            "pagado",
+            actor=None,
+            observacion=f"Pago aprobado (intento #{intento.pk}).",
+            origen=SISTEMA,
+        )
         bloqueado.estado_id = "pagado"
-        bloqueado.save(update_fields=["estado"])
         Venta.objects.create(
             pedido=bloqueado,
             intento_aprobado=intento,
