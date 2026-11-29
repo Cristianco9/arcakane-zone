@@ -252,6 +252,37 @@ CARRITO_MAX_CANTIDAD_POR_LINEA = max(
     1, env.int("CARRITO_MAX_CANTIDAD_POR_LINEA", default=20)
 )
 
+# ── Pasarela de pagos (AZ-S2-BE-12) ──────────────────────────────────────────
+# El proveedor se elige por nombre; un valor desconocido lo detecta el check
+# de configuración de pagos (pagos.E001) al arrancar.
+PAGOS_PROVEEDOR = env("PAGOS_PROVEEDOR", default="simulado").strip().lower()
+PAGOS_SIMULADO_MODO = env("PAGOS_SIMULADO_MODO", default="tasa").strip().lower()
+if PAGOS_SIMULADO_MODO not in {"tasa", "aprobar", "rechazar"}:
+    raise ImproperlyConfigured(
+        "PAGOS_SIMULADO_MODO debe ser 'tasa', 'aprobar' o 'rechazar'; "
+        f"se recibió '{PAGOS_SIMULADO_MODO}'."
+    )
+
+PAGOS_TASA_APROBACION = env.float("PAGOS_TASA_APROBACION", default=0.9)
+if not 0.0 <= PAGOS_TASA_APROBACION <= 1.0:
+    raise ImproperlyConfigured(
+        "PAGOS_TASA_APROBACION debe estar entre 0 y 1; "
+        f"se recibió {PAGOS_TASA_APROBACION}."
+    )
+
+PAGOS_SIMULADO_SEMILLA = env(
+    "PAGOS_SIMULADO_SEMILLA", default="arkane-zone-v1"
+).strip()
+if not PAGOS_SIMULADO_SEMILLA:
+    raise ImproperlyConfigured("PAGOS_SIMULADO_SEMILLA no puede estar vacía.")
+
+PAGOS_SIMULADO_DIFERIDO = env.bool("PAGOS_SIMULADO_DIFERIDO", default=False)
+# Sin secreto no hay firma posible: el webhook rechaza todo (fail closed).
+PAGOS_WEBHOOK_SECRETO = env("PAGOS_WEBHOOK_SECRETO", default="")
+PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS = max(
+    0, env.int("PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS", default=300)
+)
+
 # ── API REST ─────────────────────────────────────────────────────────────────
 # Autenticación por token propio (clientes desacoplados) y por sesión/cookie
 # (misma sesión que usa el sitio y el admin de Django).
