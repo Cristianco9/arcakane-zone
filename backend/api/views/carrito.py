@@ -1,5 +1,6 @@
 """Carrito de compras del usuario autenticado."""
 from django.db import transaction
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
@@ -15,6 +16,16 @@ from pedidos.services import (
 )
 
 from ..exceptions import ErrorDeNegocio, respuesta_exitosa
+from ..schema import (
+    EJEMPLO_CARRITO_ITEM_REQUEST,
+    EJEMPLO_CARRITO_ITEM_RESPONSE,
+    EJEMPLO_ERROR_400,
+    EJEMPLO_ERROR_401,
+    EJEMPLO_ERROR_403,
+    EJEMPLO_ERROR_404,
+    ESQUEMA_MENSAJE,
+    errores,
+)
 from ..serializers import (
     CarritoDetalleSerializer,
     CarritoItemCreateSerializer,
@@ -59,6 +70,37 @@ def _serializar_carrito(pedido, request, advertencias=None):
     return datos
 
 
+@extend_schema_view(
+    get=extend_schema(
+        tags=["carrito"],
+        summary="Ver el carrito activo",
+        description=(
+            "Devuelve el pedido en estado `pendiente` del usuario (o un carrito "
+            "vacío) y revalida precios/disponibilidad. `advertencias` lista los "
+            "cambios detectados."
+        ),
+        responses={
+            200: {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer", "nullable": True},
+                    "estado": {"type": "string", "example": "pendiente"},
+                    "total": {"type": "string", "example": "59.98"},
+                    "total_items": {"type": "integer", "example": 2},
+                    "detalles": {"type": "array", "items": {"type": "object"}},
+                    "advertencias": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+            **errores(401),
+        },
+    ),
+    delete=extend_schema(
+        tags=["carrito"],
+        summary="Vaciar el carrito activo",
+        description="Elimina todas las líneas del pedido pendiente del usuario.",
+        responses={200: ESQUEMA_MENSAJE, **errores(401)},
+    ),
+)
 class CarritoView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -84,6 +126,33 @@ class CarritoView(APIView):
         )
 
 
+@extend_schema(
+    tags=["carrito"],
+    summary="Agregar una oferta al carrito",
+    description=(
+        "Crea el pedido pendiente si aún no existe e incrementa la cantidad "
+        "cuando la oferta ya está en el carrito."
+    ),
+    request=CarritoItemCreateSerializer,
+    responses={
+        201: CarritoDetalleSerializer,
+        **errores(
+            400,
+            401,
+            403,
+            404,
+            409,
+            429,
+            ejemplos={
+                400: (EJEMPLO_ERROR_400,),
+                401: (EJEMPLO_ERROR_401,),
+                403: (EJEMPLO_ERROR_403,),
+                404: (EJEMPLO_ERROR_404,),
+            },
+        ),
+    },
+    examples=[EJEMPLO_CARRITO_ITEM_REQUEST, EJEMPLO_CARRITO_ITEM_RESPONSE],
+)
 class CarritoItemsView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -106,6 +175,36 @@ class CarritoItemsView(APIView):
         )
 
 
+@extend_schema_view(
+    get=extend_schema(
+        tags=["carrito"],
+        summary="Ver una línea del carrito",
+        description=(
+            "Devuelve una línea del pedido pendiente del usuario con su "
+            "disponibilidad actual."
+        ),
+        responses={200: CarritoDetalleSerializer, **errores(401, 404)},
+    ),
+    patch=extend_schema(
+        tags=["carrito"],
+        summary="Cambiar la cantidad de una línea",
+        description=(
+            "Cantidad 0 elimina la línea y responde con `data: null`; cualquier "
+            "otro valor actualiza la línea existente."
+        ),
+        request=CarritoItemUpdateSerializer,
+        responses={
+            200: CarritoDetalleSerializer,
+            **errores(400, 401, 404, 409, ejemplos={400: (EJEMPLO_ERROR_400,)}),
+        },
+    ),
+    delete=extend_schema(
+        tags=["carrito"],
+        summary="Quitar una línea del carrito",
+        description="Elimina la línea indicada del pedido pendiente.",
+        responses={200: ESQUEMA_MENSAJE, **errores(401, 404)},
+    ),
+)
 class CarritoItemDetalleView(APIView):
     permission_classes = [IsAuthenticated]
 

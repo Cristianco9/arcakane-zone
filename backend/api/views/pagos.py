@@ -4,6 +4,7 @@ import json
 from django.conf import settings
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -15,10 +16,107 @@ from pagos.services import clave_idempotencia_para, procesar_evento_pago, proces
 
 from ..exceptions import FirmaInvalida, respuesta_error, respuesta_exitosa
 from ..permissions import EsAdministrador
+from ..schema import (
+    EJEMPLO_ERROR_400,
+    EJEMPLO_ERROR_401,
+    EJEMPLO_ERROR_404,
+    EJEMPLO_PAGO_REQUEST,
+    EJEMPLO_PAGO_RESPONSE,
+    EJEMPLO_WEBHOOK_REQUEST,
+    EJEMPLO_WEBHOOK_RESPONSE,
+    ESQUEMA_EVENTO_WEBHOOK,
+    PARAM_IDEMPOTENCY_KEY,
+    RESP_IDEMPOTENT_REPLAYED,
+    errores,
+)
 from ..serializers import PagoCreateSerializer, PagoSerializer, VentaSerializer
 from ..utils import es_administrador, parse_fecha
 
+_PARAM_ID = OpenApiParameter(
+    "id",
+    int,
+    OpenApiParameter.PATH,
+    description="Identificador numérico del intento de pago.",
+)
 
+_CUERPO_WEBHOOK = {
+    "type": "object",
+    "required": ["id_evento", "tipo", "referencia"],
+    "properties": {
+        "id_evento": {
+            "type": "string",
+            "description": "Identificador único del evento en la pasarela.",
+        },
+        "tipo": {
+            "type": "string",
+            "enum": ["pago.aprobado", "pago.rechazado"],
+            "description": "Tipo de evento notificado.",
+        },
+        "referencia": {
+            "type": "string",
+            "description": "Referencia del intento de pago afectado.",
+        },
+    },
+}
+
+_FIRMA_WEBHOOK = [
+    OpenApiParameter(
+        "X-Firma-Pago",
+        str,
+        OpenApiParameter.HEADER,
+        required=True,
+        description="Firma HMAC del cuerpo crudo, en hexadecimal.",
+    ),
+    OpenApiParameter(
+        "X-Firma-Timestamp",
+        str,
+        OpenApiParameter.HEADER,
+        required=True,
+        description="Marca de tiempo usada en el HMAC.",
+    ),
+]
+
+_EJEMPLOS_ERROR_PAGO = {
+    400: (EJEMPLO_ERROR_400,),
+    401: (EJEMPLO_ERROR_401,),
+    404: (EJEMPLO_ERROR_404,),
+}
+
+
+@extend_schema(tags=["pagos"])
+@extend_schema_view(
+    create=extend_schema(
+        summary="Pagar un pedido",
+        description=(
+            "Procesa el cobro simulado del pedido. Con la misma "
+            "`Idempotency-Key` se devuelve el resultado original sin aplicar un "
+            "segundo cargo; la respuesta incluye `Idempotent-Replayed: true` "
+            "cuando ocurre. Según la pasarela responde 201 (aprobado), 202 "
+            "(diferido al webhook) o 402 (rechazado)."
+        ),
+        request=PagoCreateSerializer,
+        parameters=[PARAM_IDEMPOTENCY_KEY, RESP_IDEMPOTENT_REPLAYED],
+        responses={
+            201: PagoSerializer,
+            202: PagoSerializer,
+            **errores(400, 401, 402, 404, 409, 429, ejemplos=_EJEMPLOS_ERROR_PAGO),
+        },
+        examples=[EJEMPLO_PAGO_REQUEST, EJEMPLO_PAGO_RESPONSE],
+    ),
+    list=extend_schema(
+        summary="Listar intentos de pago",
+        description=(
+            "Lista paginada de intentos; los clientes solo ven los de sus pedidos."
+        ),
+        responses={200: PagoSerializer, **errores(401)},
+    ),
+    retrieve=extend_schema(
+        summary="Ver un intento de pago",
+        description="Detalle de un intento de pago visible para el usuario.",
+        parameters=[_PARAM_ID],
+        responses={200: PagoSerializer, **errores(401, 404)},
+    ),
+)
 class PagoViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -81,6 +179,28 @@ class PagoViewSet(
         return respuesta
 
 
+@extend_schema(
+    tags=["pagos"],
+    summary="Webhook de eventos de pago",
+    description=(
+        "Notificación de la pasarela. No usa sesión ni token: la petición se "
+        "autentica con la firma HMAC de las cabeceras `X-Firma-Pago` y "
+        "`X-Firma-Timestamp` sobre el cuerpo crudo. Con firma inválida responde "
+        "401 sin tocar la base de datos; un evento repetido devuelve el mismo "
+        "resultado con `Idempotent-Replayed: true`."
+    ),
+    auth=[],
+    request={"application/json": _CUERPO_WEBHOOK},
+    parameters=[
+        *_FIRMA_WEBHOOK,
+        RESP_IDEMPOTENT_REPLAYED,
+    ],
+    responses={
+        200: ESQUEMA_EVENTO_WEBHOOK,
+        **errores(400, 401, 409, ejemplos=_EJEMPLOS_ERROR_PAGO),
+    },
+    examples=[EJEMPLO_WEBHOOK_REQUEST, EJEMPLO_WEBHOOK_RESPONSE],
+)
 @method_decorator(csrf_exempt, name="dispatch")
 class PagoWebhookView(APIView):
     """Eventos de la pasarela: sin usuario, protegidos solo por firma HMAC."""
@@ -139,6 +259,32 @@ class PagoWebhookView(APIView):
         return respuesta
 
 
+@extend_schema(
+    tags=["ventas"],
+    description=(
+        "Ventas registradas, de solo lectura y solo para administración. "
+        "Filtros opcionales `desde` y `hasta` (YYYY-MM-DD) y `cliente` (id). "
+        "Las ventas de pedidos cancelados se excluyen."
+    ),
+    parameters=[
+        OpenApiParameter(
+            "desde", str, OpenApiParameter.QUERY, description="Fecha inicial (YYYY-MM-DD)."
+        ),
+        OpenApiParameter(
+            "hasta", str, OpenApiParameter.QUERY, description="Fecha final (YYYY-MM-DD)."
+        ),
+        OpenApiParameter(
+            "cliente", int, OpenApiParameter.QUERY, description="ID del cliente."
+        ),
+    ],
+    responses={
+        200: VentaSerializer,
+        **errores(400, 401, 403, 404, ejemplos=_EJEMPLOS_ERROR_PAGO),
+    },
+)
+@extend_schema_view(
+    retrieve=extend_schema(parameters=[_PARAM_ID])
+)
 class VentaViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = VentaSerializer
     permission_classes = [EsAdministrador]

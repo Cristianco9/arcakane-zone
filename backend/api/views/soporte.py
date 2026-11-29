@@ -1,4 +1,5 @@
 """Soporte: contactos y solicitudes de información."""
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
@@ -7,11 +8,51 @@ from soporte.models import Contacto
 
 from ..exceptions import respuesta_exitosa
 from ..permissions import PermisoContacto
+from ..schema import EJEMPLO_ERROR_400, errores
 from ..serializers import ContactoSerializer, SolicitudInformacionSerializer
 from ..throttling import AnonimoRateThrottle, ContactoRateThrottle, UsuarioRateThrottle
 from ..utils import es_administrador
 
+_PARAM_ID = OpenApiParameter(
+    "id",
+    int,
+    OpenApiParameter.PATH,
+    description="Identificador numérico del contacto.",
+)
 
+
+@extend_schema(
+    tags=["soporte"],
+    description=(
+        "Mensajes de contacto. La creación es pública y está limitada por "
+        "throttling; la lectura y gestión exigen autenticación (el cliente solo "
+        "ve los suyos y soporte/administración ven todos)."
+    ),
+    responses={
+        200: ContactoSerializer,
+        201: ContactoSerializer,
+        204: None,
+        **errores(400, 401, 403, 404, 429, ejemplos={400: (EJEMPLO_ERROR_400,)}),
+    },
+)
+@extend_schema_view(
+    retrieve=extend_schema(
+        summary="Ver un contacto",
+        parameters=[_PARAM_ID],
+    ),
+    update=extend_schema(
+        summary="Reemplazar un contacto",
+        parameters=[_PARAM_ID],
+    ),
+    partial_update=extend_schema(
+        summary="Editar parcialmente un contacto",
+        parameters=[_PARAM_ID],
+    ),
+    destroy=extend_schema(
+        summary="Eliminar un contacto",
+        parameters=[_PARAM_ID],
+    ),
+)
 class ContactoViewSet(viewsets.ModelViewSet):
     serializer_class = ContactoSerializer
     permission_classes = [PermisoContacto]
@@ -51,6 +92,20 @@ class ContactoViewSet(viewsets.ModelViewSet):
         serializer.save(**datos)
 
 
+@extend_schema(
+    tags=["soporte"],
+    summary="Solicitar información comercial",
+    description=(
+        "Crea un contacto de tipo «Solicitud de información». Es público y "
+        "está sujeto al mismo límite de solicitudes que el formulario de "
+        "contacto."
+    ),
+    request=SolicitudInformacionSerializer,
+    responses={
+        201: ContactoSerializer,
+        **errores(400, 429, ejemplos={400: (EJEMPLO_ERROR_400,)}),
+    },
+)
 class MayorInformacionView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [ContactoRateThrottle, AnonimoRateThrottle, UsuarioRateThrottle]

@@ -1,6 +1,7 @@
 """Pedidos del cliente y transiciones de estado."""
 from django.db.models import Count, Prefetch
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
@@ -15,6 +16,14 @@ from pedidos.transiciones import MANUAL
 
 from ..exceptions import PedidoNoCancelable, respuesta_exitosa
 from ..permissions import EsAdministrador
+from ..schema import (
+    EJEMPLO_ERROR_400,
+    EJEMPLO_ERROR_409,
+    EJEMPLO_HISTORIAL_RESPONSE,
+    EJEMPLO_TRANSICION_REQUEST,
+    EJEMPLO_TRANSICION_RESPONSE,
+    errores,
+)
 from ..serializers import (
     HistorialEstadoPedidoSerializer,
     PedidoEstadoSerializer,
@@ -23,6 +32,13 @@ from ..serializers import (
     codigos_estado_pedido,
 )
 from ..utils import es_administrador
+
+_PARAM_ID = OpenApiParameter(
+    "id",
+    int,
+    OpenApiParameter.PATH,
+    description="Identificador numérico del pedido.",
+)
 
 
 def _pedidos_visibles(usuario):
@@ -48,6 +64,78 @@ def _pedidos_visibles(usuario):
     return queryset
 
 
+@extend_schema(tags=["pedidos"])
+@extend_schema_view(
+    list=extend_schema(
+        summary="Listar pedidos",
+        description=(
+            "Lista paginada de pedidos del usuario autenticado (todos para "
+            "administración). Los carritos sin líneas se omiten."
+        ),
+        parameters=[
+            OpenApiParameter(
+                "estado",
+                str,
+                OpenApiParameter.QUERY,
+                required=False,
+                description=(
+                    "Filtra por código de estado del catálogo: pendiente, "
+                    "pagado, cancelado, en_preparacion, enviado o entregado."
+                ),
+            )
+        ],
+        responses={200: PedidoSerializer, **errores(400, 401)},
+    ),
+    retrieve=extend_schema(
+        summary="Ver un pedido",
+        description="Detalle de un pedido visible para el usuario.",
+        parameters=[_PARAM_ID],
+        responses={200: PedidoSerializer, **errores(401, 404)},
+    ),
+    partial_update=extend_schema(
+        summary="Cancelar un pedido",
+        description=(
+            "Cancela un pedido pendiente con `PATCH` y `{\"estado\": "
+            "\"cancelado\"}`. Solo se admite ese campo y ese destino."
+        ),
+        request=PedidoEstadoSerializer,
+        parameters=[_PARAM_ID],
+        responses={
+            200: PedidoSerializer,
+            **errores(
+                400,
+                401,
+                403,
+                404,
+                409,
+                ejemplos={
+                    400: (EJEMPLO_ERROR_400,),
+                    409: (EJEMPLO_ERROR_409,),
+                },
+            ),
+        },
+    ),
+    cancelar=extend_schema(
+        summary="Cancelar un pedido (alias)",
+        description="Alias de la cancelación mediante `POST /pedidos/{id}/cancelar/`.",
+        request=None,
+        parameters=[_PARAM_ID],
+        responses={
+            200: PedidoSerializer,
+            **errores(401, 403, 404, 409, ejemplos={409: (EJEMPLO_ERROR_409,)}),
+        },
+    ),
+    historial=extend_schema(
+        summary="Historial de estados del pedido",
+        description=(
+            "Historial cronológico de transiciones. Clientes y soporte ven el "
+            "actor enmascarado por tipo; administración ve el usuario."
+        ),
+        parameters=[_PARAM_ID],
+        responses={200: HistorialEstadoPedidoSerializer, **errores(401, 404)},
+        examples=[EJEMPLO_HISTORIAL_RESPONSE],
+    ),
+)
 class PedidoViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PedidoSerializer
     permission_classes = [IsAuthenticated]
@@ -168,6 +256,31 @@ class PedidoViewSet(viewsets.ReadOnlyModelViewSet):
             raise NotFound("El pedido no existe.") from exc
 
 
+@extend_schema(
+    tags=["pedidos"],
+    summary="Transición administrativa de pedido",
+    description=(
+        "Permite a administración avanzar el pedido a otro estado válido según "
+        "las transiciones permitidas. Registra actor y observación en el historial."
+    ),
+    request=TransicionPedidoSerializer,
+    parameters=[_PARAM_ID],
+    responses={
+        200: PedidoSerializer,
+        **errores(
+            400,
+            401,
+            403,
+            404,
+            409,
+            ejemplos={
+                400: (EJEMPLO_ERROR_400,),
+                409: (EJEMPLO_ERROR_409,),
+            },
+        ),
+    },
+    examples=[EJEMPLO_TRANSICION_REQUEST, EJEMPLO_TRANSICION_RESPONSE],
+)
 class PedidoTransicionView(APIView):
     """Transición administrativa: vista explícita para que RBAC se evalúe
     antes de cualquier verificación de método (401/403, nunca 405)."""
