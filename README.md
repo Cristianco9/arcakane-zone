@@ -130,6 +130,11 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
   `POST /api/v1/pagos/` responde `409` con `error.details.ajustes` hasta que el
   cliente vuelva a consultar el carrito.
 - El frontend consulta `/api/v1/health/` para mostrar el estado de la API.
+- Ciclo de vida del pedido: `POST /api/v1/pedidos/{id}/transicion/` (solo
+  administrador, `409 transicion_no_permitida` si sale de la matriz) y
+  `GET /api/v1/pedidos/{id}/historial/`. Cancelar un pedido pagado repone stock
+  y crea un intento `reembolsado` sin borrar la `Venta`; los correos opcionales
+  se activan con `PEDIDOS_NOTIFICAR_CAMBIOS=True`.
 
 ### Pasarela de pago
 
