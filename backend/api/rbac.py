@@ -1,24 +1,31 @@
-"""Matriz declarativa de RBAC de la API (AZ-S2-BE-07).
+
+"""Matriz declarativa de RBAC de la API v1 (AZ-S2-BE-07).
 
 Este módulo es la única fuente de verdad de:
+- Los roles de negocio (por Rol.codigo).
+- Las reglas por vista, acción y método HTTP.
+- La matriz publicada en docs/api/API.md.
 
-- los roles de negocio (por ``Rol.codigo``);
-- las reglas por vista/acción y método HTTP;
-- la matriz publicada en ``docs/api/API.md`` (generada por
-  :func:`generar_tabla_markdown`).
-
-Los permisos se aplican en ``api/permissions.py`` leyendo estos datos. Para
-cambiar una política, edita este archivo: la documentación y las pruebas de
-concordancia se ajustan solas.
+Las vistas utilizan estas reglas desde api/permissions.py.
+La documentación se genera mediante generar_tabla_markdown().
 """
 
+from rest_framework.permissions import SAFE_METHODS
+
+
+# Centinelas para reglas que no dependen de un rol concreto.
 PUBLICO = "PUBLICO"
 AUTENTICADO = "AUTENTICADO"
 
+
+# Roles de negocio.
 ROL_ADMINISTRADOR = "administrador"
 ROL_GESTOR_INVENTARIO = "gestor_inventario"
 ROL_SOPORTE = "soporte"
 ROL_CLIENTE = "cliente"
+
+# Alias para compatibilidad con implementaciones anteriores.
+ROL_ADMIN = (ROL_ADMINISTRADOR,)
 
 ROLES_NEGOCIO = (
     ROL_ADMINISTRADOR,
@@ -27,8 +34,8 @@ ROLES_NEGOCIO = (
     ROL_CLIENTE,
 )
 
-# Roles nuevos sembrados por la migración de datos, seed_catalogo y conftest.
-ROLES_NUEVOS = (
+# Roles nuevos sembrados por migraciones, seed_catalogo y fixtures.
+ROLES_NUEVOS = [
     {
         "codigo": ROL_GESTOR_INVENTARIO,
         "nombre": "Gestor de inventario",
@@ -39,18 +46,40 @@ ROLES_NUEVOS = (
         "nombre": "Soporte",
         "descripcion": "Atiende y gestiona los mensajes de contacto.",
     },
-)
+]
 
+# Jerarquía utilizada por la administración de cuentas.
+JERARQUIA_ROLES = {
+    ROL_CLIENTE: 0,
+    ROL_SOPORTE: 1,
+    ROL_GESTOR_INVENTARIO: 1,
+    ROL_ADMINISTRADOR: 2,
+}
+
+
+# Reglas reutilizables.
 _ADMIN = (ROL_ADMINISTRADOR,)
 _CATALOGO = (ROL_ADMINISTRADOR, ROL_GESTOR_INVENTARIO)
 _SOPORTE_GESTION = (ROL_ADMINISTRADOR, ROL_SOPORTE)
-_SOPORTE_LECTURA = (ROL_ADMINISTRADOR, ROL_SOPORTE, ROL_CLIENTE)
+_SOPORTE_LECTURA = (
+    ROL_ADMINISTRADOR,
+    ROL_SOPORTE,
+    ROL_CLIENTE,
+)
 
-# Reglas reutilizables. ``*`` aplica a cualquier método/acción.
+# Alias para compatibilidad con otras clases de permisos.
+ROLES_GESTION_CATALOGO = _CATALOGO
+ROLES_GESTION_INVENTARIO = _CATALOGO
+ROLES_GESTION_CONTACTO = _SOPORTE_GESTION
+ROLES_LECTURA_CONTACTO = _SOPORTE_LECTURA
+
+
+# Matriz centralizada de permisos.
 REGLAS = {
     "publico": {"*": PUBLICO},
     "autenticado": {"*": AUTENTICADO},
     "admin": {"*": _ADMIN},
+
     "catalogo": {
         "GET": PUBLICO,
         "HEAD": PUBLICO,
@@ -59,12 +88,12 @@ REGLAS = {
         "PUT": _CATALOGO,
         "PATCH": _CATALOGO,
         "DELETE": _CATALOGO,
-        # Las acciones solo existen para GET; para otros métodos rige la regla
-        # normal por verbo (y DRF responderá 405 tras el chequeo de permisos).
         "ofertas": {"GET": PUBLICO},
         "movimientos": {"GET": _CATALOGO},
     },
+
     "inventario": {"*": _CATALOGO},
+
     "contactos": {
         "GET": _SOPORTE_LECTURA,
         "HEAD": _SOPORTE_LECTURA,
@@ -74,167 +103,295 @@ REGLAS = {
         "PATCH": _SOPORTE_GESTION,
         "DELETE": _SOPORTE_GESTION,
     },
+
     "reportes": {"*": _ADMIN},
     "reporte_inventario": {"*": _CATALOGO},
 }
 
 
-def _endpoint(nombre, ruta, regla, nota="", accion=""):
+def regla_para_metodo(reglas, metodo):
+    """Resuelve la regla efectiva de un método HTTP."""
+    if not isinstance(reglas, dict):
+        return reglas
+
+    metodo = str(metodo).upper()
+
+    if metodo in reglas:
+        return reglas[metodo]
+
+    return reglas.get("*")
+
+
+def regla_de_accion(reglas, accion, metodo):
+    """Resuelve la regla de una acción DRF o devuelve None.
+
+    Las acciones específicas sustituyen la regla general únicamente
+    cuando el método HTTP es seguro.
+    """
+    if (
+        not accion
+        or not isinstance(reglas, dict)
+        or accion not in reglas
+    ):
+        return None
+
+    if str(metodo).upper() not in SAFE_METHODS:
+        return None
+
+    regla = reglas[accion]
+
+    if isinstance(regla, dict):
+        return regla.get(str(metodo).upper())
+
+    return regla
+
+
+def _entrada(nombre, ruta, reglas, nota="", accion=None):
     return {
         "nombre": nombre,
-        "ruta": ruta,
-        "reglas": REGLAS[regla],
+        "ruta": f"/api/v1/{ruta}",
+        "reglas": reglas,
         "nota": nota,
         "accion": accion,
     }
 
 
-# Una entrada por cada URL de ``api/urls.py`` (incluidas las de los routers).
-MATRIZ = (
-    _endpoint("api-root", "/api/v1/", "publico"),
-    _endpoint("api-health", "/api/v1/health/", "publico"),
-    _endpoint("api-not-found", "/api/v1/{ruta}", "publico", "JSON 404"),
-    _endpoint("auth-registro", "/api/v1/auth/registro/", "publico"),
-    _endpoint("auth-login", "/api/v1/auth/login/", "publico"),
-    _endpoint("auth-logout", "/api/v1/auth/logout/", "autenticado"),
-    _endpoint("auth-me", "/api/v1/auth/me/", "autenticado"),
-    _endpoint("auth-cambiar-password", "/api/v1/auth/me/password/", "autenticado"),
-    _endpoint("auth-csrf", "/api/v1/auth/csrf/", "publico"),
-    _endpoint("carrito", "/api/v1/carrito/", "autenticado", "propietario"),
-    _endpoint("carrito-items", "/api/v1/carrito/items/", "autenticado", "propietario"),
-    _endpoint(
+def _simple(nombre, ruta, regla, nota=""):
+    return _entrada(nombre, ruta, {"*": regla}, nota=nota)
+
+
+# Una entrada por cada endpoint de la API v1.
+MATRIZ = [
+    _simple("api-root", "", PUBLICO),
+    _simple("api-health", "health/", PUBLICO),
+    _simple("api-health-ready", "health/ready/", PUBLICO),
+    _simple("api-not-found", "{ruta}", PUBLICO, nota="JSON 404"),
+
+    _simple("auth-registro", "auth/registro/", PUBLICO),
+    _simple("auth-login", "auth/login/", PUBLICO),
+    _simple("auth-logout", "auth/logout/", AUTENTICADO),
+    _simple("auth-token-refresh", "auth/token/refresh/", AUTENTICADO),
+    _simple("auth-logout-all", "auth/logout-all/", AUTENTICADO),
+    _simple("auth-me", "auth/me/", AUTENTICADO),
+    _simple("auth-cambiar-password", "auth/me/password/", AUTENTICADO),
+    _simple("auth-csrf", "auth/csrf/", PUBLICO),
+
+    _simple("carrito", "carrito/", AUTENTICADO, nota="propietario"),
+    _simple("carrito-items", "carrito/items/", AUTENTICADO, nota="propietario"),
+    _simple(
         "carrito-item-detalle",
-        "/api/v1/carrito/items/{pk}/",
-        "autenticado",
-        "propietario",
+        "carrito/items/{pk}/",
+        AUTENTICADO,
+        nota="propietario",
     ),
-    _endpoint("inventario-ajuste", "/api/v1/inventario/ajustes/", "inventario"),
-    _endpoint("reporte-dashboard", "/api/v1/reportes/dashboard/", "reportes"),
-    _endpoint("reporte-ventas", "/api/v1/reportes/ventas/", "reportes"),
-    _endpoint(
-        "reporte-inventario", "/api/v1/reportes/inventario/", "reporte_inventario"
+
+    _simple("inventario-ajuste", "inventario/ajustes/", _CATALOGO),
+
+    _simple("reporte-dashboard", "reportes/dashboard/", _ADMIN),
+    _simple("reporte-ventas", "reportes/ventas/", _ADMIN),
+    _simple(
+        "reporte-inventario",
+        "reportes/inventario/",
+        _CATALOGO,
     ),
-    _endpoint("reporte-videojuegos", "/api/v1/reportes/videojuegos/", "reportes"),
-    _endpoint(
+    _simple("reporte-videojuegos", "reportes/videojuegos/", _ADMIN),
+
+    _simple(
         "soporte-mayor-informacion",
-        "/api/v1/soporte/mayor-informacion/",
-        "publico",
+        "soporte/mayor-informacion/",
+        PUBLICO,
     ),
-    _endpoint("categoria-list", "/api/v1/catalogo/categorias/", "catalogo"),
-    _endpoint("categoria-detail", "/api/v1/catalogo/categorias/{pk}/", "catalogo"),
-    _endpoint("plataforma-list", "/api/v1/catalogo/plataformas/", "catalogo"),
-    _endpoint("plataforma-detail", "/api/v1/catalogo/plataformas/{pk}/", "catalogo"),
-    _endpoint("genero-list", "/api/v1/catalogo/generos/", "catalogo"),
-    _endpoint("genero-detail", "/api/v1/catalogo/generos/{pk}/", "catalogo"),
-    _endpoint("videojuego-list", "/api/v1/catalogo/videojuegos/", "catalogo"),
-    _endpoint("videojuego-detail", "/api/v1/catalogo/videojuegos/{pk}/", "catalogo"),
-    _endpoint(
+
+    _entrada(
+        "categoria-list",
+        "catalogo/categorias/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "categoria-detail",
+        "catalogo/categorias/{pk}/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "plataforma-list",
+        "catalogo/plataformas/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "plataforma-detail",
+        "catalogo/plataformas/{pk}/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "genero-list",
+        "catalogo/generos/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "genero-detail",
+        "catalogo/generos/{pk}/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "videojuego-list",
+        "catalogo/videojuegos/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "videojuego-detail",
+        "catalogo/videojuegos/{pk}/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
         "videojuego-ofertas",
-        "/api/v1/catalogo/videojuegos/{pk}/ofertas/",
-        "catalogo",
-        "acción `ofertas` (GET público)",
+        "catalogo/videojuegos/{pk}/ofertas/",
+        REGLAS["catalogo"],
+        nota="acción ofertas (GET público)",
         accion="ofertas",
     ),
-    _endpoint("oferta-list", "/api/v1/catalogo/ofertas/", "catalogo"),
-    _endpoint("oferta-detail", "/api/v1/catalogo/ofertas/{pk}/", "catalogo"),
-    _endpoint(
+    _entrada(
+        "oferta-list",
+        "catalogo/ofertas/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
+        "oferta-detail",
+        "catalogo/ofertas/{pk}/",
+        REGLAS["catalogo"],
+    ),
+    _entrada(
         "oferta-movimientos",
-        "/api/v1/catalogo/ofertas/{pk}/movimientos/",
-        "catalogo",
-        "acción `movimientos`",
+        "catalogo/ofertas/{pk}/movimientos/",
+        REGLAS["catalogo"],
+        nota="acción movimientos",
         accion="movimientos",
     ),
-    _endpoint(
-        "movimiento-inventario-list", "/api/v1/inventario/movimientos/", "inventario"
+
+    _simple(
+        "movimiento-inventario-list",
+        "inventario/movimientos/",
+        _CATALOGO,
     ),
-    _endpoint(
+    _simple(
         "movimiento-inventario-detail",
-        "/api/v1/inventario/movimientos/{pk}/",
-        "inventario",
+        "inventario/movimientos/{pk}/",
+        _CATALOGO,
     ),
-    _endpoint("pedido-list", "/api/v1/pedidos/", "autenticado", "propietario"),
-    _endpoint("pedido-detail", "/api/v1/pedidos/{pk}/", "autenticado", "propietario"),
-    _endpoint(
+
+    _simple("pedido-list", "pedidos/", AUTENTICADO, nota="propietario"),
+    _simple("pedido-detail", "pedidos/{pk}/", AUTENTICADO, nota="propietario"),
+    _simple(
         "pedido-cancelar",
-        "/api/v1/pedidos/{pk}/cancelar/",
-        "autenticado",
-        "propietario",
+        "pedidos/{pk}/cancelar/",
+        AUTENTICADO,
+        nota="propietario",
     ),
-    _endpoint("pago-list", "/api/v1/pagos/", "autenticado", "propietario"),
-    _endpoint("pago-detail", "/api/v1/pagos/{pk}/", "autenticado", "propietario"),
-    _endpoint("venta-list", "/api/v1/ventas/", "admin"),
-    _endpoint("venta-detail", "/api/v1/ventas/{pk}/", "admin"),
-    _endpoint("contacto-list", "/api/v1/soporte/contactos/", "contactos", "propietario"),
-    _endpoint(
-        "contacto-detail", "/api/v1/soporte/contactos/{pk}/", "contactos", "propietario"
+
+    _simple("pago-list", "pagos/", AUTENTICADO, nota="propietario"),
+    _simple("pago-detail", "pagos/{pk}/", AUTENTICADO, nota="propietario"),
+
+    _simple("venta-list", "ventas/", _ADMIN),
+    _simple("venta-detail", "ventas/{pk}/", _ADMIN),
+
+    _entrada(
+        "contacto-list",
+        "soporte/contactos/",
+        REGLAS["contactos"],
+        nota="propietario",
     ),
-    _endpoint("usuario-list", "/api/v1/usuarios/", "admin"),
-    _endpoint("usuario-detail", "/api/v1/usuarios/{pk}/", "admin"),
-    _endpoint("rol-list", "/api/v1/roles/", "admin"),
-    _endpoint("rol-detail", "/api/v1/roles/{pk}/", "admin"),
-)
+    _entrada(
+        "contacto-detail",
+        "soporte/contactos/{pk}/",
+        REGLAS["contactos"],
+        nota="propietario",
+    ),
 
-MATRIZ_POR_NOMBRE = {entry["nombre"]: entry for entry in MATRIZ}
+    _simple("usuario-list", "usuarios/", _ADMIN),
+    _simple("usuario-detail", "usuarios/{pk}/", _ADMIN),
+    _simple("usuario-activar", "usuarios/{pk}/activar/", _ADMIN),
+    _simple("usuario-desactivar", "usuarios/{pk}/desactivar/", _ADMIN),
+    _simple("usuario-auditoria", "usuarios/{pk}/auditoria/", _ADMIN),
 
-_COLUMNAS = (("GET", ("GET",)), ("POST", ("POST",)), ("PUT/PATCH", ("PUT", "PATCH")), ("DELETE", ("DELETE",)))
+    _simple("rol-list", "roles/", _ADMIN),
+    _simple("rol-detail", "roles/{pk}/", _ADMIN),
+]
+
+MATRIZ_POR_NOMBRE = {
+    entrada["nombre"]: entrada
+    for entrada in MATRIZ
+}
 
 
 def etiqueta_regla(regla):
-    """Texto legible de una regla para la documentación."""
+    """Convierte una regla RBAC en una etiqueta legible."""
     if regla == PUBLICO:
         return "público"
+
     if regla == AUTENTICADO:
         return "autenticado"
-    return ", ".join(regla)
 
+    if isinstance(regla, (list, tuple, set)):
+        return ", ".join(regla)
 
-def regla_para_metodo(reglas, metodo):
-    """Resuelve la regla efectiva para un método (``*`` como comodín)."""
-    if metodo in reglas:
-        return reglas[metodo]
-    return reglas.get("*")
-
-
-def regla_de_accion(reglas, accion, metodo):
-    """Regla de una acción de ViewSet para un método, o ``None`` si no aplica.
-
-    Las acciones GET-only declaran su regla como ``{"GET": ...}`` para no
-    secuestrar el resto de verbos (que DRF rechazará con 405).
-    """
-    if not accion or accion not in reglas:
-        return None
-    regla = reglas[accion]
-    if isinstance(regla, dict):
-        return regla.get(metodo.upper())
-    return regla
+    return str(regla)
 
 
 def generar_tabla_markdown():
-    """Genera la tabla rol × endpoint publicada en ``docs/api/API.md``."""
+    """Genera la tabla RBAC publicada en docs/api/API.md."""
     lineas = [
         "| Ruta | GET | POST | PUT/PATCH | DELETE | Nota |",
         "|---|---|---|---|---|---|",
     ]
-    for entry in MATRIZ:
+
+    columnas = [
+        ("GET",),
+        ("POST",),
+        ("PUT", "PATCH"),
+        ("DELETE",),
+    ]
+
+    for entrada in MATRIZ:
+        reglas = entrada["reglas"]
         celdas = []
-        for _, metodos in _COLUMNAS:
-            reglas = [
-                entry["reglas"][metodo]
+
+        for metodos in columnas:
+            reglas_columna = [
+                regla_para_metodo(reglas, metodo)
                 for metodo in metodos
-                if metodo in entry["reglas"]
             ]
-            globales = [
-                entry["reglas"]["*"]
-                for metodo in metodos
-                if "*" in entry["reglas"]
+
+            reglas_columna = [
+                regla for regla in reglas_columna
+                if regla is not None
             ]
-            usadas = reglas or globales
-            celdas.append(", ".join(dict.fromkeys(etiqueta_regla(r) for r in usadas)) or "—")
-        nota = entry["nota"] or ""
-        regla_accion = regla_de_accion(entry["reglas"], entry.get("accion"), "GET")
+
+            regla_global = reglas.get("*") if isinstance(reglas, dict) else None
+
+            if not reglas_columna and regla_global is not None:
+                reglas_columna = [regla_global]
+
+            etiquetas = list(dict.fromkeys(
+                etiqueta_regla(regla)
+                for regla in reglas_columna
+            ))
+
+            celdas.append(", ".join(etiquetas) if etiquetas else "—")
+
+        regla_accion = regla_de_accion(
+            reglas,
+            entrada.get("accion"),
+            "GET",
+        )
+
         if regla_accion is not None:
             celdas[0] = etiqueta_regla(regla_accion)
+
+        nota = entrada["nota"]
+
         lineas.append(
-            f"| `{entry['ruta']}` | " + " | ".join(celdas) + f" | {nota} |"
+            f"| `{entrada['ruta']}` | "
+            + " | ".join(celdas)
+            + f" | {nota} |"
         )
+
     return "\n".join(lineas)
