@@ -24,6 +24,13 @@ const ProductDetailPage = lazy(() =>
     default: module.ProductDetailPage,
   })),
 );
+import { authPaths } from "./features/auth/paths";
+
+const ResetPasswordPage = lazy(() =>
+  import("./features/auth/pages/ResetPasswordPage").then((module) => ({
+    default: module.ResetPasswordPage,
+  })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
