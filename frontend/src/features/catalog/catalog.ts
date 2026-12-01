@@ -98,3 +98,40 @@ export function getAvailablePlatforms(
     .sort((a, b) => a.localeCompare(b, "es"));
   return [...conocidas, ...adicionales];
 }
+
+import type { CatalogFilters } from "./types";
+
+// Nota: ALL_FILTER ya existe en este archivo.
+
+export const ORDERING_OPTIONS = [
+  { value: "-creado_en", label: "Más recientes" },
+  { value: "titulo", label: "Título (A-Z)" },
+  { value: "-titulo", label: "Título (Z-A)" },
+  { value: "-id", label: "Más vendidos (provisional)" },
+] as const;
+
+export const DEFAULT_ORDERING = "-creado_en";
+
+export function parseFilters(searchParams: URLSearchParams): CatalogFilters {
+  const rawPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
+  return {
+    q: searchParams.get("q") ?? "",
+    categoria: searchParams.get("categoria") ?? ALL_FILTER,
+    genero: searchParams.get("genero") ?? ALL_FILTER,
+    plataforma: searchParams.get("plataforma") ?? ALL_FILTER,
+    ordering: searchParams.get("ordering") ?? DEFAULT_ORDERING,
+    page,
+  };
+}
+
+export function buildFiltersSearchParams(filters: CatalogFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.categoria !== ALL_FILTER) params.set("categoria", filters.categoria);
+  if (filters.genero !== ALL_FILTER) params.set("genero", filters.genero);
+  if (filters.plataforma !== ALL_FILTER) params.set("plataforma", filters.plataforma);
+  if (filters.ordering !== DEFAULT_ORDERING) params.set("ordering", filters.ordering);
+  if (filters.page > 1) params.set("page", String(filters.page));
+  return params;
+}

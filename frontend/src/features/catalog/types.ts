@@ -47,3 +47,32 @@ export interface ProductFilters {
   categoryId?: string;
   platform?: string;
 }
+
+export interface CatalogFilters {
+  q: string;
+  categoria: string;
+  genero: string;
+  plataforma: string;
+  ordering: string;
+  page: number;
+}
+
+export interface PaginationMeta {
+  count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  next: string | null;
+  previous: string | null;
+}
+
+export interface CatalogListResult {
+  products: Product[];
+  pagination: PaginationMeta;
+}
+
+export interface CatalogFilterOptions {
+  categories: readonly CatalogCategory[];
+  genres: readonly CatalogGenre[];
+  platforms: readonly string[];
+}
