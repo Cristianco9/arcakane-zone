@@ -5,6 +5,7 @@ import { NotFoundPage } from "./app/NotFoundPage";
 import { routes } from "./app/routes";
 import { PageLayout } from "./components/layout/PageLayout";
 import { accountPaths } from "./features/account/paths";
+
 const HomePage = lazy(() =>
   import("./features/catalog/pages/HomePage").then((module) => ({ default: module.HomePage })),
 );
