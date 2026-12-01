@@ -4,7 +4,7 @@ import { LoadingFallback } from "./app/LoadingFallback";
 import { NotFoundPage } from "./app/NotFoundPage";
 import { routes } from "./app/routes";
 import { PageLayout } from "./components/layout/PageLayout";
-
+import { accountPaths } from "./features/account/paths";
 const HomePage = lazy(() =>
   import("./features/catalog/pages/HomePage").then((module) => ({ default: module.HomePage })),
 );
@@ -23,6 +23,12 @@ const ProductDetailPage = lazy(() =>
     default: module.ProductDetailPage,
   })),
 );
+const ChangePasswordPage = lazy(() =>
+  import("./features/account/pages/ChangePasswordPage").then((module) => ({
+    default: module.ChangePasswordPage,
+  })),
+);
+
 
 export function App() {
   return (
@@ -35,6 +41,7 @@ export function App() {
             <Route path={routes.catalog} element={<CatalogPage />} />
             <Route path={`${routes.products}/:productId`} element={<ProductDetailPage />} />
             <Route path="*" element={<NotFoundPage />} />
+            <Route path={accountPaths.changePassword} element={<ChangePasswordPage />} />
           </Routes>
         </Suspense>
       </PageLayout>
