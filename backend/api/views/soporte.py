@@ -1,4 +1,5 @@
 """Soporte: contactos y solicitudes de información."""
+from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
@@ -6,19 +7,31 @@ from rest_framework.views import APIView
 from soporte.models import Contacto
 
 from ..exceptions import respuesta_exitosa
-from ..permissions import PermisoContacto
+from ..permissions import PermisoContacto, TieneRolContacto
 from ..serializers import ContactoSerializer, SolicitudInformacionSerializer
-from ..utils import es_administrador
+from ..throttling import AnonimoRateThrottle, ContactoRateThrottle, UsuarioRateThrottle
+from ..utils import es_administrador, tiene_rol
 
 
 class ContactoViewSet(viewsets.ModelViewSet):
     serializer_class = ContactoSerializer
-    permission_classes = [PermisoContacto]
+    permission_classes = [TieneRolContacto, PermisoContacto]
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
+
+    def get_throttles(self):
+        # Solo la creación pública entra en el scope `contacto`; la gestión
+        # administrativa sigue con los throttles globales anon/user.
+        if self.action == "create":
+            return [
+                ContactoRateThrottle(),
+                AnonimoRateThrottle(),
+                UsuarioRateThrottle(),
+            ]
+        return super().get_throttles()
 
     def get_queryset(self):
         queryset = Contacto.objects.select_related("usuario")
-        if es_administrador(self.request.user):
+        if es_administrador(self.request.user) or tiene_rol(self.request.user, "soporte"):
             return queryset
         if self.request.user.is_authenticated:
             return queryset.filter(usuario=self.request.user)
@@ -41,7 +54,10 @@ class ContactoViewSet(viewsets.ModelViewSet):
 
 class MayorInformacionView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ContactoRateThrottle, AnonimoRateThrottle, UsuarioRateThrottle]
+    serializer_class = SolicitudInformacionSerializer
 
+    @extend_schema(request=SolicitudInformacionSerializer, responses={201: ContactoSerializer})
     def post(self, request):
         serializer = SolicitudInformacionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

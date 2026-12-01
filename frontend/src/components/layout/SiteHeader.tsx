@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes";
+import { useCart } from "../../features/cart";
 import { cn } from "../../lib/cn";
-import { CloseIcon, GamesIcon, MenuIcon } from "../icons";
+import { CloseIcon, GamesIcon, MenuIcon, SearchIcon } from "../icons";
 
 const navigation = [
   { label: "Inicio", to: routes.home, end: true },
@@ -19,8 +20,40 @@ function navLinkClass(isActive: boolean): string {
   );
 }
 
+function CartIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6h15l-1.5 9h-12z" />
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="18" cy="20" r="1.5" />
+      <path d="M6 6 5 3H2" />
+    </svg>
+  );
+}
+
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const { itemCount } = useCart();
+  const navigate = useNavigate();
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = searchValue.trim();
+    const params = new URLSearchParams();
+    if (term) params.set("q", term);
+    navigate(`${routes.catalog}${params.toString() ? `?${params.toString()}` : ""}`);
+    setMenuOpen(false);
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-ink-950/80 backdrop-blur-xl">
@@ -38,7 +71,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Navegación principal" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
           {navigation.map((item) => (
             <NavLink
               key={item.to}
@@ -51,33 +84,76 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden md:block">
-          <NavLink
-            to={routes.catalog}
-            className="rounded-xl border border-brand-400/30 bg-brand-500/10 px-4 py-2 text-sm font-semibold text-brand-200 transition hover:bg-brand-500/20 motion-reduce:transition-none"
-          >
-            Explorar catálogo
-          </NavLink>
-        </div>
-
-        <button
-          type="button"
-          className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 md:hidden"
-          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-navigation"
-          onClick={() => setMenuOpen((open) => !open)}
+        <form
+          role="search"
+          onSubmit={handleSearchSubmit}
+          className="hidden flex-1 max-w-md items-center gap-2 md:flex"
         >
-          {menuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
-        </button>
+          <div className="relative w-full">
+            <label htmlFor="header-search" className="sr-only">
+              Buscar videojuegos
+            </label>
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input
+              id="header-search"
+              type="search"
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
+              placeholder="Buscar videojuegos…"
+              className="w-full rounded-xl border border-white/10 bg-ink-900/80 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+            />
+          </div>
+        </form>
+
+        <div className="flex items-center gap-2">
+          <Link
+            to={routes.cart}
+            aria-label={`Ver carrito (${itemCount} ${itemCount === 1 ? "artículo" : "artículos"})`}
+            className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none"
+          >
+            <CartIcon className="h-5 w-5" />
+            {itemCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white"
+              >
+                {itemCount > 99 ? "99+" : itemCount}
+              </span>
+            ) : null}
+          </Link>
+
+          <button
+            type="button"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 lg:hidden"
+            aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {menuOpen ? (
         <nav
           id="mobile-navigation"
           aria-label="Navegación móvil"
-          className="border-t border-white/10 bg-ink-900/95 px-4 py-3 md:hidden"
+          className="border-t border-white/10 bg-ink-900/95 px-4 py-3 lg:hidden"
         >
+          <form role="search" onSubmit={handleSearchSubmit} className="mb-3 md:hidden">
+            <label htmlFor="header-search-mobile" className="sr-only">
+              Buscar videojuegos
+            </label>
+            <input
+              id="header-search-mobile"
+              type="search"
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
+              placeholder="Buscar videojuegos…"
+              className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+            />
+          </form>
           <ul className="flex flex-col gap-1">
             {navigation.map((item) => (
               <li key={item.to}>

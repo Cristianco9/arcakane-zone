@@ -1,24 +1,71 @@
 """Reportes de administración expuestos como recursos JSON de solo lectura."""
 from django.db.models import Count, Sum
-from rest_framework import serializers, status
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
-from rest_framework.response import Response
 
-from catalogo.models import Categoria, Genero, OfertaVideojuego, Plataforma
+from catalogo.models import (
+    Categoria,
+    Genero,
+    OfertaVideojuego,
+    Plataforma,
+)
 from pagos.models import Venta
 from pedidos.models import Pedido
 from reportes.views import UMBRAL_BAJO_STOCK
 
 from ..exceptions import respuesta_exitosa
 from ..pagination import StandardResultsSetPagination
-from ..permissions import EsAdministrador
+from ..permissions import TieneRolReporte, TieneRolReporteInventario
+from ..schema import EJEMPLO_ERROR_400, EJEMPLO_ERROR_403, envelope_reporte, errores
 from ..serializers import OfertaVideojuegoSerializer, VentaSerializer
+
+_OFERTAS = {"type": "array", "items": {"$ref": "#/components/schemas/OfertaVideojuego"}}
+_VENTAS = {"type": "array", "items": {"$ref": "#/components/schemas/Venta"}}
+_RESPUESTA_DASHBOARD = envelope_reporte(
+    {
+        "type": "object",
+        "required": ["resumen", "agotados", "bajo_stock"],
+        "properties": {
+            "resumen": {
+                "type": "object",
+                "properties": {
+                    "total_ventas": {"type": "string", "example": "1234.50"},
+                    "num_pedidos_pagados": {"type": "integer"},
+                    "conteo_pendiente": {"type": "integer"},
+                    "conteo_pagado": {"type": "integer"},
+                    "conteo_cancelado": {"type": "integer"},
+                    "umbral_bajo_stock": {"type": "integer"},
+                },
+            },
+            "agotados": _OFERTAS,
+            "bajo_stock": _OFERTAS,
+        },
+    }
+)
+def _respuesta_listado(items):
+    return envelope_reporte(
+        {
+            "type": "object",
+            "required": ["resultados", "resumen"],
+            "properties": {
+                "resultados": items,
+                "resumen": {"type": "object", "additionalProperties": True},
+            },
+        }
+    )
+
+
+_EJEMPLOS_ERROR = {
+    400: (EJEMPLO_ERROR_400,),
+    403: (EJEMPLO_ERROR_403,),
+}
 
 
 def _ofertas_catalogo():
     return OfertaVideojuego.objects.select_related(
-        "videojuego", "videojuego__categoria", "videojuego__genero", "plataforma"
-    )
+        "videojuego", "plataforma", "estado_publicacion"
+    ).prefetch_related("videojuego__categorias", "videojuego__generos")
 
 
 def _monto(valor) -> str:
@@ -27,7 +74,7 @@ def _monto(valor) -> str:
 
 
 class ReporteBaseView(GenericAPIView):
-    permission_classes = [EsAdministrador]
+    permission_classes = [TieneRolReporte]
     pagination_class = StandardResultsSetPagination
 
     def _paginar(self, queryset, serializer_class, **extra):
@@ -48,6 +95,16 @@ class ReporteBaseView(GenericAPIView):
         )
 
 
+@extend_schema(
+    tags=["reportes"],
+    summary="Panel de resumen",
+    description=(
+        "Totales de ventas y pedidos, ofertas agotadas y con bajo stock. "
+        "Requiere rol de reportes."
+    ),
+    request=None,
+    responses={200: _RESPUESTA_DASHBOARD, **errores(401, 403, ejemplos=_EJEMPLOS_ERROR)},
+)
 class DashboardView(ReporteBaseView):
     serializer_class = OfertaVideojuegoSerializer
 
@@ -58,7 +115,13 @@ class DashboardView(ReporteBaseView):
             .order_by("estado")
         )
         conteo_estados = {e["estado"]: e["total"] for e in estados}
-        total_ventas = Venta.objects.aggregate(suma=Sum("total"))["suma"] or 0
+        # Los pedidos cancelados conservan su Venta, pero no cuentan como venta vigente.
+        total_ventas = (
+            Venta.objects.exclude(pedido__estado_id="cancelado").aggregate(
+                suma=Sum("total")
+            )["suma"]
+            or 0
+        )
 
         ofertas = _ofertas_catalogo()
         agotados = ofertas.publicadas().filter(stock=0, videojuego__activo=True)
@@ -100,6 +163,20 @@ class ReporteVentasQuerySerializer(serializers.Serializer):
         return attrs
 
 
+@extend_schema(
+    tags=["reportes"],
+    summary="Reporte de ventas",
+    description=(
+        "Ventas vigentes paginadas con resumen del periodo. Filtros `desde`, "
+        "`hasta` (YYYY-MM-DD) y `cliente`. Requiere rol de reportes."
+    ),
+    request=None,
+    parameters=[ReporteVentasQuerySerializer],
+    responses={
+        200: _respuesta_listado(_VENTAS),
+        **errores(400, 401, 403, ejemplos=_EJEMPLOS_ERROR),
+    },
+)
 class ReporteVentasView(ReporteBaseView):
     serializer_class = VentaSerializer
 
@@ -108,9 +185,12 @@ class ReporteVentasView(ReporteBaseView):
         params.is_valid(raise_exception=True)
         datos = params.validated_data
 
-        ventas = Venta.objects.select_related("pedido", "pedido__cliente").prefetch_related(
+        ventas = Venta.objects.exclude(
+            pedido__estado_id="cancelado"
+        ).select_related("pedido", "pedido__cliente").prefetch_related(
             "pedido__detalles__oferta__videojuego",
             "pedido__detalles__oferta__plataforma",
+            "pedido__detalles__oferta__estado_publicacion",
         )
         if datos.get("desde"):
             ventas = ventas.filter(registrada_en__date__gte=datos["desde"])
@@ -139,7 +219,23 @@ class ReporteInventarioQuerySerializer(serializers.Serializer):
     )
 
 
+@extend_schema(
+    tags=["reportes"],
+    summary="Reporte de inventario",
+    description=(
+        "Ofertas paginadas filtradas por `filtro` (todos, agotados, bajo_stock, "
+        "disponibles o inactivas), con totales de stock. Requiere rol de "
+        "reportes de inventario."
+    ),
+    request=None,
+    parameters=[ReporteInventarioQuerySerializer],
+    responses={
+        200: _respuesta_listado(_OFERTAS),
+        **errores(400, 401, 403, ejemplos=_EJEMPLOS_ERROR),
+    },
+)
 class ReporteInventarioView(ReporteBaseView):
+    permission_classes = [TieneRolReporteInventario]
     serializer_class = OfertaVideojuegoSerializer
 
     def get(self, request):
@@ -159,9 +255,7 @@ class ReporteInventarioView(ReporteBaseView):
                 stock__gt=UMBRAL_BAJO_STOCK, videojuego__activo=True
             )
         elif filtro == "inactivas":
-            ofertas = ofertas.exclude(
-                estado_publicacion=OfertaVideojuego.EstadoPublicacion.PUBLICADO
-            )
+            ofertas = ofertas.exclude(estado_publicacion_id="publicado")
 
         return self._paginar(
             ofertas,
@@ -191,6 +285,21 @@ class ReporteVideojuegosQuerySerializer(serializers.Serializer):
     )
 
 
+@extend_schema(
+    tags=["reportes"],
+    summary="Reporte de videojuegos",
+    description=(
+        "Ofertas paginadas con filtros de catálogo (`categoria`, `genero`, "
+        "`plataforma`, `estado` y `disponibilidad`) y resumen. Requiere rol de "
+        "reportes."
+    ),
+    request=None,
+    parameters=[ReporteVideojuegosQuerySerializer],
+    responses={
+        200: _respuesta_listado(_OFERTAS),
+        **errores(400, 401, 403, ejemplos=_EJEMPLOS_ERROR),
+    },
+)
 class ReporteVideojuegosView(ReporteBaseView):
     serializer_class = OfertaVideojuegoSerializer
 
@@ -201,9 +310,9 @@ class ReporteVideojuegosView(ReporteBaseView):
 
         ofertas = _ofertas_catalogo().order_by("videojuego__titulo", "plataforma__nombre")
         if datos.get("categoria"):
-            ofertas = ofertas.filter(videojuego__categoria_id=datos["categoria"])
+            ofertas = ofertas.filter(videojuego__categorias__id=datos["categoria"])
         if datos.get("genero"):
-            ofertas = ofertas.filter(videojuego__genero_id=datos["genero"])
+            ofertas = ofertas.filter(videojuego__generos__id=datos["genero"])
         if datos.get("plataforma"):
             ofertas = ofertas.filter(plataforma_id=datos["plataforma"])
         if datos.get("estado") == "activo":
@@ -215,6 +324,8 @@ class ReporteVideojuegosView(ReporteBaseView):
         elif datos.get("disponibilidad") == "agotado":
             ofertas = ofertas.publicadas().filter(stock=0, videojuego__activo=True)
 
+        # Los filtros por catálogo M2M no deben duplicar ofertas paginadas.
+        ofertas = ofertas.distinct()
         return self._paginar(
             ofertas,
             OfertaVideojuegoSerializer,

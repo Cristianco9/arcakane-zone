@@ -1,27 +1,39 @@
 """Recursos del catálogo: categorías, plataformas, géneros, títulos y ofertas."""
+from django.db.models import Q
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter
-from rest_framework.permissions import AllowAny
 
-from catalogo.models import Categoria, Genero, OfertaVideojuego, Plataforma, Videojuego
+from catalogo.models import (
+    Categoria,
+    EstadoPublicacion,
+    Genero,
+    OfertaVideojuego,
+    Plataforma,
+    Videojuego,
+)
+from inventario.models import MovimientoInventarioOfertaVideojuego
 
 from ..exceptions import respuesta_exitosa
 from ..filters import BusquedaFilter
-from ..permissions import LecturaPublicaEscrituraAdmin
+from ..schema import errores
+from ..permissions import TieneRolCatalogo, TieneRolInventario
 from ..serializers import (
     CategoriaSerializer,
     GeneroSerializer,
+    MovimientoInventarioSerializer,
     OfertaVideojuegoSerializer,
     PlataformaSerializer,
     VideojuegoSerializer,
 )
 from ..utils import es_administrador, parse_bool
+from .inventario import filtrar_movimientos, responder_listado_movimientos
 
 
 class _CatalogoBaseViewSet(viewsets.ModelViewSet):
-    permission_classes = [LecturaPublicaEscrituraAdmin]
+    permission_classes = [TieneRolCatalogo]
     filter_backends = [BusquedaFilter, OrderingFilter]
 
     def _solo_activos_para_publico(self, queryset, campo="activo"):
@@ -33,6 +45,19 @@ class _CatalogoBaseViewSet(viewsets.ModelViewSet):
         return queryset.filter(**{campo: True})
 
 
+@extend_schema(
+    tags=["catálogo"],
+    description=(
+        "Categorías del catálogo. La lectura es pública y solo muestra activas; "
+        "la escritura exige administrador o gestor de inventario."
+    ),
+    responses={
+        200: CategoriaSerializer,
+        201: CategoriaSerializer,
+        204: None,
+        **errores(400, 401, 403, 404),
+    },
+)
 class CategoriaViewSet(_CatalogoBaseViewSet):
     queryset = Categoria.objects.all()
     serializer_class = CategoriaSerializer
@@ -44,6 +69,19 @@ class CategoriaViewSet(_CatalogoBaseViewSet):
         return self._solo_activos_para_publico(Categoria.objects.all())
 
 
+@extend_schema(
+    tags=["catálogo"],
+    description=(
+        "Plataformas del catálogo. Lectura pública de activas; escritura para "
+        "administración y gestión de inventario."
+    ),
+    responses={
+        200: PlataformaSerializer,
+        201: PlataformaSerializer,
+        204: None,
+        **errores(400, 401, 403, 404),
+    },
+)
 class PlataformaViewSet(_CatalogoBaseViewSet):
     queryset = Plataforma.objects.all()
     serializer_class = PlataformaSerializer
@@ -55,6 +93,19 @@ class PlataformaViewSet(_CatalogoBaseViewSet):
         return self._solo_activos_para_publico(Plataforma.objects.all())
 
 
+@extend_schema(
+    tags=["catálogo"],
+    description=(
+        "Géneros del catálogo. Lectura pública de activos; escritura para "
+        "administración y gestión de inventario."
+    ),
+    responses={
+        200: GeneroSerializer,
+        201: GeneroSerializer,
+        204: None,
+        **errores(400, 401, 403, 404),
+    },
+)
 class GeneroViewSet(_CatalogoBaseViewSet):
     queryset = Genero.objects.all()
     serializer_class = GeneroSerializer
@@ -66,15 +117,52 @@ class GeneroViewSet(_CatalogoBaseViewSet):
         return self._solo_activos_para_publico(Genero.objects.all())
 
 
+@extend_schema(
+    tags=["catálogo"],
+    description=(
+        "Videojuegos publicados (los administradores ven también los inactivos). "
+        "Admite `search`, `ordering` y los filtros `categoria`, `genero`, "
+        "`plataforma` y `disponible`."
+    ),
+    parameters=[
+        OpenApiParameter("categoria", int, description="ID de categoría."),
+        OpenApiParameter("genero", int, description="ID de género."),
+        OpenApiParameter("plataforma", int, description="ID de plataforma."),
+        OpenApiParameter(
+            "disponible",
+            bool,
+            description="true para exigir oferta publicada con stock.",
+        ),
+    ],
+    responses={
+        200: VideojuegoSerializer,
+        201: VideojuegoSerializer,
+        204: None,
+        **errores(400, 401, 403, 404),
+    },
+)
+@extend_schema_view(
+    ofertas=extend_schema(
+        summary="Ofertas de un videojuego",
+        description=(
+            "Lista paginada de ofertas del título. Para usuarios públicos solo "
+            "incluye ofertas publicadas con precio vigente."
+        ),
+        responses={200: OfertaVideojuegoSerializer, **errores(404)},
+    )
+)
 class VideojuegoViewSet(_CatalogoBaseViewSet):
     serializer_class = VideojuegoSerializer
-    search_fields = ["titulo", "descripcion", "categoria__nombre", "genero__nombre"]
+    search_fields = ["titulo", "descripcion", "categorias__nombre", "generos__nombre"]
     ordering_fields = ["titulo", "fecha_lanzamiento", "creado_en", "id"]
     ordering = ["titulo"]
 
     def get_queryset(self):
-        queryset = Videojuego.objects.select_related("categoria", "genero").prefetch_related(
-            "ofertas__plataforma"
+        queryset = Videojuego.objects.prefetch_related(
+            "categorias",
+            "generos",
+            "ofertas__plataforma",
+            "ofertas__estado_publicacion",
         )
         queryset = self._solo_activos_para_publico(queryset)
 
@@ -84,24 +172,28 @@ class VideojuegoViewSet(_CatalogoBaseViewSet):
         plataforma = params.get("plataforma")
         disponible = params.get("disponible")
 
+        # Los filtros M2M pueden repetir filas: ``distinct`` protege la paginación.
         if categoria:
-            queryset = queryset.filter(categoria_id=categoria)
+            queryset = queryset.filter(categorias__id=categoria)
         if genero:
-            queryset = queryset.filter(genero_id=genero)
+            queryset = queryset.filter(generos__id=genero)
+        condiciones_oferta = Q()
         if plataforma:
-            queryset = queryset.filter(ofertas__plataforma_id=plataforma).distinct()
+            condiciones_oferta &= Q(ofertas__plataforma_id=plataforma)
         if disponible is not None:
             if parse_bool(disponible):
-                queryset = queryset.filter(
-                    ofertas__estado_publicacion=OfertaVideojuego.EstadoPublicacion.PUBLICADO,
+                condiciones_oferta &= Q(
+                    ofertas__estado_publicacion_id="publicado",
                     ofertas__stock__gt=0,
-                ).distinct()
+                )
             else:
                 queryset = queryset.exclude(
-                    ofertas__estado_publicacion=OfertaVideojuego.EstadoPublicacion.PUBLICADO,
+                    ofertas__estado_publicacion_id="publicado",
                     ofertas__stock__gt=0,
-                ).distinct()
-        return queryset
+                )
+        if condiciones_oferta:
+            queryset = queryset.filter(condiciones_oferta)
+        return queryset.distinct()
 
     @action(detail=True, methods=["get"], url_path="ofertas")
     def ofertas(self, request, pk=None):
@@ -122,6 +214,40 @@ class VideojuegoViewSet(_CatalogoBaseViewSet):
         return respuesta_exitosa(serializer.data)
 
 
+@extend_schema(
+    tags=["catálogo"],
+    description=(
+        "Ofertas publicadas con stock (los administradores ven todas). Filtros: "
+        "`videojuego`, `plataforma`, `categoria`, `genero`, "
+        "`estado_publicacion` (solo admin) y `disponible`."
+    ),
+    parameters=[
+        OpenApiParameter("videojuego", int, description="ID del videojuego."),
+        OpenApiParameter("plataforma", int, description="ID de la plataforma."),
+        OpenApiParameter("categoria", int, description="ID de la categoría."),
+        OpenApiParameter("genero", int, description="ID del género."),
+        OpenApiParameter(
+            "estado_publicacion",
+            str,
+            description="Código de estado (solo administradores).",
+        ),
+        OpenApiParameter("disponible", bool, description="true si hay stock."),
+    ],
+    responses={
+        200: OfertaVideojuegoSerializer,
+        201: OfertaVideojuegoSerializer,
+        204: None,
+        **errores(400, 401, 403, 404),
+    },
+)
+@extend_schema_view(
+    movimientos=extend_schema(
+        tags=["inventario"],
+        summary="Trazabilidad de una oferta",
+        description="Libro mayor paginado de la oferta; exige rol de inventario.",
+        responses={200: MovimientoInventarioSerializer, **errores(401, 403, 404)},
+    )
+)
 class OfertaVideojuegoViewSet(_CatalogoBaseViewSet):
     serializer_class = OfertaVideojuegoSerializer
     search_fields = ["sku", "videojuego__titulo", "plataforma__nombre"]
@@ -130,8 +256,8 @@ class OfertaVideojuegoViewSet(_CatalogoBaseViewSet):
 
     def get_queryset(self):
         queryset = OfertaVideojuego.objects.select_related(
-            "videojuego", "videojuego__categoria", "videojuego__genero", "plataforma"
-        )
+            "videojuego", "plataforma", "estado_publicacion"
+        ).prefetch_related("videojuego__categorias", "videojuego__generos")
         admin = es_administrador(self.request.user)
 
         if not admin:
@@ -150,23 +276,39 @@ class OfertaVideojuegoViewSet(_CatalogoBaseViewSet):
         if plataforma:
             queryset = queryset.filter(plataforma_id=plataforma)
         if categoria:
-            queryset = queryset.filter(videojuego__categoria_id=categoria)
+            queryset = queryset.filter(videojuego__categorias__id=categoria)
         if genero:
-            queryset = queryset.filter(videojuego__genero_id=genero)
+            queryset = queryset.filter(videojuego__generos__id=genero)
         if estado and admin:
-            if estado not in OfertaVideojuego.EstadoPublicacion.values:
+            codigos = list(
+                EstadoPublicacion.objects.values_list("codigo", flat=True)
+            )
+            if estado not in codigos:
                 raise ValidationError(
                     {
                         "estado_publicacion": (
-                            "Valor inválido. Opciones: "
-                            + ", ".join(OfertaVideojuego.EstadoPublicacion.values)
+                            "Valor inválido. Opciones: " + ", ".join(codigos)
                         )
                     }
                 )
-            queryset = queryset.filter(estado_publicacion=estado)
+            queryset = queryset.filter(estado_publicacion_id=estado)
         if disponible is not None:
             if parse_bool(disponible):
                 queryset = queryset.filter(stock__gt=0)
             else:
                 queryset = queryset.filter(stock=0)
-        return queryset
+        return queryset.distinct()
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="movimientos",
+        permission_classes=[TieneRolInventario],
+    )
+    def movimientos(self, request, pk=None):
+        """Trazabilidad del libro mayor de una oferta (404 si no existe)."""
+        oferta = self.get_object()
+        queryset = MovimientoInventarioOfertaVideojuego.objects.filter(oferta=oferta)
+        return responder_listado_movimientos(
+            self, filtrar_movimientos(queryset, request)
+        )
