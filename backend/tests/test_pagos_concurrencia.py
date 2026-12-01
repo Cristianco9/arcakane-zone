@@ -5,10 +5,10 @@ módulo se omiten explícitamente fuera de PostgreSQL. Se sincroniza con un
 ``Barrier`` (sin sleeps) y cada hilo cierra su propia conexión.
 """
 import threading
-from unittest.mock import patch
 
 import pytest
 from django.db import connection
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from inventario.models import MovimientoInventarioOfertaVideojuego
@@ -79,7 +79,7 @@ def test_dos_pagos_simultaneos_del_mismo_pedido(
     stock_inicial = oferta.stock
     cantidad = pedido_con_item.detalles.first().cantidad
 
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         resultados = _ejecutar_en_paralelo(
             lambda: _pagar(usuario_cliente, pedido_con_item.pk),
             lambda: _pagar(usuario_cliente, pedido_con_item.pk),
@@ -98,7 +98,7 @@ def test_dos_pagos_simultaneos_del_mismo_pedido(
 def test_dos_solicitudes_simultaneas_con_la_misma_clave(
     usuario_cliente, pedido_con_item, oferta
 ):
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         resultados = _ejecutar_en_paralelo(
             lambda: _pagar(usuario_cliente, pedido_con_item.pk, clave="clave-carrera"),
             lambda: _pagar(usuario_cliente, pedido_con_item.pk, clave="clave-carrera"),
@@ -115,7 +115,7 @@ def test_dos_solicitudes_simultaneas_con_la_misma_clave(
 
 
 def test_pago_y_cancelacion_simultaneos(usuario_cliente, pedido_con_item):
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         pago, cancelacion = _ejecutar_en_paralelo(
             lambda: _pagar(usuario_cliente, pedido_con_item.pk),
             lambda: _cancelar(usuario_cliente, pedido_con_item.pk),
@@ -150,7 +150,7 @@ def test_dos_pedidos_por_la_ultima_unidad(usuario_cliente, pedido_con_item, ofer
         precio_unitario=oferta.precio_vigente,
     )
 
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         resultados = _ejecutar_en_paralelo(
             lambda: _pagar(usuario_cliente, pedido_con_item.pk),
             lambda: _pagar(usuario_cliente, otro.pk),

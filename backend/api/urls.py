@@ -29,7 +29,7 @@ from .views.catalogo import (
     VideojuegoViewSet,
 )
 from .views.inventario import AjusteInventarioView, MovimientoInventarioViewSet
-from .views.pagos import PagoViewSet, VentaViewSet
+from .views.pagos import PagoViewSet, PagoWebhookView, VentaViewSet
 from .views.pedidos import PedidoViewSet
 from .views.reportes import (
     DashboardView,
@@ -75,6 +75,8 @@ urlpatterns = [
         name="auth-cambiar-password",
     ),
     path("auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
+    # Webhook de pagos: pública, protegida por firma HMAC (va antes del router).
+    path("pagos/webhook/", PagoWebhookView.as_view(), name="pago-webhook"),
     # Carrito
     path("carrito/", CarritoView.as_view(), name="carrito"),
     path("carrito/items/", CarritoItemsView.as_view(), name="carrito-items"),

@@ -312,6 +312,12 @@ MATRIZ = [
     ),
     _simple("pago-list", "pagos/", AUTENTICADO, nota="propietario"),
     _simple("pago-detail", "pagos/{pk}/", AUTENTICADO, nota="propietario"),
+    _simple(
+        "pago-webhook",
+        "pagos/webhook/",
+        PUBLICO,
+        nota="firma HMAC; sin usuario",
+    ),
     _simple("venta-list", "ventas/", ROL_ADMIN),
     _simple("venta-detail", "ventas/{pk}/", ROL_ADMIN),
     _entrada(

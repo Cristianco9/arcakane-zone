@@ -1,7 +1,6 @@
 """Contrato JSON aditivo tras la normalización del modelo (AZ-S2-BE-02)."""
-from unittest.mock import patch
-
 import pytest
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from catalogo.models import (
@@ -27,11 +26,11 @@ def test_estados_del_contrato_conservan_sus_textos(usuario_cliente, pedido_con_i
     pendiente = client.get("/api/v1/pedidos/").json()["data"][0]
     assert pendiente["estado"] == "pendiente"
 
-    with patch("pagos.services.random.random", return_value=0.95):
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         rechazado = client.post(
             "/api/v1/pagos/", {"pedido": pedido_con_item.pk}, format="json"
         )
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         aprobado = client.post(
             "/api/v1/pagos/", {"pedido": pedido_con_item.pk}, format="json"
         )

@@ -1,7 +1,6 @@
 """Idempotencia, revalidación e inmutabilidad de intentos (AZ-S2-BE-10)."""
-from unittest.mock import patch
-
 import pytest
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from api.exceptions import PedidoYaPagado
@@ -21,9 +20,9 @@ def _auth(usuario):
     return client
 
 
-def _pagar(usuario, pedido_id, clave=None, random_value=0.0):
+def _pagar(usuario, pedido_id, clave=None, modo="aprobar"):
     extra = {"HTTP_IDEMPOTENCY_KEY": clave} if clave is not None else {}
-    with patch("pagos.services.random.random", return_value=random_value):
+    with override_settings(PAGOS_SIMULADO_MODO=modo):
         return _auth(usuario).post(
             "/api/v1/pagos/", {"pedido": pedido_id}, format="json", **extra
         )
@@ -37,9 +36,9 @@ def test_misma_clave_y_pedido_repite_la_respuesta_original(
     assert "Idempotent-Replayed" not in primera
 
     # Una segunda petición con la misma clave no puede reprocesar: aunque la
-    # aprobación simulada daría rechazo, debe devolver el 201 original.
+    # pasarela configurada rechazaría, debe devolver el 201 original.
     segunda = _pagar(
-        usuario_cliente, pedido_con_item.pk, clave="clave-abc", random_value=0.99
+        usuario_cliente, pedido_con_item.pk, clave="clave-abc", modo="rechazar"
     )
     assert segunda.status_code == 201
     assert segunda["Idempotent-Replayed"] == "true"
@@ -54,10 +53,10 @@ def test_misma_clave_y_pedido_repite_la_respuesta_original(
 
 def test_clave_rechazada_se_repite_con_402(usuario_cliente, pedido_con_item):
     primera = _pagar(
-        usuario_cliente, pedido_con_item.pk, clave="clave-rechazo", random_value=0.95
+        usuario_cliente, pedido_con_item.pk, clave="clave-rechazo", modo="rechazar"
     )
     segunda = _pagar(
-        usuario_cliente, pedido_con_item.pk, clave="clave-rechazo", random_value=0.0
+        usuario_cliente, pedido_con_item.pk, clave="clave-rechazo", modo="aprobar"
     )
 
     assert primera.status_code == 402
@@ -129,7 +128,7 @@ def test_claves_de_usuarios_distintos_no_chocan(usuario_cliente, pedido_con_item
 def test_revalidacion_bajo_bloqueo_detecta_instancia_desactualizada(
     usuario_cliente, pedido_con_item
 ):
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         procesar_pago(pedido_con_item)
 
     # Instancia desactualizada: dice "pendiente" aunque la fila ya está pagada.
@@ -144,7 +143,7 @@ def test_revalidacion_bajo_bloqueo_detecta_instancia_desactualizada(
 
 
 def test_intento_aprobado_no_se_modifica_y_rechazo_no_se_reutiliza(pedido_con_item):
-    with patch("pagos.services.random.random", return_value=0.95):
+    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         rechazado = procesar_pago(pedido_con_item).intento
     snapshot_rechazo = (
         rechazado.estado_id,
@@ -152,7 +151,7 @@ def test_intento_aprobado_no_se_modifica_y_rechazo_no_se_reutiliza(pedido_con_it
         rechazado.importe,
     )
 
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         aprobado = procesar_pago(pedido_con_item).intento
     snapshot_aprobado = (
         aprobado.estado_id,
@@ -190,7 +189,7 @@ def test_pedido_cancelado_no_se_puede_pagar(usuario_cliente, pedido_con_item):
 def test_cancelar_pedido_pagado_devuelve_409_con_codigo(
     usuario_cliente, pedido_con_item
 ):
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         procesar_pago(pedido_con_item)
 
     respuesta = _auth(usuario_cliente).post(
