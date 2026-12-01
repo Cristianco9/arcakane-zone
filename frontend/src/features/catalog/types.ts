@@ -76,3 +76,70 @@ export interface CatalogFilterOptions {
   genres: readonly CatalogGenre[];
   platforms: readonly string[];
 }
+
+export interface CategoriaRef {
+  id: number;
+  nombre: string;
+}
+
+export interface GeneroRef {
+  id: number;
+  nombre: string;
+}
+
+export interface DesarrolladoraRef {
+  id: number;
+  nombre: string;
+}
+
+export interface DistribuidoraRef {
+  id: number;
+  nombre: string;
+}
+
+export type IdiomaTipo = 'audio' | 'interfaz' | 'subtitulos';
+
+export interface IdiomaVideojuegoRef {
+  idioma: { codigo: string; nombre: string };
+  tipo: IdiomaTipo;
+}
+
+export interface ClasificacionEdadRef {
+  codigo: string;
+  nombre: string;
+}
+
+export interface PlataformaRef {
+  id: number;
+  nombre: string;
+}
+
+/**
+ * Oferta = unidad vendible (videojuego + plataforma).
+ * `precio_vigente` llega como string decimal desde el backend.
+ */
+export interface Oferta {
+  id: number;
+  sku: string;
+  precio_vigente: string;
+  stock: number;
+  plataforma: PlataformaRef;
+  estado_publicacion: 'borrador' | 'publicado' | 'retirado' | string;
+}
+
+export interface VideojuegoDetalle {
+  id: number;
+  titulo: string;
+  descripcion: string;
+  imagen_url: string | null;
+  fecha_lanzamiento: string | null;
+  clasificacion_edad: ClasificacionEdadRef | null;
+  categorias: CategoriaRef[];
+  generos: GeneroRef[];
+  desarrolladoras: DesarrolladoraRef[];
+  distribuidoras: DistribuidoraRef[];
+  idiomas: IdiomaVideojuegoRef[];
+  ofertas: Oferta[];
+  /** La API puede o no enviar miniaturas; se muestran solo si existen. */
+  miniaturas?: string[];
+}

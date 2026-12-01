@@ -5,8 +5,10 @@ import type {
   CatalogCategory,
   Product,
   ProductOffer,
+  VideojuegoDetalle
 } from "./types";
 
+const API_BASE = '/api/v1';
 const BASE_URL = "/api/v1/catalogo";
 const PAGE_SIZE = 100;
 
@@ -238,4 +240,77 @@ export function useCatalogProduct(productId: string | undefined) {
     },
     enabled: Boolean(productId),
   });
+}
+
+export interface ApiEnvelopeError {
+  code?: string;
+  message?: string;
+  details?: Record<string, unknown>;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly details?: Record<string, unknown>;
+
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    details?: Record<string, unknown>,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+interface EnvelopeSuccess<T> {
+  success: true;
+  data: T;
+}
+interface EnvelopeFailure {
+  success: false;
+  error?: ApiEnvelopeError;
+}
+
+function isFailure(body: unknown): body is EnvelopeFailure {
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    'success' in body &&
+    (body as { success: unknown }).success === false
+  );
+}
+
+export async function getVideojuegoDetalle(
+  id: number,
+  signal?: AbortSignal,
+): Promise<VideojuegoDetalle> {
+  const res = await fetch(`${API_BASE}/catalogo/videojuegos/${id}/`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+
+  let body: EnvelopeSuccess<VideojuegoDetalle> | EnvelopeFailure | null = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+
+  if (!res.ok || isFailure(body)) {
+    const err = body && isFailure(body) ? body.error : undefined;
+    throw new ApiError(
+      err?.message ?? 'No se pudo cargar el videojuego',
+      res.status,
+      err?.code,
+      err?.details,
+    );
+  }
+
+  return (body as EnvelopeSuccess<VideojuegoDetalle>).data;
 }

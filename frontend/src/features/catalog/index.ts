@@ -10,4 +10,6 @@ export { ProductSpecs } from "./components/ProductSpecs";
 export { HomePage } from "./pages/HomePage";
 export { ProductsPage } from "./pages/ProductsPage";
 export { CatalogPage } from "./pages/CatalogPage";
-export { ProductDetailPage } from "./pages/ProductDetailPage";
+export { ProductDetailPage } from './pages/ProductDetailPage';
+export { useProductDetail } from './useProductDetail';
+export type { VideojuegoDetalle, Oferta } from './types';
