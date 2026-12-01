@@ -1,8 +1,9 @@
+// src/features/auth/pages/ResetPasswordPage.tsx
 import { useState, type FormEvent, type ReactNode } from "react";
-import clsx from "clsx";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { routes } from "../../../app/routes";
+import { cn } from "../../../lib/cn";
 import { confirmPasswordReset } from "../api/passwordReset";
-import { authPaths } from "../paths";
 import type { ResetStatus } from "../types";
 
 const MIN_LENGTH = 8;
@@ -11,7 +12,7 @@ const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d9bff]";
 
 function fieldClass(hasError: boolean) {
-  return clsx(
+  return cn(
     "w-full rounded-md border bg-[#26262e] py-2.5 pl-3 pr-10 text-sm text-white",
     "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2d9bff]",
     "disabled:opacity-60",
@@ -60,7 +61,14 @@ interface PasswordFieldProps {
   errors: string[];
 }
 
-function PasswordField({ id, label, value, onChange, disabled, errors }: PasswordFieldProps) {
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  disabled,
+  errors,
+}: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
   const errorId = `${id}-error`;
   const hasError = errors.length > 0;
@@ -85,9 +93,13 @@ function PasswordField({ id, label, value, onChange, disabled, errors }: Passwor
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? `Ocultar ${label.toLowerCase()}` : `Mostrar ${label.toLowerCase()}`}
+          aria-label={
+            visible
+              ? `Ocultar ${label.toLowerCase()}`
+              : `Mostrar ${label.toLowerCase()}`
+          }
           aria-pressed={visible}
-          className={clsx(
+          className={cn(
             "absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-[#a3a3b2] hover:text-white",
             focusRing,
           )}
@@ -96,7 +108,11 @@ function PasswordField({ id, label, value, onChange, disabled, errors }: Passwor
         </button>
       </div>
       {hasError && (
-        <ul id={errorId} role="alert" className="mt-1 space-y-0.5 text-xs text-[#ff6b6b]">
+        <ul
+          id={errorId}
+          role="alert"
+          className="mt-1 space-y-0.5 text-xs text-[#ff6b6b]"
+        >
           {errors.map((message) => (
             <li key={message}>{message}</li>
           ))}
@@ -111,11 +127,12 @@ function InvalidLink() {
     <CenteredCard>
       <h1 className="mb-3 text-xl font-bold text-white">Enlace no válido</h1>
       <p role="alert" className="mb-5 text-sm text-[#a3a3b2]">
-        Este enlace ya se usó o venció. Solicita uno nuevo para cambiar tu contraseña.
+        Este enlace ya se usó o venció. Solicita uno nuevo para cambiar tu
+        contraseña.
       </p>
       <Link
-        to={authPaths.forgotPassword}
-        className={clsx(
+        to={routes.forgotPassword}
+        className={cn(
           "block rounded-md bg-[#0073e6] py-2.5 text-center text-sm font-bold text-white hover:bg-[#1a84f0]",
           focusRing,
         )}
@@ -147,13 +164,20 @@ export function ResetPasswordPage() {
     if (!uid || !token) return;
 
     const nextPasswordErrors: string[] = [];
-    if (password.length === 0) nextPasswordErrors.push("Ingresa una contraseña.");
-    else if (password.length < MIN_LENGTH)
-      nextPasswordErrors.push(`La contraseña debe tener al menos ${MIN_LENGTH} caracteres.`);
+    if (password.length === 0) {
+      nextPasswordErrors.push("Ingresa una contraseña.");
+    } else if (password.length < MIN_LENGTH) {
+      nextPasswordErrors.push(
+        `La contraseña debe tener al menos ${MIN_LENGTH} caracteres.`,
+      );
+    }
 
     const nextConfirmErrors: string[] = [];
-    if (confirm.length === 0) nextConfirmErrors.push("Confirma tu contraseña.");
-    else if (password !== confirm) nextConfirmErrors.push("Las contraseñas no coinciden.");
+    if (confirm.length === 0) {
+      nextConfirmErrors.push("Confirma tu contraseña.");
+    } else if (password !== confirm) {
+      nextConfirmErrors.push("Las contraseñas no coinciden.");
+    }
 
     setGeneralError("");
     setPasswordErrors(nextPasswordErrors);
@@ -161,10 +185,14 @@ export function ResetPasswordPage() {
     if (nextPasswordErrors.length > 0 || nextConfirmErrors.length > 0) return;
 
     setStatus("loading");
-    const result = await confirmPasswordReset({ uid, token, newPassword: password });
+    const result = await confirmPasswordReset({
+      uid,
+      token,
+      newPassword: password,
+    });
 
     if (result.ok) {
-      navigate(authPaths.login, {
+      navigate(routes.login, {
         replace: true,
         state: { notice: "Contraseña actualizada. Ya puedes iniciar sesión." },
       });
@@ -222,7 +250,7 @@ export function ResetPasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className={clsx(
+          className={cn(
             "w-full rounded-md bg-[#0073e6] py-2.5 text-sm font-bold text-white hover:bg-[#1a84f0] disabled:opacity-60",
             focusRing,
           )}
