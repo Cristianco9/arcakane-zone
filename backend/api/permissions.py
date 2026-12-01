@@ -1,6 +1,5 @@
 
 """Permisos reutilizables de la API."""
-
 from rest_framework.exceptions import NotAuthenticated, PermissionDenied
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
@@ -13,6 +12,15 @@ from .rbac import (
     regla_de_accion,
 )
 from .utils import es_administrador, tiene_rol
+    ROLES_GESTION_CATALOGO,
+    ROLES_GESTION_CONTACTO,
+    ROLES_GESTION_INVENTARIO,
+    ROLES_LECTURA_CONTACTO,
+    ROL_ADMIN,
+    PUBLICO,
+    regla_de_accion,
+)
+from .utils import es_administrador
 
 
 class EsAdministrador(BasePermission):
@@ -36,9 +44,14 @@ class LecturaPublicaEscrituraAdmin(BasePermission):
 
 
 class TieneRol(BasePermission):
-    """Permite el acceso según las reglas RBAC declaradas."""
+    """Exige cualquiera de los roles declarados en ``roles_permitidos``.
 
-    message = "No tienes permiso para realizar esta operación."
+    Los administradores (staff, superuser o rol ``administrador``) son
+    superconjunto de cualquier regla. ``PUBLICO`` y ``AUTENTICADO`` también se
+    aceptan como reglas, y el mapa por método/acción permite afinar cada vista.
+    """
+
+    message = "No tienes el rol necesario para realizar esta operación."
     roles_permitidos = ()
 
     def _regla_para(self, request, view):
@@ -64,82 +77,84 @@ class TieneRol(BasePermission):
     def has_permission(self, request, view):
         regla = self._regla_para(request, view)
 
+        if not isinstance(reglas, dict):
+            return reglas
+
+        regla = regla_de_accion(
+            reglas, getattr(view, "action", None), request.method
+        )
+        if regla is not None:
+            return regla
+        return reglas.get(request.method.upper(), reglas.get("*"))
+
+    def has_permission(self, request, view):
+        regla = self._regla_para(request, view)
         if regla == PUBLICO:
             return True
 
         usuario = request.user
-
         if not usuario or not usuario.is_authenticated:
-            raise NotAuthenticated(
-                "Se requiere autenticación para realizar esta operación."
-            )
-
+            raise NotAuthenticated("Se requiere autenticación para esta operación.")
+        if es_administrador(usuario):
+            return True
         if regla == AUTENTICADO:
             return True
 
-        if es_administrador(usuario):
+        codigos = regla if isinstance(regla, (list, tuple, set)) else (regla,)
+        if codigos and usuario.roles.filter(codigo__in=codigos).exists():
             return True
-
-        codigos = (
-            (regla,)
-            if isinstance(regla, str)
-            else tuple(regla or ())
-        )
-
-        if codigos and tiene_rol(usuario, *codigos):
-            return True
-
         raise PermissionDenied(self.message)
 
 
 class TieneRolCatalogo(TieneRol):
-    """Lectura pública; escritura según las reglas RBAC del catálogo."""
+    """Lectura pública; escritura para administrador o gestor de inventario."""
 
-    roles_permitidos = REGLAS["catalogo"]
+    roles_permitidos = {"GET": PUBLICO, "*": ROLES_GESTION_CATALOGO}
 
 
 class TieneRolInventario(TieneRol):
-    """Permisos para la gestión del inventario."""
+    """Libro mayor y ajustes: administrador o gestor de inventario."""
 
-    roles_permitidos = REGLAS["inventario"]
+    roles_permitidos = ROLES_GESTION_INVENTARIO
+
+
+class TieneRolReporte(TieneRol):
+    """Reportes administrativos."""
+
+    roles_permitidos = ROL_ADMIN
+
+
+class TieneRolReporteInventario(TieneRol):
+    """El reporte de inventario también lo puede consultar el gestor."""
+
+    roles_permitidos = ROLES_GESTION_INVENTARIO
 
 
 class TieneRolContacto(TieneRol):
-    """Creación pública y gestión de contactos según roles y propietario."""
+    """Creación pública; lectura del propietario y gestión de soporte/admin."""
 
-    roles_permitidos = REGLAS["contactos"]
+    roles_permitidos = {
+        "GET": ROLES_LECTURA_CONTACTO,
+        "POST": PUBLICO,
+        "*": ROLES_GESTION_CONTACTO,
+    }
 
     @staticmethod
     def _puede_gestionar(usuario):
-        return (
-            es_administrador(usuario)
-            or tiene_rol(usuario, ROL_SOPORTE)
-        )
+        if es_administrador(usuario):
+            return True
+        return usuario.roles.filter(codigo="soporte").exists()
 
     def has_object_permission(self, request, view, obj):
         if request.method in SAFE_METHODS:
             if self._puede_gestionar(request.user):
                 return True
-
             return obj.usuario_id == request.user.id
-
         return self._puede_gestionar(request.user)
 
 
-class TieneRolReporte(TieneRol):
-    """Permisos para reportes administrativos."""
-
-    roles_permitidos = REGLAS["reportes"]
-
-
-class TieneRolReporteInventario(TieneRol):
-    """Permisos para consultar reportes de inventario."""
-
-    roles_permitidos = REGLAS["reporte_inventario"]
-
-
 class PermisoContacto(TieneRolContacto):
-    """Alias histórico usado por ContactoViewSet."""
+    """Alias histórico usado por ``ContactoViewSet``."""
 
 
 class EsPropietarioOAdministrador(BasePermission):
@@ -158,5 +173,4 @@ class EsPropietarioOAdministrador(BasePermission):
 
         if propietario_id is None:
             propietario_id = getattr(obj, "usuario_id", None)
-
         return propietario_id == request.user.id

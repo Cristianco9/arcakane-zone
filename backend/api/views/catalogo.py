@@ -18,7 +18,7 @@ from inventario.models import MovimientoInventarioOfertaVideojuego
 
 from ..exceptions import respuesta_exitosa
 from ..filters import BusquedaFilter
-from ..permissions import TieneRolCatalogo
+from ..permissions import TieneRolCatalogo, TieneRolInventario
 from ..serializers import (
     CategoriaSerializer,
     GeneroSerializer,
@@ -190,7 +190,12 @@ class OfertaVideojuegoViewSet(_CatalogoBaseViewSet):
                 queryset = queryset.filter(stock=0)
         return queryset.distinct()
 
-    @action(detail=True, methods=["get"], url_path="movimientos")
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="movimientos",
+        permission_classes=[TieneRolInventario],
+    )
     def movimientos(self, request, pk=None):
         """Trazabilidad del libro mayor de una oferta (404 si no existe)."""
         oferta = self.get_object()

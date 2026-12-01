@@ -6,7 +6,7 @@ en sus rutas de siempre.
 
 - **Base:** `/api/v1/`
 - **Raíz navegable:** `GET /api/v1/` (devuelve las URLs de todos los recursos)
-- **Salud:** `GET /api/v1/health/`
+- **Salud:** `GET /api/v1/health/` (*liveness*) y `GET /api/v1/health/ready/` (*readiness*)
 - **Formato:** JSON con UTF-8 y barra final obligatoria en las rutas.
 - **Postman:** [`Arcakane_Zone.postman_collection.json`](./Arcakane_Zone.postman_collection.json)
   incluye todos los endpoints con credenciales demo y variables automáticas.
@@ -19,6 +19,27 @@ y se conservaron todos los existentes. Los campos históricos marcados como
 *deprecated* siguen devolviendo un único valor determinista; las listas nuevas
 son la forma preferida. El sobre de respuesta y los códigos HTTP de esta guía
 no cambian.
+
+## Salud y trazabilidad
+
+| Ruta | Uso | Respuesta correcta | Respuesta con fallo |
+|---|---|---|---|
+| `GET /api/v1/health/` | *Liveness*: el proceso responde | `200 {"status":"ok","version":"v1"}` | — |
+| `GET /api/v1/health/ready/` | *Readiness*: la base de datos responde | `200 {"status":"ready","database":"ok","version":"v1"}` | `503 bd_no_disponible` |
+
+`health/ready/` ejecuta `SELECT 1` contra la conexión real de Django. Es pública
+y no usa autenticación ni *throttling*: si la base de datos cae, esos mecanismos
+no deben convertir el healthcheck en un `500` y ocultar la causa. Docker Compose
+y Render la usan como healthcheck; cuando la BD no responde, el servicio se
+marca no saludable y no recibe tráfico.
+
+Todas las respuestas bajo `/api/` incluyen la cabecera `X-Request-ID`. Si el
+cliente envía un `X-Request-ID` válido, se reutiliza; si no, se genera un UUID.
+Ese mismo valor se registra en los logs de la petición, junto con método, ruta,
+código de estado, duración, IP y usuario autenticado. Los errores `500` se
+registran con ese contexto para poder correlacionar el log con la petición. En
+producción (`DEBUG=False`) los logs son JSON en `stdout`; en desarrollo son texto.
+El nivel se controla con `LOG_LEVEL` (`INFO` por defecto).
 
 ## Autenticación y autorización
 
@@ -73,10 +94,13 @@ abajo. Las reglas efectivas por ruta y método son:
 |---|---|---|---|---|---|
 | `/api/v1/` | público | público | público | público |  |
 | `/api/v1/health/` | público | público | público | público |  |
+| `/api/v1/health/ready/` | público | público | público | público |  |
 | `/api/v1/{ruta}` | público | público | público | público | JSON 404 |
 | `/api/v1/auth/registro/` | público | público | público | público |  |
 | `/api/v1/auth/login/` | público | público | público | público |  |
 | `/api/v1/auth/logout/` | autenticado | autenticado | autenticado | autenticado |  |
+| `/api/v1/auth/token/refresh/` | autenticado | autenticado | autenticado | autenticado |  |
+| `/api/v1/auth/logout-all/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/me/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/me/password/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/csrf/` | público | público | público | público |  |
@@ -114,6 +138,9 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/soporte/contactos/{pk}/` | administrador, soporte, cliente | público | administrador, soporte | administrador, soporte | propietario |
 | `/api/v1/usuarios/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/usuarios/{pk}/` | administrador | administrador | administrador | administrador |  |
+| `/api/v1/usuarios/{pk}/activar/` | administrador | administrador | administrador | administrador | acción `activar` |
+| `/api/v1/usuarios/{pk}/desactivar/` | administrador | administrador | administrador | administrador | acción `desactivar` |
+| `/api/v1/usuarios/{pk}/auditoria/` | administrador | administrador | administrador | administrador | acción `auditoria` |
 | `/api/v1/roles/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/roles/{pk}/` | administrador | administrador | administrador | administrador |  |
 <!-- FIN MATRIZ RBAC -->
@@ -291,12 +318,20 @@ Los filtros `categoria`, `genero` y `plataforma` conservan su nombre y
 semántica. Los dos primeros consultan ahora relaciones muchos-a-muchos y se
 aplica `distinct()` para no duplicar resultados ni romper la paginación.
 
+Tras `python manage.py seed_catalogo` el catálogo contiene 140 videojuegos
+reales, 20 por cada categoría base. `GET /api/v1/catalogo/videojuegos/`
+devuelve ese total en `pagination.count`, y `?categoria=<id>` permite verificar
+la distribución de una categoría concreta.
+
 Ejemplo de videojuego con los campos aditivos:
 
 ```json
 {
   "id": 1,
-  "titulo": "Juego Alpha",
+  "titulo": "ELDEN RING",
+  "desarrollador": "FromSoftware, Inc.",
+  "portada": null,
+  "imagen_url": "/covers/reales/1245620.jpg",
   "categoria": 3,
   "categoria_nombre": "Acción",
   "categorias": [3, 7],
@@ -314,6 +349,17 @@ se conservan por compatibilidad y exponen el primero por nombre de las listas
 acepta la forma histórica (`categoria` o `genero`) y las listas nuevas; si se
 envían ambas, prevalecen las listas.
 
+`imagen_url` guarda en la base de datos la URL de la portada de cada videojuego.
+Las 140 portadas reales están en `frontend/public/covers/reales` y se sirven
+desde `/covers/reales/`: cada título del fixture tiene su propia imagen.
+`desarrollador` expone la compañía real del juego. Las migraciones
+`catalogo.0015_videojuego_imagen_url`, `catalogo.0016_portadas_reales` y
+`catalogo.0017_portadas_catalogo_real` rellenan y actualizan las URLs de los
+títulos ya existentes; `catalogo.0018_videojuego_desarrollador` añade y
+rellena el desarrollador, y `catalogo.0019_fichas_catalogo_real` actualiza las
+descripciones en español y los géneros del fixture. El frontend
+usa `imagen_url` como `cover` y cae a una portada local si la URL no responde.
+
 ### Carrito
 
 | Método | Ruta | Cuerpo |
@@ -324,6 +370,22 @@ envían ambas, prevalecen las listas.
 | `GET` | `/api/v1/carrito/items/{id}/` | Detalle de una línea |
 | `PATCH` | `/api/v1/carrito/items/{id}/` | `{ "cantidad": 3 }`; `0` elimina la línea |
 | `DELETE` | `/api/v1/carrito/items/{id}/` | Elimina la línea |
+
+`GET /carrito/` revalida el carrito: sincroniza `precio_unitario` con
+`OfertaVideojuego.precio_vigente` y devuelve `advertencias` además del sobre
+habitual. Cada aviso incluye `codigo`, `detalle_id`, `titulo`, `plataforma`,
+`cantidad` y `mensaje`; `precio_cambiado` añade `precio_anterior` y
+`precio_nuevo`, `sin_stock` añade `stock` y `no_disponible` añade `motivo`
+(`titulo_inactivo` u `oferta_retirada`). Las líneas también exponen
+`disponible` y `motivo_no_disponible`. Consultar el carrito es la forma en que
+el cliente acepta los precios vigentes: tras la sincronización el aviso de
+precio desaparece y el total se recalcula.
+
+No se puede agregar una oferta retirada, sin stock o cuyo `videojuego.activo`
+sea `False`. La cantidad por línea está limitada por
+`CARRITO_MAX_CANTIDAD_POR_LINEA` (20 por defecto, mínimo 1); superarla da `400`
+en la API y un `409` de regla de negocio en el servicio compartido con las
+vistas HTML.
 
 ### Pedidos
 
@@ -348,6 +410,14 @@ hay— y la lista aditiva `intentos_pago` con todos los intentos.
 | `GET` | `/api/v1/pagos/{id}/` | Detalle |
 | `POST` | `/api/v1/pagos/` | `{ "pedido": 1 }`; procesa el pago simulado |
 | `GET` | `/api/v1/ventas/` | Solo administrador; filtros `desde`, `hasta`, `cliente` |
+
+Antes de cobrar se revalida el carrito **sin modificarlo**. Si el precio, el
+stock, la publicación o el estado activo del título cambiaron desde la última
+consulta de `/carrito/`, la respuesta es `409 Conflict` con
+`error.details.ajustes` (misma forma que las `advertencias` del carrito) y
+`error.details.errores` con los mensajes legibles. No se crea ningún
+`IntentoPago`: el cliente debe volver a `GET /carrito/` para ver los precios
+sincronizados y reintentar el pago.
 
 Un pago rechazado devuelve `402 Payment Required` con el registro del intento en
 `error.details`. El pedido permanece pendiente y el pago puede reintentarse; un
@@ -445,15 +515,45 @@ normalizadas sin alterar sus respuestas.
 
 ### Usuarios y roles (solo administrador)
 
-| Método | Ruta | Filtros |
+| Método | Ruta | Cuerpo / efecto |
 |---|---|---|
-| `GET` | `/api/v1/usuarios/` | `q`, `rol`, `activo`, `ordering` |
+| `GET` | `/api/v1/usuarios/` | Filtros `q`, `rol`, `activo`, `ordering` |
+| `POST` | `/api/v1/usuarios/` | Crea usuario interno con contraseña y roles |
 | `GET` | `/api/v1/usuarios/{id}/` | Detalle |
+| `PUT`/`PATCH` | `/api/v1/usuarios/{id}/` | Datos, `roles`/`rol` e `is_active` |
+| `POST` | `/api/v1/usuarios/{id}/activar/` | Activa la cuenta |
+| `POST` | `/api/v1/usuarios/{id}/desactivar/` | Desactiva la cuenta |
+| `GET` | `/api/v1/usuarios/{id}/auditoria/` | Historial de cambios de esa cuenta |
 | `GET` | `/api/v1/roles/` | Listado completo |
+| `POST` | `/api/v1/roles/` | Crea un rol (`codigo`, `nombre`, `descripcion`, `activo`) |
+| `PUT`/`PATCH` | `/api/v1/roles/{id}/` | Edita etiqueta, descripción o estado |
+| `DELETE` | `/api/v1/roles/{id}/` | Elimina un rol sin uso (no base) |
 
-Usuarios y roles son de solo lectura a través de la API; su gestión sigue en el
-admin de Django. `rol` y `rol_nombre` se conservan: `rol` es el primer ID por
-nombre de `Usuario.roles` y `rol_nombre` es el `codigo` estable (`cliente`,
+`POST /usuarios/` acepta `username`, `email`, `first_name`, `last_name`,
+`telefono`, `direccion`, `password`, `password_confirm` y la lista `roles` de
+IDs (o el campo histórico `rol` con un solo ID, pero no ambos). La contraseña se
+valida con las reglas de Django y nunca se devuelve ni se audita. En las
+actualizaciones, `roles` sustituye todas las asignaciones; `is_active` permite
+activar o desactivar sin borrar el usuario. No se exponen bajas de usuarios
+para conservar el historial.
+
+Reglas de protección (mensaje explícito en el sobre de error):
+
+- No se puede desactivar la propia cuenta (`409`).
+- No se puede desactivar ni quitar el rol al último administrador activo (`409`).
+- No se puede asignar un rol por encima del propio (`403`); jerarquía:
+  `cliente` < `soporte`/`gestor_inventario` < `administrador`. Staff y
+  superuser equivalen a administrador según BE-07.
+- No se eliminan roles con usuarios asignados ni los roles base `cliente` y
+  `administrador` (`409`).
+
+Todos los cambios crean un `AuditoriaCuenta` con actor, cuenta afectada, acción,
+detalles (antes/después), IP y fecha/hora, y se envían al log
+`api.cuentas_service`. El endpoint `/auditoria/` y el admin de Django permiten
+consultarlos.
+
+`rol` y `rol_nombre` se conservan: `rol` es el primer ID por nombre de
+`Usuario.roles` y `rol_nombre` es el `codigo` estable (`cliente`,
 `administrador`), que mantiene el texto histórico de la API. La lista aditiva
 `roles` expone todos los IDs ordenados por nombre; `/roles/` añade el campo
 `codigo` y su `nombre` devuelve ese mismo código. Las propiedades de negocio

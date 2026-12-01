@@ -1,6 +1,6 @@
 from datetime import date
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from api.rbac import ROLES_NUEVOS
 from catalogo.models import (
@@ -16,9 +16,16 @@ from catalogo.models import (
     VideojuegoGenero,
     normalizar_nombre_catalogo,
 )
+from catalogo.catalogo_real import juegos_reales
+from catalogo.portadas import url_portada_videojuego
 from cuentas.models import Rol
 from pagos.models import EstadoIntentoPago
 from pedidos.models import EstadoPedido
+
+# AZ-S2-BE-16: mínimos del catálogo sembrado. Si hay más categorías que las
+# seis base, el objetivo global crece con ellas (20 por categoría).
+MINIMO_VIDEOJUEGOS = 100
+MINIMO_POR_CATEGORIA = 20
 
 
 class Command(BaseCommand):
@@ -44,6 +51,18 @@ class Command(BaseCommand):
         self.stdout.write(f"  Idiomas:        {idiomas_creados} creados")
         self.stdout.write(f"  Videojuegos:    {juegos_creados} creados")
         self.stdout.write(f"  Ofertas:        {ofertas_creadas} creadas")
+
+        # Evidencia de validación (AZ-S2-BE-16): total global y distribución.
+        total = Videojuego.objects.count()
+        objetivo = max(
+            MINIMO_VIDEOJUEGOS,
+            MINIMO_POR_CATEGORIA * Categoria.objects.count(),
+        )
+        self.stdout.write(f"  Total videojuegos: {total} (mínimo {objetivo})")
+        for categoria in Categoria.objects.order_by("nombre"):
+            self.stdout.write(
+                f"    - {categoria.nombre}: {categoria.videojuegos.count()}"
+            )
 
     # ------------------------------------------------------------------
     def _seed_estados(self):
@@ -190,214 +209,123 @@ class Command(BaseCommand):
                 creados += 1
         return creados
 
+    # ------------------------------------------------------------------
+    def _crear_videojuego(
+        self,
+        *,
+        titulo,
+        descripcion,
+        fecha_lanzamiento,
+        categoria,
+        genero,
+        ofertas,
+        plt,
+        clasificacion=None,
+        desarrollador=None,
+        prefijo_sku="AZ",
+    ):
+        """Crea (o reutiliza) un título con sus relaciones y ofertas."""
+        videojuego, nuevo = Videojuego.objects.get_or_create(
+            titulo=titulo,
+            defaults={
+                "descripcion": descripcion,
+                "fecha_lanzamiento": fecha_lanzamiento,
+                "clasificacion_edad": clasificacion,
+                "desarrollador": desarrollador or "",
+                "activo": True,
+            },
+        )
+        juegos_creados = 1 if nuevo else 0
+
+        # La URL y el desarrollador se calculan con la PK ya asignada, así que
+        # se rellenan también en títulos creados antes de que existieran.
+        url_portada = url_portada_videojuego(videojuego.pk, titulo)
+        if (
+            videojuego.imagen_url != url_portada
+            or desarrollador
+            and videojuego.desarrollador != desarrollador
+        ):
+            videojuego.imagen_url = url_portada
+            if desarrollador:
+                videojuego.desarrollador = desarrollador
+            videojuego.save(update_fields=["imagen_url", "desarrollador"])
+
+        VideojuegoCategoria.objects.get_or_create(
+            videojuego=videojuego, categoria=categoria
+        )
+        VideojuegoGenero.objects.get_or_create(videojuego=videojuego, genero=genero)
+
+        ofertas_creadas = 0
+        for oferta in ofertas:
+            plataforma = plt[oferta["plataforma"]]
+            _, nueva = OfertaVideojuego.objects.get_or_create(
+                videojuego=videojuego,
+                plataforma=plataforma,
+                defaults={
+                    "sku": f"{prefijo_sku}-{videojuego.pk:04d}-{plataforma.pk:03d}",
+                    "precio_vigente": oferta["precio"],
+                    "stock": oferta["stock"],
+                },
+            )
+            if nueva:
+                ofertas_creadas += 1
+        return juegos_creados, ofertas_creadas
+
     def _seed_catalogo_comercial(self):
-        """
-        Pobla la identidad de los videojuegos y sus ofertas por plataforma.
-        Un mismo título puede venderse en varias plataformas con precio,
-        SKU y stock propios.
-        """
+        """Crea los 140 juegos reales del fixture y sus ofertas."""
         cat = {c.nombre: c for c in Categoria.objects.all()}
         plt = {p.nombre: p for p in Plataforma.objects.all()}
         gen = {g.nombre: g for g in Genero.objects.all()}
-
-        juegos = [
-            {
-                "titulo": "God of War Ragnarök",
-                "descripcion": "Kratos y Atreus enfrentan el Ragnarök nórdico en una épica aventura de acción.",
-                "fecha_lanzamiento": date(2022, 11, 9),
-                "categoria": cat["Acción"],
-                "genero": gen["Mundo abierto"],
-                "ofertas": [
-                    {"plataforma": "PlayStation 5", "precio": 219900, "stock": 10},
-                    {"plataforma": "PC", "precio": 199900, "stock": 6},
-                ],
-            },
-            {
-                "titulo": "The Legend of Zelda: Tears of the Kingdom",
-                "descripcion": "Link explora Hyrule y los cielos en una nueva aventura de mundo abierto.",
-                "fecha_lanzamiento": date(2023, 5, 12),
-                "categoria": cat["Aventura"],
-                "genero": gen["Mundo abierto"],
-                "ofertas": [
-                    {"plataforma": "Nintendo Switch", "precio": 249900, "stock": 8},
-                ],
-            },
-            {
-                "titulo": "Elden Ring",
-                "descripcion": "RPG de acción oscura en el vasto mundo entre-tierras, creado con George R.R. Martin.",
-                "fecha_lanzamiento": date(2022, 2, 25),
-                "categoria": cat["RPG"],
-                "genero": gen["Rol"],
-                "ofertas": [
-                    {"plataforma": "PC", "precio": 199900, "stock": 15},
-                    {"plataforma": "PlayStation 5", "precio": 209900, "stock": 7},
-                    {"plataforma": "Xbox Series X", "precio": 209900, "stock": 4},
-                ],
-            },
-            {
-                "titulo": "FIFA 24",
-                "descripcion": "La entrega anual de fútbol con licencias oficiales de ligas y selecciones.",
-                "fecha_lanzamiento": date(2023, 9, 29),
-                "categoria": cat["Deportes"],
-                "genero": gen["Deportivo"],
-                "ofertas": [
-                    {"plataforma": "PlayStation 5", "precio": 189900, "stock": 20},
-                    {"plataforma": "Xbox Series X", "precio": 189900, "stock": 12},
-                    {"plataforma": "PC", "precio": 149900, "stock": 9},
-                ],
-            },
-            {
-                "titulo": "Forza Horizon 5",
-                "descripcion": "Carreras en mundo abierto ambientadas en los coloridos paisajes de México.",
-                "fecha_lanzamiento": date(2021, 11, 9),
-                "categoria": cat["Carreras"],
-                "genero": gen["Mundo abierto"],
-                "ofertas": [
-                    {"plataforma": "Xbox Series X", "precio": 179900, "stock": 12},
-                    {"plataforma": "PC", "precio": 169900, "stock": 5},
-                ],
-            },
-            {
-                "titulo": "Halo Infinite",
-                "descripcion": "El Jefe Maestro regresa en un shooter de ciencia ficción épico y multijugador.",
-                "fecha_lanzamiento": date(2021, 12, 8),
-                "categoria": cat["Acción"],
-                "genero": gen["Shooter"],
-                "ofertas": [
-                    {"plataforma": "Xbox Series X", "precio": 159900, "stock": 9},
-                ],
-            },
-            {
-                "titulo": "Hogwarts Legacy",
-                "descripcion": "Vive tu propia historia en el mundo mágico del siglo XIX del universo Harry Potter.",
-                "fecha_lanzamiento": date(2023, 2, 10),
-                "categoria": cat["RPG"],
-                "genero": gen["Rol"],
-                "ofertas": [
-                    {"plataforma": "PlayStation 5", "precio": 209900, "stock": 7},
-                    {"plataforma": "PC", "precio": 189900, "stock": 0},
-                ],
-            },
-            {
-                "titulo": "Super Mario Bros. Wonder",
-                "descripcion": "Mario y sus amigos exploran el Reino de las Flores con nuevas mecánicas Wonder.",
-                "fecha_lanzamiento": date(2023, 10, 20),
-                "categoria": cat["Acción"],
-                "genero": gen["Plataformas"],
-                "ofertas": [
-                    {"plataforma": "Nintendo Switch", "precio": 229900, "stock": 14},
-                ],
-            },
-            {
-                "titulo": "Cyberpunk 2077",
-                "descripcion": "RPG de mundo abierto en Night City, una megalópolis del futuro obsesionada con el poder.",
-                "fecha_lanzamiento": date(2020, 12, 10),
-                "categoria": cat["RPG"],
-                "genero": gen["Mundo abierto"],
-                "ofertas": [
-                    {"plataforma": "PC", "precio": 149900, "stock": 18},
-                    {"plataforma": "PlayStation 5", "precio": 159900, "stock": 5},
-                ],
-            },
-            {
-                "titulo": "NBA 2K24",
-                "descripcion": "La simulación de baloncesto más completa con modos carrera, MyTeam y online.",
-                "fecha_lanzamiento": date(2023, 9, 8),
-                "categoria": cat["Deportes"],
-                "genero": gen["Deportivo"],
-                "ofertas": [
-                    {"plataforma": "Xbox Series X", "precio": 189900, "stock": 11},
-                ],
-            },
-            {
-                "titulo": "Age of Empires IV",
-                "descripcion": "Estrategia en tiempo real con civilizaciones históricas de la Edad Media.",
-                "fecha_lanzamiento": date(2021, 10, 28),
-                "categoria": cat["Estrategia"],
-                "genero": gen["Simulación"],
-                "ofertas": [
-                    {"plataforma": "PC", "precio": 139900, "stock": 6},
-                ],
-            },
-            {
-                "titulo": "Gran Turismo 7",
-                "descripcion": "Simulador de carreras con más de 400 autos licenciados y físicas ultra realistas.",
-                "fecha_lanzamiento": date(2022, 3, 4),
-                "categoria": cat["Carreras"],
-                "genero": gen["Simulación"],
-                "ofertas": [
-                    {"plataforma": "PlayStation 5", "precio": 219900, "stock": 0},
-                ],
-            },
-            {
-                "titulo": "Baldur's Gate 3",
-                "descripcion": "RPG por turnos basado en D&D con decisiones que moldean cada aspecto de la historia.",
-                "fecha_lanzamiento": date(2023, 8, 3),
-                "categoria": cat["RPG"],
-                "genero": gen["Rol"],
-                "ofertas": [
-                    {"plataforma": "PC", "precio": 199900, "stock": 5},
-                    {"plataforma": "PlayStation 5", "precio": 219900, "stock": 2},
-                ],
-            },
-            {
-                "titulo": "Mortal Kombat 1",
-                "descripcion": "Reinicio de la saga con nuevos Kameos, historia épica y brutal combate en HD.",
-                "fecha_lanzamiento": date(2023, 9, 19),
-                "categoria": cat["Acción"],
-                "genero": gen["Shooter"],
-                "ofertas": [
-                    {"plataforma": "PlayStation 5", "precio": 209900, "stock": 0},
-                ],
-            },
-            {
-                "titulo": "Starfield",
-                "descripcion": "RPG espacial de Bethesda con más de 1000 planetas explorables y libertad total.",
-                "fecha_lanzamiento": date(2023, 9, 6),
-                "categoria": cat["Aventura"],
-                "genero": gen["Mundo abierto"],
-                "ofertas": [
-                    {"plataforma": "Xbox Series X", "precio": 219900, "stock": 13},
-                    {"plataforma": "PC", "precio": 209900, "stock": 3},
-                ],
-            },
-        ]
+        clas = {c.codigo: c for c in ClasificacionEdad.objects.all()}
 
         juegos_creados = 0
         ofertas_creadas = 0
-        for datos in juegos:
-            videojuego, nuevo = Videojuego.objects.get_or_create(
+        titulos_extra: list[str] = []
+
+        for datos in juegos_reales():
+            es_extra = bool(datos.get("es_extra"))
+            if es_extra:
+                titulos_extra.append(datos["titulo"])
+            # Los títulos de relleno también son juegos reales; mientras no
+            # exista una categoría adicional se agrupan en Aventura.
+            categoria = (
+                "Aventura" if datos["categoria"] == "Extra" else datos["categoria"]
+            )
+            creados, ofertas = self._crear_videojuego(
                 titulo=datos["titulo"],
-                defaults={
-                    "descripcion": datos["descripcion"],
-                    "fecha_lanzamiento": datos["fecha_lanzamiento"],
-                },
+                descripcion=datos["descripcion"],
+                fecha_lanzamiento=date.fromisoformat(datos["fecha_lanzamiento"]),
+                categoria=cat[categoria],
+                genero=gen[datos["genero"]],
+                ofertas=datos["ofertas"],
+                plt=plt,
+                clasificacion=clas[datos["clasificacion"]],
+                desarrollador=datos["desarrollador"],
             )
-            if nuevo:
-                juegos_creados += 1
+            juegos_creados += creados
+            ofertas_creadas += ofertas
 
-            # Asociación inicial en las tablas puente. Se mantiene una sola
-            # categoría y un solo género por juego para no alterar los datos
-            # esperados por el resto del sistema.
-            VideojuegoCategoria.objects.get_or_create(
-                videojuego=videojuego, categoria=datos["categoria"]
-            )
-            VideojuegoGenero.objects.get_or_create(
-                videojuego=videojuego, genero=datos["genero"]
-            )
-
-            for oferta in datos["ofertas"]:
-                plataforma = plt[oferta["plataforma"]]
-                _, nueva = OfertaVideojuego.objects.get_or_create(
-                    videojuego=videojuego,
-                    plataforma=plataforma,
-                    defaults={
-                        "sku": f"AZ-{videojuego.pk:04d}-{plataforma.pk:03d}",
-                        "precio_vigente": oferta["precio"],
-                        "stock": oferta["stock"],
-                    },
+        # Si el usuario creó categorías fuera de las seis base, les asignamos
+        # los 20 títulos reales de relleno para mantener 20 por categoría.
+        nombres_base = {
+            juego["categoria"]
+            for juego in juegos_reales()
+            if not juego.get("es_extra")
+        }
+        juegos_extra = Videojuego.objects.filter(titulo__in=titulos_extra)
+        for categoria in Categoria.objects.exclude(nombre__in=nombres_base):
+            for juego in juegos_extra:
+                VideojuegoCategoria.objects.get_or_create(
+                    videojuego=juego, categoria=categoria
                 )
-                if nueva:
-                    ofertas_creadas += 1
 
+        objetivo = max(
+            MINIMO_VIDEOJUEGOS,
+            MINIMO_POR_CATEGORIA * Categoria.objects.count(),
+        )
+        total = Videojuego.objects.count()
+        if total < objetivo:
+            raise CommandError(
+                f"El catálogo realista tiene {total} juegos; se esperaban {objetivo}."
+            )
         return juegos_creados, ofertas_creadas
