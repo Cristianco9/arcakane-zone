@@ -1,4 +1,3 @@
-
 """Permisos reutilizables de la API."""
 from rest_framework.exceptions import NotAuthenticated, PermissionDenied
 from rest_framework.permissions import SAFE_METHODS, BasePermission
@@ -6,18 +5,11 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from .rbac import (
     AUTENTICADO,
     PUBLICO,
-    REGLAS,
-    ROL_ADMIN,
-    ROL_SOPORTE,
-    regla_de_accion,
-)
-from .utils import es_administrador, tiene_rol
     ROLES_GESTION_CATALOGO,
     ROLES_GESTION_CONTACTO,
     ROLES_GESTION_INVENTARIO,
     ROLES_LECTURA_CONTACTO,
     ROL_ADMIN,
-    PUBLICO,
     regla_de_accion,
 )
 from .utils import es_administrador
@@ -62,30 +54,12 @@ class TieneRol(BasePermission):
 
         if isinstance(reglas, dict):
             accion = getattr(view, "action", None)
-
-            regla_accion = regla_de_accion(
-                reglas, accion, request.method
-            )
-
+            regla_accion = regla_de_accion(reglas, accion, request.method)
             if regla_accion is not None:
                 return regla_accion
-
             return reglas.get(request.method.upper(), reglas.get("*", ()))
 
         return reglas
-
-    def has_permission(self, request, view):
-        regla = self._regla_para(request, view)
-
-        if not isinstance(reglas, dict):
-            return reglas
-
-        regla = regla_de_accion(
-            reglas, getattr(view, "action", None), request.method
-        )
-        if regla is not None:
-            return regla
-        return reglas.get(request.method.upper(), reglas.get("*"))
 
     def has_permission(self, request, view):
         regla = self._regla_para(request, view)
