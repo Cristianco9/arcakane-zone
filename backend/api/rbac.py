@@ -1,28 +1,43 @@
-"""Matriz única de permisos RBAC de la API v1 (AZ-S2-BE-07).
 
-Cada URL declarada en ``api/urls.py`` tiene una entrada en ``MATRIZ``. Las
-vistas usan las clases de ``api.permissions`` derivadas de estas mismas reglas,
-y ``generar_tabla_markdown()`` mantiene sincronizado el bloque de documentación
-de ``docs/api/API.md``.
+"""Matriz declarativa de RBAC de la API v1 (AZ-S2-BE-07).
+
+Este módulo es la única fuente de verdad de:
+- Los roles de negocio (por Rol.codigo).
+- Las reglas por vista, acción y método HTTP.
+- La matriz publicada en docs/api/API.md.
+
+Las vistas utilizan estas reglas desde api/permissions.py.
+La documentación se genera mediante generar_tabla_markdown().
 """
+
 from rest_framework.permissions import SAFE_METHODS
 
-# Centinelas legibles para las reglas que no dependen de un rol concreto.
-PUBLICO = "publico"
-AUTENTICADO = "autenticado"
 
-# Los administradores son superconjunto de cualquier regla (BE-07).
-ROL_ADMIN = ("administrador",)
-ROLES_GESTION_CATALOGO = ("administrador", "gestor_inventario")
-ROLES_GESTION_INVENTARIO = ("administrador", "gestor_inventario")
-ROLES_GESTION_CONTACTO = ("administrador", "soporte")
-ROLES_LECTURA_CONTACTO = ("administrador", "soporte", "cliente")
+# Centinelas para reglas que no dependen de un rol concreto.
+PUBLICO = "PUBLICO"
+AUTENTICADO = "AUTENTICADO"
 
-# Roles de negocio añadidos por BE-07. Comparten origen con la migración de
-# datos, el comando ``seed_catalogo`` y las fixtures de pruebas.
+
+# Roles de negocio.
+ROL_ADMINISTRADOR = "administrador"
+ROL_GESTOR_INVENTARIO = "gestor_inventario"
+ROL_SOPORTE = "soporte"
+ROL_CLIENTE = "cliente"
+
+# Alias para compatibilidad con implementaciones anteriores.
+ROL_ADMIN = (ROL_ADMINISTRADOR,)
+
+ROLES_NEGOCIO = (
+    ROL_ADMINISTRADOR,
+    ROL_GESTOR_INVENTARIO,
+    ROL_SOPORTE,
+    ROL_CLIENTE,
+)
+
+# Roles nuevos sembrados por migraciones, seed_catalogo y fixtures.
 ROLES_NUEVOS = [
     {
-        "codigo": "gestor_inventario",
+        "codigo": ROL_GESTOR_INVENTARIO,
         "nombre": "Gestor de inventario",
         "descripcion": "Gestiona el catálogo y el libro mayor de inventario.",
     },
@@ -33,6 +48,102 @@ ROLES_NUEVOS = [
     },
 ]
 
+# Jerarquía utilizada por la administración de cuentas.
+JERARQUIA_ROLES = {
+    ROL_CLIENTE: 0,
+    ROL_SOPORTE: 1,
+    ROL_GESTOR_INVENTARIO: 1,
+    ROL_ADMINISTRADOR: 2,
+}
+
+
+# Reglas reutilizables.
+_ADMIN = (ROL_ADMINISTRADOR,)
+_CATALOGO = (ROL_ADMINISTRADOR, ROL_GESTOR_INVENTARIO)
+_SOPORTE_GESTION = (ROL_ADMINISTRADOR, ROL_SOPORTE)
+_SOPORTE_LECTURA = (
+    ROL_ADMINISTRADOR,
+    ROL_SOPORTE,
+    ROL_CLIENTE,
+)
+
+# Alias para compatibilidad con otras clases de permisos.
+ROLES_GESTION_CATALOGO = _CATALOGO
+ROLES_GESTION_INVENTARIO = _CATALOGO
+ROLES_GESTION_CONTACTO = _SOPORTE_GESTION
+ROLES_LECTURA_CONTACTO = _SOPORTE_LECTURA
+
+
+# Matriz centralizada de permisos.
+REGLAS = {
+    "publico": {"*": PUBLICO},
+    "autenticado": {"*": AUTENTICADO},
+    "admin": {"*": _ADMIN},
+
+    "catalogo": {
+        "GET": PUBLICO,
+        "HEAD": PUBLICO,
+        "OPTIONS": PUBLICO,
+        "POST": _CATALOGO,
+        "PUT": _CATALOGO,
+        "PATCH": _CATALOGO,
+        "DELETE": _CATALOGO,
+        "ofertas": {"GET": PUBLICO},
+        "movimientos": {"GET": _CATALOGO},
+    },
+
+    "inventario": {"*": _CATALOGO},
+
+    "contactos": {
+        "GET": _SOPORTE_LECTURA,
+        "HEAD": _SOPORTE_LECTURA,
+        "OPTIONS": _SOPORTE_LECTURA,
+        "POST": PUBLICO,
+        "PUT": _SOPORTE_GESTION,
+        "PATCH": _SOPORTE_GESTION,
+        "DELETE": _SOPORTE_GESTION,
+    },
+
+    "reportes": {"*": _ADMIN},
+    "reporte_inventario": {"*": _CATALOGO},
+}
+
+
+def regla_para_metodo(reglas, metodo):
+    """Resuelve la regla efectiva de un método HTTP."""
+    if not isinstance(reglas, dict):
+        return reglas
+
+    metodo = str(metodo).upper()
+
+    if metodo in reglas:
+        return reglas[metodo]
+
+    return reglas.get("*")
+
+
+def regla_de_accion(reglas, accion, metodo):
+    """Resuelve la regla de una acción DRF o devuelve None.
+
+    Las acciones específicas sustituyen la regla general únicamente
+    cuando el método HTTP es seguro.
+    """
+    if (
+        not accion
+        or not isinstance(reglas, dict)
+        or accion not in reglas
+    ):
+        return None
+
+    if str(metodo).upper() not in SAFE_METHODS:
+        return None
+
+    regla = reglas[accion]
+
+    if isinstance(regla, dict):
+        return regla.get(str(metodo).upper())
+
+    return regla
 # Jerarquía usada por la administración de cuentas (AZ-S2-BE-08). Un actor no
 # puede asignar un rol por encima del suyo; staff/superuser equivale a
 # ``administrador`` según la regla de equivalencia de BE-07.
