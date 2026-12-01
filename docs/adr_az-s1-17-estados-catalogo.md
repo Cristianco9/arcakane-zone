@@ -87,10 +87,12 @@ La reversión restaura datos **antes** de volver a `NOT NULL`. El reverso de la
 siembra borra por código y, ante `ProtectedError`, aborta con un mensaje claro
 que indica el código y las tablas que referencian el catálogo.
 
-### 6. Transiciones de estado (documentación, sin lógica)
+### 6. Transiciones de estado (matriz documentada)
 
 La base de datos garantiza la integridad referencial (FK + `PROTECT`), **no** las
-transiciones. No se implementan workflows ni validaciones de transición.
+transiciones. La matriz de abajo es la fuente documentada; AZ-S2-BE-13 la
+implementa en `backend/pedidos/transiciones.py` con un servicio único que
+valida, aplica efectos y escribe el historial.
 
 #### Pedido
 
@@ -98,6 +100,7 @@ transiciones. No se implementan workflows ni validaciones de transición.
 |---|---|---|---|
 | `pendiente` | `pagado` | Pago aprobado. | Sí. |
 | `pendiente` | `cancelado` | Cancelación del cliente. | Sí. |
+| `pagado` | `cancelado` | Cancelación administrativa (reembolso y reposición). | Sí (AZ-S2-BE-13). |
 | Cualquier otra | Cualquier otra | — | No. |
 
 #### Intento de pago
@@ -129,8 +132,9 @@ transiciones. No se implementan workflows ni validaciones de transición.
   `catalogo/management/commands/seed_catalogo.py` (siembra idempotente de
   catálogos para tolerar `flush`).
 - **No modificado:** admin, `catalogo/views.py` (usa `publicadas()` del modelo),
-  `pedidos/views.py`, frontend, ni lógica de transición. No se registraron los
-  catálogos en el admin ni se añadieron `select_related`.
+  `pedidos/views.py`, frontend, ni lógica de transición (añadida después por
+  AZ-S2-BE-13). No se registraron los catálogos en el admin ni se añadieron
+  `select_related`.
 - **Sin `get_estado_display`:** se usa `estado_id` para comparar y `estado.nombre`
   para mostrar.
 
@@ -138,7 +142,8 @@ transiciones. No se implementan workflows ni validaciones de transición.
 
 - `inventario.TipoMovimientoInventario.naturaleza` sigue como `TextChoices` sin
   `CheckConstraint` (decisión de alcance).
-- No hay validación de transiciones entre estados.
+- No hay validación de transiciones entre estados (resuelta por AZ-S2-BE-13 en
+  `pedidos/transiciones.py`; esta sección conserva el estado original del ADR).
 - `Pago.referencia` sin unicidad/obligatoriedad y `Pago.pedido` `OneToOne`
   impiden modelar reintentos.
 - Un `flush` borra los catálogos; `seed_catalogo` los repone, pero cualquier otro

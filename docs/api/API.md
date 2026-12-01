@@ -130,6 +130,8 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/pedidos/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pedidos/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pedidos/{pk}/cancelar/` | autenticado | autenticado | autenticado | autenticado | propietario |
+| `/api/v1/pedidos/{pk}/transicion/` | administrador | administrador | administrador | administrador | acción `transicion` |
+| `/api/v1/pedidos/{pk}/historial/` | autenticado | autenticado | autenticado | autenticado | acción `historial`; admin/soporte o propietario |
 | `/api/v1/pagos/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pagos/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pagos/webhook/` | público | público | público | público | firma HMAC; sin usuario |
@@ -402,6 +404,50 @@ transición devuelve `409 Conflict`. Los textos de `estado` (`pendiente`,
 `pagado`, `cancelado`) no cambian: ahora se leen del `codigo` del catálogo de
 estados. El detalle incluye `pago` —el intento aprobado, o `null` si no lo
 hay— y la lista aditiva `intentos_pago` con todos los intentos.
+
+#### Ciclo de vida y transiciones administrativas (AZ-S2-BE-13)
+
+Matriz única (`backend/pedidos/transiciones.py`, espejo del ADR AZ-S1-17):
+
+| Desde | Hacia | Quién | Efecto |
+|---|---|---|---|
+| `pendiente` | `pagado` | sistema (pago aprobado) | descuenta stock y crea `Venta` |
+| `pendiente` | `cancelado` | manual (`PATCH`/`cancelar/`) | sin efectos de stock |
+| `pagado` | `cancelado` | administrador | reembolso + reposición; `cancelado` es terminal |
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| `POST` | `/api/v1/pedidos/{id}/transicion/` | solo `administrador` |
+| `GET` | `/api/v1/pedidos/{id}/historial/` | admin/soporte (cualquiera) o cliente propietario |
+
+Cuerpo de la transición: `{ "estado": "cancelado", "observacion": "Devolución" }`.
+Responde `200` con el mismo `PedidoSerializer` de `GET /pedidos/{id}/`.
+Errores: `400 datos_invalidos` si falta el estado o no está en el catálogo;
+`401`/`403` por RBAC; `404 no_encontrado` si el pedido no existe; y `409
+transicion_no_permitida` si la fila no está en la matriz o es reservada al
+sistema (por ejemplo intentar `pendiente → pagado` desde esta ruta). En ese
+`409`, `error.details` incluye `estado_actual`, `estado_solicitado`,
+`transiciones_permitidas` (destinos del estado actual) y `matriz` (matriz
+completa). Cancelar dos veces —o en carrera— devuelve `409` sin repetir efectos.
+
+Cancelar un pedido `pagado` repone el stock con una `ENTRADA` del libro mayor por
+cada detalle, con motivo `DEVOLUCION`, usuario responsable y clave
+`devolucion-detalle-<id>`; la entrada referencia la `SALIDA` original mediante
+`movimiento_compensado` y no apunta al detalle (el ledger solo admite un
+movimiento por detalle). El reembolso simulado crea un `IntentoPago` NUEVO con
+estado `reembolsado`, referencia `RMB-<pedido>` y el mismo importe que la venta;
+el intento `aprobado` y la `Venta` se conservan. Dashboard y reportes de ventas
+excluyen los pedidos cancelados.
+
+El historial se ordena por `fecha` y expone `desde` (`null` en la fila inicial),
+`hacia`, `fecha`, `observacion` y `actor` (`{tipo, id, usuario}`). Administrador
+y soporte ven el usuario; el cliente propietario solo ve `{tipo, usuario: null}`
+con `tipo` en `cliente`, `sistema` o `administracion`. Otro cliente recibe `404`.
+
+El correo es opcional: con `PEDIDOS_NOTIFICAR_CAMBIOS=True` se envía texto y
+HTML en español en cada transición usando la configuración `EMAIL_*`; se agenda
+con `on_commit` y un fallo de envío solo se registra en el log, sin revertir la
+transición. Las plantillas no incluyen datos sensibles de pago.
 
 ### Pagos y ventas
 

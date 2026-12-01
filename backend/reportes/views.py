@@ -30,7 +30,13 @@ def dashboard(request):
     )
     conteo_estados = {e["estado"]: e["total"] for e in estados}
 
-    total_ventas = Venta.objects.aggregate(suma=Sum("total"))["suma"] or 0
+    # Los pedidos cancelados conservan su Venta, pero no cuentan como venta vigente.
+    total_ventas = (
+        Venta.objects.exclude(pedido__estado_id="cancelado").aggregate(
+            suma=Sum("total")
+        )["suma"]
+        or 0
+    )
     num_pedidos_pagados = conteo_estados.get("pagado", 0)
 
     ofertas = _ofertas_catalogo()
@@ -56,7 +62,9 @@ def dashboard(request):
 
 @staff_member_required(login_url="login")
 def reporte_ventas(request):
-    ventas = Venta.objects.select_related(
+    ventas = Venta.objects.exclude(
+        pedido__estado_id="cancelado"
+    ).select_related(
         "pedido__cliente"
     ).prefetch_related(
         "pedido__detalles"

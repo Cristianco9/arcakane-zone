@@ -310,6 +310,18 @@ MATRIZ = [
         AUTENTICADO,
         nota="propietario",
     ),
+    _simple(
+        "pedido-transicion",
+        "pedidos/{pk}/transicion/",
+        ROL_ADMIN,
+        nota="acción `transicion`",
+    ),
+    _simple(
+        "pedido-historial",
+        "pedidos/{pk}/historial/",
+        AUTENTICADO,
+        nota="acción `historial`; admin/soporte o propietario",
+    ),
     _simple("pago-list", "pagos/", AUTENTICADO, nota="propietario"),
     _simple("pago-detail", "pagos/{pk}/", AUTENTICADO, nota="propietario"),
     _simple(

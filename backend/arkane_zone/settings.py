@@ -199,6 +199,8 @@ LOGOUT_REDIRECT_URL = "/cuentas/login/"
 # En producción cambiar por smtp.EmailBackend y configurar SMTP.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "Arcakane Zone <noreply@arkanezone.co>"
+# Notificaciones opcionales de cambios de estado del pedido (AZ-S2-BE-13).
+PEDIDOS_NOTIFICAR_CAMBIOS = env.bool("PEDIDOS_NOTIFICAR_CAMBIOS", default=False)
 
 # CSRF: permite peticiones desde el dominio de Render en producción.
 CSRF_TRUSTED_ORIGINS = env.list(

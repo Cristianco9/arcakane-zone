@@ -1,17 +1,51 @@
 """Pedidos del cliente y transiciones de estado."""
 from django.db.models import Count, Prefetch
+from django.shortcuts import get_object_or_404
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
 
+from cuentas.models import Rol
 from pagos.models import IntentoPago
-from pedidos.models import Pedido
-from pedidos.services import cancelar_pedido
+from pedidos.models import HistorialEstadoPedido, Pedido
+from pedidos.services import cambiar_estado_pedido, cancelar_pedido
+from pedidos.transiciones import MANUAL
 
 from ..exceptions import PedidoNoCancelable, respuesta_exitosa
-from ..serializers import PedidoEstadoSerializer, PedidoSerializer, codigos_estado_pedido
+from ..permissions import EsAdministrador
+from ..serializers import (
+    HistorialEstadoPedidoSerializer,
+    PedidoEstadoSerializer,
+    PedidoSerializer,
+    TransicionPedidoSerializer,
+    codigos_estado_pedido,
+)
 from ..utils import es_administrador
+
+
+def _pedidos_visibles(usuario):
+    """Pedidos que el usuario puede ver, con las relaciones del serializer."""
+    queryset = (
+        Pedido.objects.select_related("cliente", "venta")
+        .prefetch_related(
+            "intentos_pago",
+            Prefetch(
+                "intentos_pago",
+                queryset=IntentoPago.objects.filter(estado_id="aprobado").order_by(
+                    "-creado_en", "-pk"
+                ),
+                to_attr="_intentos_aprobados",
+            ),
+            "detalles__oferta__videojuego",
+            "detalles__oferta__plataforma",
+            "detalles__oferta__estado_publicacion",
+        )
+    )
+    if not es_administrador(usuario):
+        queryset = queryset.filter(cliente=usuario)
+    return queryset
 
 
 class PedidoViewSet(viewsets.ReadOnlyModelViewSet):
@@ -19,25 +53,12 @@ class PedidoViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
     http_method_names = ["get", "patch", "post", "head", "options"]
 
+    def _queryset_base(self):
+        """Pedidos visibles para el usuario con las relaciones del serializer."""
+        return _pedidos_visibles(self.request.user)
+
     def get_queryset(self):
-        queryset = (
-            Pedido.objects.select_related("cliente", "venta")
-            .prefetch_related(
-                "intentos_pago",
-                Prefetch(
-                    "intentos_pago",
-                    queryset=IntentoPago.objects.filter(estado_id="aprobado").order_by(
-                        "-creado_en", "-pk"
-                    ),
-                    to_attr="_intentos_aprobados",
-                ),
-                "detalles__oferta__videojuego",
-                "detalles__oferta__plataforma",
-                "detalles__oferta__estado_publicacion",
-            )
-        )
-        if not es_administrador(self.request.user):
-            queryset = queryset.filter(cliente=self.request.user)
+        queryset = self._queryset_base()
 
         if self.action == "list":
             # ``annotate`` desactiva el orden por defecto del modelo; se
@@ -102,8 +123,71 @@ class PedidoViewSet(viewsets.ReadOnlyModelViewSet):
             status_code=status.HTTP_200_OK,
         )
 
+    @action(detail=True, methods=["get"], url_path="historial")
+    def historial(self, request, pk=None):
+        """Historial cronológico; el cliente ve el actor solo por su tipo."""
+        es_gestion = es_administrador(request.user) or request.user.roles.filter(
+            codigo="soporte"
+        ).exists()
+        if es_gestion:
+            # Administración y soporte consultan cualquier pedido.
+            pedido = get_object_or_404(Pedido, pk=pk)
+        else:
+            pedido = self.get_object()
+        filas = list(
+            HistorialEstadoPedido.objects.filter(pedido=pedido)
+            .select_related("estado", "actor")
+            .prefetch_related(
+                Prefetch(
+                    "actor__roles",
+                    queryset=Rol.objects.all(),
+                    to_attr="_roles_cargados",
+                )
+            )
+            .order_by("fecha", "pk")
+        )
+        anterior = None
+        for fila in filas:
+            fila._estado_anterior = anterior
+            anterior = fila.estado_id
+
+        serializer = HistorialEstadoPedidoSerializer(
+            filas,
+            many=True,
+            context={
+                "request": request,
+                "actor_enmascarado": not es_gestion,
+            },
+        )
+        return respuesta_exitosa(serializer.data)
+
     def retrieve(self, request, *args, **kwargs):
         try:
             return super().retrieve(request, *args, **kwargs)
         except Pedido.DoesNotExist as exc:
             raise NotFound("El pedido no existe.") from exc
+
+
+class PedidoTransicionView(APIView):
+    """Transición administrativa: vista explícita para que RBAC se evalúe
+    antes de cualquier verificación de método (401/403, nunca 405)."""
+
+    permission_classes = [IsAuthenticated, EsAdministrador]
+
+    def post(self, request, pk):
+        pedido = get_object_or_404(_pedidos_visibles(request.user), pk=pk)
+        serializer = TransicionPedidoSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        actualizado = cambiar_estado_pedido(
+            pedido.pk,
+            serializer.validated_data["estado"],
+            actor=request.user,
+            observacion=serializer.validated_data.get("observacion", ""),
+            origen=MANUAL,
+        )
+        pedido_actualizado = _pedidos_visibles(request.user).get(pk=actualizado.pk)
+        return respuesta_exitosa(
+            PedidoSerializer(pedido_actualizado, context={"request": request}).data,
+            message=f"Pedido #{pedido.pk} actualizado a {actualizado.estado_id}.",
+            status_code=status.HTTP_200_OK,
+        )
