@@ -35,3 +35,16 @@ export function buildCatalogUrl(category?: string): string {
 export function buildResetPasswordUrl(uid: string, token: string): string {
   return `/restablecer/${encodeURIComponent(uid)}/${encodeURIComponent(token)}`;
 }
+
+export const routes = {
+  home: "/",
+  products: "/productos",
+  catalog: "/catalogo",
+  productDetail: (productId: string) => `/productos/${encodeURIComponent(productId)}`,
+  cart: "/carrito",
+  login: "/iniciar-sesion",
+  registro: "/registro",
+  perfil: "/perfil",
+  resetPassword: "/restablecer/:uid/:token",
+  forgotPassword: "/recuperar-contrasena",
+} as const;

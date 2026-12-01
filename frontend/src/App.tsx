@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { LoadingFallback } from "./app/LoadingFallback";
 import { NotFoundPage } from "./app/NotFoundPage";
+import { RegistroPage } from '@/features/auth/pages/RegistroPage';
 import { routes } from "./app/routes";
 import { PageLayout } from "./components/layout/PageLayout";
 import { CartProvider } from "./features/cart";
@@ -51,6 +52,7 @@ export function App() {
                   element={<ProductDetailPage />}
                 />
                 <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
+                <Route path={routes.registro} element={<RegistroPage />} />
                 <Route path={routes.login} element={<LoginPage />} />
                 <Route path={routes.cart} element={<CarritoPage />} />
                 <Route path="*" element={<NotFoundPage />} />
