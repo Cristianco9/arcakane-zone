@@ -5,6 +5,7 @@ import {
   products,
 } from "../features/catalog/data/mockData";
 import type { ProductOffer } from "../features/catalog/types";
+import { addToCartHandler, emptyCartHandler } from "./homeHandlers";
 
 const categoriasApi = categories.map((categoria) => ({
   id: Number(categoria.id),
@@ -79,6 +80,7 @@ export function paginado<T>(datos: readonly T[], solicitud: Request) {
 }
 
 export const handlers = [
+  // Catálogo (paginado — contrato real del backend)
   http.get("/api/v1/catalogo/categorias/", ({ request }) =>
     HttpResponse.json(paginado(categoriasApi, request)),
   ),
@@ -97,4 +99,7 @@ export const handlers = [
     }
     return HttpResponse.json({ success: true, data: videojuego });
   }),
+  // Carrito (necesario para SiteHeader y HomePage en el entorno base)
+  emptyCartHandler(),
+  addToCartHandler(),
 ];

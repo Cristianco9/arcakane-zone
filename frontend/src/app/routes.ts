@@ -1,12 +1,11 @@
-// src/app/routes.ts
 export const routes = {
   home: "/",
   products: "/productos",
   catalog: "/catalogo",
   productDetail: (productId: string) => `/productos/${encodeURIComponent(productId)}`,
-  // Auth
-  resetPassword: "/restablecer/:uid/:token",
+  cart: "/carrito",
   login: "/iniciar-sesion",
+  resetPassword: "/restablecer/:uid/:token",
   forgotPassword: "/recuperar-contrasena",
 } as const;
 
@@ -17,11 +16,7 @@ export const filterParams = {
 } as const;
 
 export function buildProductsUrl(
-  filters: {
-    query?: string;
-    category?: string;
-    platform?: string;
-  } = {},
+  filters: { query?: string; category?: string; platform?: string } = {},
 ): string {
   const params = new URLSearchParams();
   if (filters.query) params.set(filterParams.query, filters.query);
@@ -37,10 +32,6 @@ export function buildCatalogUrl(category?: string): string {
     : routes.catalog;
 }
 
-/**
- * Helper para construir la URL real de restablecimiento a partir de uid/token.
- * Útil para mails, enlaces de prueba, tests, etc.
- */
 export function buildResetPasswordUrl(uid: string, token: string): string {
   return `/restablecer/${encodeURIComponent(uid)}/${encodeURIComponent(token)}`;
 }
