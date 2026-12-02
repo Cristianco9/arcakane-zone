@@ -65,7 +65,7 @@ export function CatalogPage() {
     <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <PageHeader
         eyebrow="Catálogo"
-        title={filters.q ? `Resultados para “${filters.q}”` : "Explora el catálogo"}
+        title={filters.q ? `Resultados para “${filters.q}”` : "Explorar catálogo de juegos"}
         description="Filtra por categoría, género y plataforma; ordena los resultados y navega entre páginas."
       />
 

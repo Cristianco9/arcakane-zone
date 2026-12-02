@@ -72,7 +72,7 @@
   <div class="flex flex-wrap gap-3">
     {% if pedido.estado_id == 'pendiente' %}
       <a href="{% url 'pagos:checkout' pedido.pk %}"
-        class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-6 py-2 rounded-lg transition">
+        class="bg-accent-500 hover:bg-accent-400 active:bg-accent-600 text-white font-semibold px-6 py-2 rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300">
         Proceder al pago
       </a>
       <form method="post" action="{% url 'pedidos:cancelar' pedido.pk %}">
@@ -86,7 +86,7 @@
     {% endif %}
     <a href="{% url 'catalogo:lista' %}"
       class="border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white px-6 py-2 rounded-lg transition text-sm">
-      Seguir comprando
+      Continuar comprando
     </a>
   </div>
 

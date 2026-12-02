@@ -119,7 +119,7 @@ describe('ProductDetailPage (WF-03)', () => {
 
     await screen.findByRole('heading', { name: 'Chrono Forge' });
     expect(screen.getByText('Sin stock')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Agregar al carrito/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Añadir al carrito/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Comprar ahora/i })).toBeDisabled();
   });
 
@@ -129,7 +129,7 @@ describe('ProductDetailPage (WF-03)', () => {
     renderPagina();
 
     await screen.findByRole('heading', { name: 'Chrono Forge' });
-    await user.click(screen.getByRole('button', { name: /Agregar al carrito/i }));
+    await user.click(screen.getByRole('button', { name: /Añadir al carrito/i }));
 
     await waitFor(() =>
       expect(addItemMock).toHaveBeenCalledWith({ ofertaId: 10, cantidad: 1 }),
@@ -178,7 +178,7 @@ describe('ProductDetailPage (WF-03)', () => {
     renderPagina();
 
     await screen.findByRole('heading', { name: 'Chrono Forge' });
-    await user.click(screen.getByRole('button', { name: /Agregar al carrito/i }));
+    await user.click(screen.getByRole('button', { name: /Añadir al carrito/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Stock insuficiente');
   });

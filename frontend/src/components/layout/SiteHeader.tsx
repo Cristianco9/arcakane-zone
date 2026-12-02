@@ -91,7 +91,7 @@ export function SiteHeader() {
         >
           <div className="relative w-full">
             <label htmlFor="header-search" className="sr-only">
-              Buscar videojuegos
+              Buscar en la tienda
             </label>
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
@@ -99,7 +99,7 @@ export function SiteHeader() {
               type="search"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Buscar videojuegos…"
+              placeholder="Buscar en la tienda…"
               className="w-full rounded-xl border border-white/10 bg-ink-900/80 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
             />
           </div>
@@ -143,14 +143,14 @@ export function SiteHeader() {
         >
           <form role="search" onSubmit={handleSearchSubmit} className="mb-3 md:hidden">
             <label htmlFor="header-search-mobile" className="sr-only">
-              Buscar videojuegos
+              Buscar en la tienda
             </label>
             <input
               id="header-search-mobile"
               type="search"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Buscar videojuegos…"
+              placeholder="Buscar en la tienda…"
               className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
             />
           </form>

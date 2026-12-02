@@ -126,7 +126,7 @@ export function CatalogFiltersSidebar({
           onClick={onClear}
           className="text-xs font-semibold text-slate-400 hover:text-brand-200"
         >
-          Limpiar
+          Limpiar filtros
         </button>
       </div>
       {groups.map((g) => (

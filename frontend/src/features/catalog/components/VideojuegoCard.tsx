@@ -25,7 +25,7 @@ function renderCard() {
 describe("VideojuegoCard", () => {
   it("muestra plataforma · género, título, precio y botón Agregar", () => {
     renderCard();
-    expect(screen.getByRole("link", { name: "Ver detalle de Neon Drift" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Ver detalles de Neon Drift" })).toHaveAttribute(
       "href",
       "/productos/1",
     );
