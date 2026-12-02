@@ -3,9 +3,10 @@ import { lazy, Suspense } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { LoadingFallback } from "./app/LoadingFallback";
 import { NotFoundPage } from "./app/NotFoundPage";
-import { RegistroPage } from '@/features/auth/pages/RegistroPage';
 import { routes } from "./app/routes";
 import { PageLayout } from "./components/layout/PageLayout";
+import { AuthProvider } from "./features/auth/AuthContext";
+import { RegistroPage } from "./features/auth/pages/RegistroPage";
 import { CartProvider } from "./features/cart";
 
 const HomePage = lazy(() =>
@@ -26,6 +27,9 @@ const ResetPasswordPage = lazy(() =>
 const LoginPage = lazy(() =>
   import("./features/auth/pages/LoginPage").then((module) => ({ default: module.LoginPage })),
 );
+const PerfilPage = lazy(() =>
+  import("./features/auth/pages/PerfilPage").then((module) => ({ default: module.PerfilPage })),
+);
 const CarritoPage = lazy(() =>
   import("./features/cart/pages/CarritoPage").then((module) => ({ default: module.CarritoPage })),
 );
@@ -39,28 +43,31 @@ const queryClient = new QueryClient({
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <CartProvider>
-        <HashRouter>
-          <PageLayout>
-            <Suspense fallback={<LoadingFallback />}>
-              <Routes>
-                <Route path={routes.home} element={<HomePage />} />
-                <Route path={routes.products} element={<ProductsPage />} />
-                <Route path={routes.catalog} element={<CatalogPage />} />
-                <Route
-                  path={`${routes.products}/:productId`}
-                  element={<ProductDetailPage />}
-                />
-                <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
-                <Route path={routes.registro} element={<RegistroPage />} />
-                <Route path={routes.login} element={<LoginPage />} />
-                <Route path={routes.cart} element={<CarritoPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
-          </PageLayout>
-        </HashRouter>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <HashRouter>
+            <PageLayout>
+              <Suspense fallback={<LoadingFallback />}>
+                <Routes>
+                  <Route path={routes.home} element={<HomePage />} />
+                  <Route path={routes.products} element={<ProductsPage />} />
+                  <Route path={routes.catalog} element={<CatalogPage />} />
+                  <Route
+                    path={`${routes.products}/:id`}
+                    element={<ProductDetailPage />}
+                  />
+                  <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
+                  <Route path={routes.registro} element={<RegistroPage />} />
+                  <Route path={routes.perfil} element={<PerfilPage />} />
+                  <Route path={routes.login} element={<LoginPage />} />
+                  <Route path={routes.cart} element={<CarritoPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
+            </PageLayout>
+          </HashRouter>
+        </CartProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

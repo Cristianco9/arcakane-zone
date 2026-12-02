@@ -295,7 +295,7 @@ export async function getVideojuegoDetalle(
     signal,
   });
 
-  let body: EnvelopeSuccess<VideojuegoDetalle> | EnvelopeFailure | null = null;
+  let body: EnvelopeSuccess<VideojuegoDetalle> | EnvelopeFailure | null;
   try {
     body = await res.json();
   } catch {

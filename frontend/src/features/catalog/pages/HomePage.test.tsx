@@ -58,8 +58,12 @@ describe("CatalogPage", () => {
     const sidebar = await screen.findByRole("complementary", {
       name: /filtros del catálogo/i,
     });
-    const accionRadio = within(sidebar).getByRole("radio", { name: /^Acción$/i });
-    await user.click(accionRadio);
+    const categoriaGroup = within(sidebar).getByRole("group", {
+      name: "Categoría",
+    });
+    await user.click(
+      within(categoriaGroup).getByRole("radio", { name: /^Acción$/i }),
+    );
     await user.click(within(sidebar).getByRole("button", { name: /aplicar filtros/i }));
 
     await waitFor(() => {

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ALL_FILTER } from "./catalog";
 import type {
   CatalogCategory,
   CatalogFilterOptions,
@@ -232,17 +233,19 @@ async function fetchFilterOptions(): Promise<CatalogFilterOptions> {
     };
   });
   const genres: CatalogGenre[] = pickArray(gen).map((raw) => mapOption(raw));
-  const platforms: string[] = pickArray(plat).map((raw) => mapOption(raw).name);
+  const platformOptions = pickArray(plat).map((raw) => mapOption(raw));
+  const platforms = platformOptions.map((plataforma) => plataforma.name);
 
-  return { categories, genres, platforms };
+  return { categories, genres, platforms, platformOptions };
 }
 
 function buildProductsUrl(filters: CatalogFilters): string {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
-  if (filters.categoria !== "all") params.set("categoria", filters.categoria);
-  if (filters.genero !== "all") params.set("genero", filters.genero);
-  if (filters.plataforma !== "all") params.set("plataforma", filters.plataforma);
+  if (filters.categoria !== ALL_FILTER) params.set("categoria", filters.categoria);
+  if (filters.genero !== ALL_FILTER) params.set("genero", filters.genero);
+  if (filters.plataforma !== ALL_FILTER)
+    params.set("plataforma", filters.plataforma);
   if (filters.ordering) params.set("ordering", filters.ordering);
   if (filters.page > 1) params.set("page", String(filters.page));
   params.set("page_size", "12");

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import { coverUrl } from '../cover';
+import { COVER_FALLBACK, coverUrl } from '../cover';
 import type { VideojuegoDetalle } from '../types';
 
-const PLACEHOLDER = '/covers/catalog-placeholder.svg';
+const PLACEHOLDER = COVER_FALLBACK;
 
 interface Props {
   videojuego: VideojuegoDetalle;
@@ -18,12 +18,9 @@ export function ProductGallery({ videojuego }: Props) {
     return lista.map((url) => coverUrl(url) || PLACEHOLDER);
   }, [videojuego.imagen_url, videojuego.miniaturas]);
 
-  const [activa, setActiva] = useState(0);
-
-  // Si cambian las imágenes (otra ficha), volver a la principal.
-  useEffect(() => {
-    setActiva(0);
-  }, [videojuego.id]);
+  // La selección se asocia al id del videojuego: al abrir otra ficha se
+  // vuelve automáticamente a la imagen principal sin un efecto con setState.
+  const [seleccion, setSeleccion] = useState({ id: videojuego.id, indice: 0 });
 
   if (imagenes.length === 0) {
     return (
@@ -36,6 +33,10 @@ export function ProductGallery({ videojuego }: Props) {
     );
   }
 
+  const activa =
+    seleccion.id === videojuego.id
+      ? Math.min(seleccion.indice, imagenes.length - 1)
+      : 0;
   const principal = imagenes[activa] ?? imagenes[0];
 
   return (
@@ -62,7 +63,7 @@ export function ProductGallery({ videojuego }: Props) {
                 key={`${url}-${i}`}
                 type="button"
                 role="listitem"
-                onClick={() => setActiva(i)}
+                onClick={() => setSeleccion({ id: videojuego.id, indice: i })}
                 aria-label={`Ver imagen ${i + 1} de ${videojuego.titulo}`}
                 aria-pressed={seleccionada}
                 className={`aspect-square overflow-hidden rounded-lg border-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${

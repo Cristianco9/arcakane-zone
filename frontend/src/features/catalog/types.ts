@@ -71,10 +71,20 @@ export interface CatalogListResult {
   pagination: PaginationMeta;
 }
 
+export interface PlatformOption {
+  id: string;
+  name: string;
+}
+
 export interface CatalogFilterOptions {
   categories: readonly CatalogCategory[];
   genres: readonly CatalogGenre[];
   platforms: readonly string[];
+  /**
+   * Plataformas con su id. La API filtra por id, así que la UI usa estos
+   * valores al construir la URL y muestra `name` como etiqueta.
+   */
+  platformOptions?: readonly PlatformOption[];
 }
 
 export interface CategoriaRef {
