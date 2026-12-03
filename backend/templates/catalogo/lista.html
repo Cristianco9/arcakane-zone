@@ -32,7 +32,7 @@
     </select>
   </div>
   <button type="submit" class="bg-purple-600 hover:bg-purple-500 px-4 py-1.5 rounded text-sm font-medium">Filtrar</button>
-  <a href="{% url 'catalogo:lista' %}" class="text-gray-400 hover:text-white text-sm py-1.5">Limpiar</a>
+  <a href="{% url 'catalogo:lista' %}" class="text-gray-400 hover:text-white text-sm py-1.5">Limpiar filtros</a>
 </form>
 
 <!-- Grid de ofertas -->
@@ -57,7 +57,7 @@
       <div class="flex gap-2 mt-2">
         <a href="{% url 'catalogo:detalle' o.videojuego.pk %}"
           class="flex-1 block text-center bg-gray-700 hover:bg-gray-600 text-white text-xs py-1.5 rounded transition">
-          Ver detalle
+          Ver detalles del juego
         </a>
         {% if user.is_authenticated and o.disponible %}
         <form method="post" action="{% url 'pedidos:agregar_al_carrito' o.pk %}"
@@ -67,8 +67,8 @@
           hx-on::after-request="setTimeout(() => document.getElementById('toast-carrito').innerHTML = '', 3000)">
           {% csrf_token %}
           <button type="submit"
-            class="bg-purple-600 hover:bg-purple-500 text-white text-xs px-3 py-1.5 rounded transition"
-            title="Agregar al carrito">🛒</button>
+            class="bg-accent-500 hover:bg-accent-400 active:bg-accent-600 text-white text-xs px-3 py-1.5 rounded transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300"
+            title="Añadir al carrito">🛒</button>
         </form>
         {% endif %}
       </div>

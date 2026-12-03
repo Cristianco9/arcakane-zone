@@ -85,15 +85,15 @@ export function PurchasePanel({ videojuego, onAdd }: Props) {
           type="button"
           disabled={deshabilitado}
           onClick={() => handleAdd(false)}
-          className="rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent-500 px-4 py-3 font-semibold text-white transition hover:bg-accent-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {enviando ? 'Agregando…' : 'Agregar al carrito'}
+          {enviando ? 'Añadiendo…' : 'Añadir al carrito'}
         </button>
         <button
           type="button"
           disabled={deshabilitado}
           onClick={() => handleAdd(true)}
-          className="rounded-lg border border-cyan-400 px-4 py-3 font-semibold text-cyan-400 transition hover:bg-cyan-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg border border-accent-300 px-4 py-3 font-semibold text-accent-300 transition hover:bg-accent-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300 active:bg-accent-500/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Comprar ahora
         </button>

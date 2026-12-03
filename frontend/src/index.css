@@ -1,22 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink-950: #060913;
-  --color-ink-900: #0b1120;
-  --color-ink-800: #121a2e;
-  --color-ink-700: #1b2640;
-  --color-ink-600: #273551;
+  /* Fondos — jerarquía azul oscuro (referencia Steam) */
+  --color-ink-950: #171d25; /* encabezado y menú principal */
+  --color-ink-900: #1b2838; /* fondo general */
+  --color-ink-800: #2a475e; /* tarjetas y contenedores */
+  --color-ink-700: #355872; /* bordes / elevación */
+  --color-ink-600: #446a86; /* bordes suaves */
 
-  --color-brand-100: #ede9fe;
-  --color-brand-200: #ddd6fe;
-  --color-brand-300: #c4b5fd;
-  --color-brand-400: #a78bfa;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
+  /* Azul brillante — navegación, enlaces y acciones secundarias */
+  --color-brand-100: #d6efff;
+  --color-brand-200: #ade0ff;
+  --color-brand-300: #66c0f4; /* hover y elementos destacados */
+  --color-brand-400: #4ab4f5;
+  --color-brand-500: #1a9fff; /* acción secundaria principal */
+  --color-brand-600: #1485d6;
 
-  --color-aqua-300: #67e8f9;
-  --color-aqua-400: #22d3ee;
-  --color-aqua-500: #06b6d4;
+  /* Verde — acento comercial (compra, pago, confirmación) */
+  --color-accent-200: #d4ed6a;
+  --color-accent-300: #a4d007; /* ofertas, descuentos, estados activos */
+  --color-accent-400: #739d14;
+  --color-accent-500: #5c7e10; /* botones de compra y pago */
+  --color-accent-600: #4a660d;
+
+  /* Compatibilidad con utilidades existentes */
+  --color-aqua-300: #66c0f4;
+  --color-aqua-400: #1a9fff;
+  --color-aqua-500: #1485d6;
 
   --font-display: "Segoe UI", "Inter", system-ui, sans-serif;
 }
@@ -31,12 +41,12 @@
     margin: 0;
     min-width: 320px;
     min-height: 100svh;
-    background-color: var(--color-ink-950);
+    background-color: var(--color-ink-900);
     background-image:
-      radial-gradient(circle at 12% -10%, rgba(139, 92, 246, 0.2), transparent 36rem),
-      radial-gradient(circle at 88% 0%, rgba(34, 211, 238, 0.1), transparent 32rem);
+      radial-gradient(circle at 12% -10%, rgba(26, 159, 255, 0.16), transparent 36rem),
+      radial-gradient(circle at 88% 0%, rgba(102, 192, 244, 0.1), transparent 32rem);
     background-attachment: fixed;
-    color: #dbe2f0;
+    color: #c7d5e0;
     font-family: var(--font-display);
     -webkit-font-smoothing: antialiased;
   }
@@ -53,7 +63,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand-400);
+    outline: 2px solid var(--color-brand-300);
     outline-offset: 3px;
   }
 }

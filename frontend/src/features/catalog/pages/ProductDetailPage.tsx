@@ -29,7 +29,20 @@ export function ProductDetailPage() {
   const cart = useCart();
 
   const handleAdd = useCallback(
-    (oferta: Oferta) => cart.addItem({ ofertaId: oferta.id, cantidad: 1 }),
+    async (oferta: Oferta) => {
+      const resultado = await cart.addItem({ ofertaId: oferta.id, cantidad: 1 });
+      if (!resultado || resultado.ok) return;
+
+      if (resultado.kind === "unauthorized") {
+        throw new Error("Inicia sesión para agregar productos al carrito.");
+      }
+      if (resultado.kind === "validation") {
+        throw new Error(
+          resultado.errors[0] ?? "No se pudo agregar el producto al carrito.",
+        );
+      }
+      throw new Error(resultado.message);
+    },
     [cart],
   );
 
@@ -62,7 +75,7 @@ export function ProductDetailPage() {
         <button
           type="button"
           onClick={recargar}
-          className="mt-6 rounded-lg border border-cyan-400 px-4 py-2 text-cyan-400"
+          className="mt-6 rounded-lg border border-brand-400 px-4 py-2 text-brand-300 hover:bg-brand-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
         >
           Reintentar
         </button>

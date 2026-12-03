@@ -77,15 +77,15 @@ export function HeroDestacado({ products }: HeroDestacadoProps) {
             {hero.description}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button onClick={handleComprar} disabled={!primaryOffer}>
-              Comprar
+            <Button variant="commerce" onClick={handleComprar} disabled={!primaryOffer}>
+              Comprar ahora
               {startingPrice !== null ? ` · ${formatPrice(startingPrice)}` : ""}
             </Button>
             <Link
               to={routes.productDetail(hero.id)}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10 motion-reduce:transition-none"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-brand-300/60 hover:bg-white/10 motion-reduce:transition-none"
             >
-              Ver detalle
+              Ver detalles del juego
               <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
