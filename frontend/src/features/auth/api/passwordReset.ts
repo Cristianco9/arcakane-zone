@@ -17,6 +17,10 @@ const NETWORK_MESSAGE =
   "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.";
 const WEAK_PASSWORDS = ["12345678", "password", "contraseña"];
 
+// El backend invalida el token después de usarlo. El mock replica ese
+// comportamiento para que las pruebas y el modo demo no permitan reutilizarlo.
+const usedTokens = new Set<string>();
+
 function normalizeErrors(error: ApiErrorEnvelope["error"] | undefined): string[] {
   if (!error) return ["No se pudo guardar la contraseña."];
   if (typeof error === "string") return [error];
@@ -37,8 +41,13 @@ async function confirmMock(
   input: ConfirmPasswordResetInput,
 ): Promise<ConfirmPasswordResetResult> {
   await new Promise((resolve) => setTimeout(resolve, 400));
+  const tokenKey = `${input.uid}:${input.token}`;
   // Tokens de prueba: "usado" o "expirado" => enlace inválido; "red" => error de red
-  if (input.token === "usado" || input.token === "expirado") {
+  if (
+    input.token === "usado" ||
+    input.token === "expirado" ||
+    usedTokens.has(tokenKey)
+  ) {
     return { ok: false, kind: "invalid-link" };
   }
   if (input.token === "red") {
@@ -51,6 +60,7 @@ async function confirmMock(
       errors: ["La contraseña es demasiado común."],
     };
   }
+  usedTokens.add(tokenKey);
   return { ok: true };
 }
 
@@ -78,7 +88,7 @@ async function confirmReal(
     return { ok: false, kind: "invalid-link" };
   }
 
-  let body: unknown = null;
+  let body: unknown;
   try {
     body = await response.json();
   } catch {

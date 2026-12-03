@@ -29,7 +29,20 @@ export function ProductDetailPage() {
   const cart = useCart();
 
   const handleAdd = useCallback(
-    (oferta: Oferta) => cart.addItem({ ofertaId: oferta.id, cantidad: 1 }),
+    async (oferta: Oferta) => {
+      const resultado = await cart.addItem({ ofertaId: oferta.id, cantidad: 1 });
+      if (!resultado || resultado.ok) return;
+
+      if (resultado.kind === "unauthorized") {
+        throw new Error("Inicia sesión para agregar productos al carrito.");
+      }
+      if (resultado.kind === "validation") {
+        throw new Error(
+          resultado.errors[0] ?? "No se pudo agregar el producto al carrito.",
+        );
+      }
+      throw new Error(resultado.message);
+    },
     [cart],
   );
 

@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { cn } from "../../../lib/cn";
 import { ALL_FILTER } from "../catalog";
-import type { CatalogCategory, CatalogFilters, CatalogGenre } from "../types";
+import type {
+  CatalogCategory,
+  CatalogFilters,
+  CatalogGenre,
+  PlatformOption,
+} from "../types";
 
 interface CatalogFiltersSidebarProps {
   categories: readonly CatalogCategory[];
   genres: readonly CatalogGenre[];
-  platforms: readonly string[];
+  platforms: readonly (string | PlatformOption)[];
   current: Pick<CatalogFilters, "categoria" | "genero" | "plataforma">;
   onApply: (next: Pick<CatalogFilters, "categoria" | "genero" | "plataforma">) => void;
   onClear: () => void;
@@ -74,22 +79,35 @@ export function CatalogFiltersSidebar({
   onApply,
   onClear,
 }: CatalogFiltersSidebarProps) {
-  const [draftCategoria, setDraftCategoria] = useState(current.categoria);
-  const [draftGenero, setDraftGenero] = useState(current.genero);
-  const [draftPlataforma, setDraftPlataforma] = useState(current.plataforma);
+  const [draft, setDraft] = useState({
+    categoria: current.categoria,
+    genero: current.genero,
+    plataforma: current.plataforma,
+  });
+  const [currentAnterior, setCurrentAnterior] = useState(current);
 
-  useEffect(() => {
-    setDraftCategoria(current.categoria);
-    setDraftGenero(current.genero);
-    setDraftPlataforma(current.plataforma);
-  }, [current.categoria, current.genero, current.plataforma]);
+  // Sincroniza el borrador cuando cambian los filtros de la URL. Se hace
+  // durante el renderizado (patrón recomendado por React) en vez de con un
+  // efecto que provoca renders en cascada.
+  if (
+    currentAnterior.categoria !== current.categoria ||
+    currentAnterior.genero !== current.genero ||
+    currentAnterior.plataforma !== current.plataforma
+  ) {
+    setCurrentAnterior(current);
+    setDraft({
+      categoria: current.categoria,
+      genero: current.genero,
+      plataforma: current.plataforma,
+    });
+  }
 
   const groups: Group[] = [
     {
       key: "categoria",
       label: "Categoría",
-      value: draftCategoria,
-      setValue: setDraftCategoria,
+      value: draft.categoria,
+      setValue: (value) => setDraft((prev) => ({ ...prev, categoria: value })),
       options: [
         { value: ALL_FILTER, label: "Todas" },
         ...categories.map((c) => ({ value: c.id, label: c.name })),
@@ -98,8 +116,8 @@ export function CatalogFiltersSidebar({
     {
       key: "genero",
       label: "Género",
-      value: draftGenero,
-      setValue: setDraftGenero,
+      value: draft.genero,
+      setValue: (value) => setDraft((prev) => ({ ...prev, genero: value })),
       options: [
         { value: ALL_FILTER, label: "Todos" },
         ...genres.map((g) => ({ value: g.id, label: g.name })),
@@ -108,11 +126,15 @@ export function CatalogFiltersSidebar({
     {
       key: "plataforma",
       label: "Plataforma",
-      value: draftPlataforma,
-      setValue: setDraftPlataforma,
+      value: draft.plataforma,
+      setValue: (value) => setDraft((prev) => ({ ...prev, plataforma: value })),
       options: [
         { value: ALL_FILTER, label: "Todas" },
-        ...platforms.map((p) => ({ value: p, label: p })),
+        ...platforms.map((p) =>
+          typeof p === "string"
+            ? { value: p, label: p }
+            : { value: p.id, label: p.name },
+        ),
       ],
     },
   ];
@@ -142,9 +164,9 @@ export function CatalogFiltersSidebar({
         type="button"
         onClick={() =>
           onApply({
-            categoria: draftCategoria,
-            genero: draftGenero,
-            plataforma: draftPlataforma,
+            categoria: draft.categoria,
+            genero: draft.genero,
+            plataforma: draft.plataforma,
           })
         }
         className="w-full rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-400"

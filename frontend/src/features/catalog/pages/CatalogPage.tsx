@@ -11,7 +11,7 @@ import {
 import { CatalogFiltersSidebar } from "../components/CatalogFiltersSidebar";
 import { CatalogToolbar } from "../components/CatalogToolbar";
 import { Pagination } from "../components/Pagination";
-import { ProductGrid } from "../components/ProductGrid";
+import { VideojuegoCard } from "../components/VideojuegoCard";
 import { useCatalogFilterOptions, useCatalogProductsFiltered } from "../useCatalogList";
 import type { CatalogFilters } from "../types";
 
@@ -65,8 +65,8 @@ export function CatalogPage() {
     <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <PageHeader
         eyebrow="Catálogo"
-        title={filters.q ? `Resultados para “${filters.q}”` : "Explorar catálogo de juegos"}
-        description="Filtra por categoría, género y plataforma; ordena los resultados y navega entre páginas."
+        title={filters.q ? `Resultados para “${filters.q}”` : "Explora el catálogo"}
+        description="Filtra por categoría, género y plataforma; ordena el listado y navega entre páginas."
       />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
@@ -74,7 +74,7 @@ export function CatalogPage() {
           <CatalogFiltersSidebar
             categories={filterOptions.categories}
             genres={filterOptions.genres}
-            platforms={filterOptions.platforms}
+            platforms={filterOptions.platformOptions ?? filterOptions.platforms}
             current={{
               categoria: filters.categoria,
               genero: filters.genero,
@@ -103,7 +103,11 @@ export function CatalogPage() {
           <div className="mt-6">
             {products.length > 0 ? (
               <>
-                <ProductGrid products={products} />
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {products.map((product) => (
+                    <VideojuegoCard key={product.id} product={product} />
+                  ))}
+                </div>
                 <Pagination
                   current={pagination.page}
                   total={pagination.total_pages}

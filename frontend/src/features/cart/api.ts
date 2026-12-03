@@ -36,38 +36,74 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
 }
 
+function firstDefined(...values: unknown[]): unknown {
+  return values.find((value) => value !== undefined && value !== null && value !== "");
+}
+
 export function normalizeCart(raw: unknown): Cart {
   const root = asRecord(raw);
   if (!root) return emptyCart();
   const data = asRecord(root.data);
   const source = data ?? root;
-  const rawItems = Array.isArray(source.items)
-    ? (source.items as unknown[])
-    : Array.isArray(source.results)
-      ? (source.results as unknown[])
-      : [];
+  const rawItems = Array.isArray(source.detalles)
+    ? source.detalles
+    : Array.isArray(source.items)
+      ? source.items
+      : Array.isArray(source.results)
+        ? source.results
+        : [];
 
   const items: CartItem[] = rawItems
     .filter((it): it is Record<string, unknown> => !!it && typeof it === "object")
-    .map((it, i) => ({
-      id: (it.id as string | number) ?? `item-${i}`,
-      offerId:
-        (it.oferta as string | number) ??
-        (it.offer_id as string | number) ??
-        (it.oferta_id as string | number) ??
-        "",
-      productId: String(it.videojuego ?? it.producto ?? ""),
-      title: String(it.titulo ?? it.title ?? ""),
-      platform: String(it.plataforma ?? it.platform ?? ""),
-      price: Number(it.precio ?? it.price ?? 0),
-      quantity: Number(it.cantidad ?? it.quantity ?? 1),
-      cover: typeof it.portada === "string" ? it.portada : null,
-    }));
+    .map((it, i) => {
+      const ofertaDetalle = asRecord(it.oferta_detalle);
+      const videojuego = asRecord(ofertaDetalle?.videojuego);
+      return {
+        id: (it.id as string | number) ?? `item-${i}`,
+        offerId: String(
+          firstDefined(it.oferta, it.offerId, it.offer_id, it.oferta_id) ?? "",
+        ),
+        productId: String(
+          firstDefined(it.videojuego, it.producto, videojuego?.id) ?? "",
+        ),
+        title: String(
+          firstDefined(
+            it.titulo_snapshot,
+            it.titulo,
+            it.title,
+            videojuego?.titulo,
+          ) ?? "",
+        ),
+        platform: String(
+          firstDefined(
+            it.plataforma_snapshot,
+            it.plataforma,
+            it.platform,
+            ofertaDetalle?.plataforma_nombre,
+          ) ?? "",
+        ),
+        price: Number(
+          firstDefined(it.precio_unitario, it.precio, it.price) ?? 0,
+        ),
+        quantity: Number(firstDefined(it.cantidad, it.quantity) ?? 1),
+        cover:
+          typeof it.portada === "string"
+            ? it.portada
+            : typeof videojuego?.imagen_url === "string"
+              ? videojuego.imagen_url
+              : null,
+      };
+    });
+
+  const itemCount = items.reduce((sum, it) => sum + it.quantity, 0);
+  const subtotal = items.reduce((sum, it) => sum + it.price * it.quantity, 0);
+  const totalDeclarado = Number(firstDefined(source.itemCount, source.total_items));
+  const subtotalDeclarado = Number(firstDefined(source.subtotal, source.total));
 
   return {
     items,
-    itemCount: items.reduce((sum, it) => sum + it.quantity, 0),
-    subtotal: items.reduce((sum, it) => sum + it.price * it.quantity, 0),
+    itemCount: Number.isFinite(totalDeclarado) ? totalDeclarado : itemCount,
+    subtotal: Number.isFinite(subtotalDeclarado) ? subtotalDeclarado : subtotal,
   };
 }
 
@@ -167,8 +203,21 @@ export async function addToCart(
     return { ok: false, kind: "validation", errors: [message] };
   }
 
-  const body: unknown = await res.json();
-  return { ok: true, cart: normalizeCart(body) };
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+
+  const carrito = normalizeCart(body);
+  if (carrito.items.length > 0) {
+    return { ok: true, cart: carrito };
+  }
+
+  // ``POST /carrito/items/`` devuelve solo la línea creada, no el carrito
+  // completo. Si la respuesta no trae líneas, recargamos el carrito real.
+  return { ok: true, cart: await fetchCart() };
 }
 
 /** Solo para tests / modo mock. */

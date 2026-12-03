@@ -59,7 +59,7 @@ export async function registrarUsuario(
     signal,
   });
 
-  let body: EnvelopeSuccess<SesionAuth> | EnvelopeFailure | null = null;
+  let body: EnvelopeSuccess<SesionAuth> | EnvelopeFailure | null;
   try {
     body = await res.json();
   } catch {

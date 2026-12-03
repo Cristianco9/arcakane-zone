@@ -1,14 +1,3 @@
-export const routes = {
-  home: "/",
-  products: "/productos",
-  catalog: "/catalogo",
-  productDetail: (productId: string) => `/productos/${encodeURIComponent(productId)}`,
-  cart: "/carrito",
-  login: "/iniciar-sesion",
-  resetPassword: "/restablecer/:uid/:token",
-  forgotPassword: "/recuperar-contrasena",
-} as const;
-
 export const filterParams = {
   query: "q",
   category: "categoria",
