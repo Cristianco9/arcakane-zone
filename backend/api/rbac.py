@@ -202,6 +202,12 @@ MATRIZ = [
         nota="acción `movimientos`",
     ),
     _simple(
+        "catalogo-merchandising",
+        "catalogo/merchandising/",
+        PUBLICO,
+        nota="motor comercial calculado con ventas e inventario",
+    ),
+    _simple(
         "movimiento-inventario-list",
         "inventario/movimientos/",
         ROLES_GESTION_INVENTARIO,

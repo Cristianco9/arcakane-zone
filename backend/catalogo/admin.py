@@ -8,6 +8,7 @@ from api.inventario_service import registrar_ajuste
 from .models import (
     Categoria,
     ClasificacionEdad,
+    DecisionMerchandising,
     Desarrolladora,
     Distribuidora,
     Genero,
@@ -259,3 +260,49 @@ class OfertaVideojuegoAdmin(ModelAdmin):
             _aplicar_delta_stock(request, obj.pk, deseado, carga_inicial=True)
             return
         super().save_model(request, obj, form, change)
+
+
+@admin.register(DecisionMerchandising)
+class DecisionMerchandisingAdmin(ModelAdmin):
+    """Bitácora de solo lectura de las decisiones del motor comercial."""
+
+    list_display = [
+        "creado_en",
+        "tipo",
+        "videojuego",
+        "puntuacion",
+        "descuento_porcentaje",
+        "precio_promocional",
+    ]
+    list_filter = ["tipo", "creado_en"]
+    search_fields = ["videojuego__titulo", "oferta__sku", "motivo"]
+    date_hierarchy = "creado_en"
+    readonly_fields = [
+        "creado_en",
+        "tipo",
+        "videojuego",
+        "oferta",
+        "puntuacion",
+        "componentes",
+        "unidades_vendidas",
+        "ingresos",
+        "stock_total",
+        "precio_base",
+        "descuento_porcentaje",
+        "precio_promocional",
+        "periodo_dias",
+        "periodo_desde",
+        "periodo_hasta",
+        "pesos",
+        "semilla",
+        "motivo",
+    ]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

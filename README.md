@@ -147,7 +147,7 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
   `API_DOCS_HABILITADA=False` lo cierra con `403` en cualquier entorno. Son
   herramientas, no endpoints nuevos: no aparecen en el YAML versionado.
 - **Archivo versionado:** [`docs/api/openapi.yaml`](docs/api/openapi.yaml) describe
-  las 91 operaciones de los 53 recursos con ejemplos, paginación, idempotencia y
+  las 92 operaciones de los 54 recursos con ejemplos, paginación, idempotencia y
   el sobre `{success, data, error}`. Se genera desde vistas y serializers; no se
   edita a mano.
 - **Regenerar:** desde `backend/`, `python scripts/generar_openapi.py` reescribe el
@@ -250,6 +250,7 @@ Toda la configuración está centralizada en el `.env` de la raíz. El Compose n
 | Proyecto | `COMPOSE_PROJECT_NAME`, `IMAGE_TAG`, `TZ`, `RESTART_POLICY`, `PROD_RESTART_POLICY` |
 | Healthchecks | `HEALTHCHECK_INTERVAL`, `HEALTHCHECK_TIMEOUT`, `HEALTHCHECK_RETRIES`, `HEALTHCHECK_START_PERIOD`, `BACKEND_HEALTHCHECK_START_PERIOD`, `FRONTEND_HEALTHCHECK_START_PERIOD`, `PGADMIN_HEALTHCHECK_START_PERIOD` |
 | Backend | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS`, `API_TOKEN_TTL_DAYS`, `CARRITO_MAX_CANTIDAD_POR_LINEA`, `SECURE_SSL_REDIRECT`, `USE_X_FORWARDED_HOST`, `SECURE_REFERRER_POLICY`, `SESSION_COOKIE_SAMESITE`, `SECURE_HSTS_PRELOAD`, `LOG_LEVEL`, `BACKEND_HOST`, `BACKEND_PORT`, `BACKEND_PUBLISHED_PORT`, `BACKEND_WORKERS`, `BACKEND_TIMEOUT`, `RUN_MIGRATIONS`, `COLLECTSTATIC`, `SEED_CATALOGO` |
+| Merchandising | `MERCHANDISING_PERIODO_DIAS`, `MERCHANDISING_PESO_*`, `MERCHANDISING_MAX_*`, `MERCHANDISING_DESCUENTO_*`, `MERCHANDISING_PRECIO_MINIMO*`, `MERCHANDISING_FACTOR_POOL`, `MERCHANDISING_ROTACION_SEGUNDOS`, `MERCHANDISING_REGISTRAR_DECISIONES` |
 | PostgreSQL | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_PUBLISHED_PORT` |
 | pgAdmin | `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, `PGADMIN_PORT`, `PGADMIN_PUBLISHED_PORT`, `PGADMIN_MASTER_PASSWORD_REQUIRED` |
 | Frontend | `FRONTEND_PORT`, `FRONTEND_PUBLISHED_PORT`, `VITE_API_BASE_URL` |

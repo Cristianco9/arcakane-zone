@@ -2219,6 +2219,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: El recurso solicitado no existe.
+  /api/v1/catalogo/merchandising/:
+    get:
+      operationId: catalogo_merchandising_retrieve
+      description: Devuelve los títulos destacados y las ofertas promocionales calculados
+        con ventas e inventario reales. Los parámetros `rotacion`, `periodo_dias`
+        y `limite_*` son opcionales y se acotan a la configuración del servidor. Los
+        productos agotados o inactivos nunca aparecen y un mismo título no se repite
+        entre secciones.
+      summary: Selección de merchandising dinámico
+      parameters:
+      - in: query
+        name: limite_destacados
+        schema:
+          type: integer
+          minimum: 0
+      - in: query
+        name: limite_ofertas
+        schema:
+          type: integer
+          minimum: 0
+      - in: query
+        name: periodo_dias
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: rotacion
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description: Semilla para reproducir una selección concreta.
+      tags:
+      - catálogo
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/MerchandisingSeleccion'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
   /api/v1/catalogo/ofertas/:
     get:
       operationId: catalogo_ofertas_list
@@ -8116,6 +8181,233 @@ components:
       required:
       - password
       - username
+    MerchandisingComponentes:
+      type: object
+      properties:
+        unidades:
+          type: number
+          format: double
+        ingresos:
+          type: number
+          format: double
+        disponibilidad:
+          type: number
+          format: double
+        rendimiento:
+          type: number
+          format: double
+      required:
+      - disponibilidad
+      - ingresos
+      - rendimiento
+      - unidades
+    MerchandisingItem:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoEnum'
+        videojuego:
+          $ref: '#/components/schemas/MerchandisingVideojuego'
+        oferta:
+          $ref: '#/components/schemas/MerchandisingOfertaInfo'
+        puntuacion:
+          type: number
+          format: double
+        componentes:
+          $ref: '#/components/schemas/MerchandisingComponentes'
+        metricas:
+          $ref: '#/components/schemas/MerchandisingMetricas'
+        promocion:
+          allOf:
+          - $ref: '#/components/schemas/MerchandisingPromocion'
+          nullable: true
+        motivo:
+          type: string
+      required:
+      - componentes
+      - metricas
+      - motivo
+      - oferta
+      - puntuacion
+      - tipo
+      - videojuego
+    MerchandisingMetricaOferta:
+      type: object
+      properties:
+        id:
+          type: integer
+        plataforma:
+          type: integer
+        plataforma_nombre:
+          type: string
+        unidades_vendidas:
+          type: integer
+        ingresos:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+      required:
+      - id
+      - ingresos
+      - plataforma
+      - plataforma_nombre
+      - stock
+      - unidades_vendidas
+    MerchandisingMetricas:
+      type: object
+      properties:
+        unidades_vendidas:
+          type: integer
+        ingresos:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        stock_total:
+          type: integer
+        ofertas_disponibles:
+          type: integer
+        ofertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/MerchandisingMetricaOferta'
+      required:
+      - ingresos
+      - ofertas
+      - ofertas_disponibles
+      - stock_total
+      - unidades_vendidas
+    MerchandisingOfertaInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+        plataforma:
+          type: integer
+        plataforma_nombre:
+          type: string
+        sku:
+          type: string
+        precio_base:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+      required:
+      - id
+      - plataforma
+      - plataforma_nombre
+      - precio_base
+      - sku
+      - stock
+    MerchandisingPeriodo:
+      type: object
+      properties:
+        dias:
+          type: integer
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+      required:
+      - desde
+      - dias
+      - hasta
+    MerchandisingPesos:
+      type: object
+      properties:
+        unidades:
+          type: number
+          format: double
+        ingresos:
+          type: number
+          format: double
+        disponibilidad:
+          type: number
+          format: double
+        rendimiento:
+          type: number
+          format: double
+      required:
+      - disponibilidad
+      - ingresos
+      - rendimiento
+      - unidades
+    MerchandisingPromocion:
+      type: object
+      properties:
+        precio_base:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        descuento_porcentaje:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        precio_promocional:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - descuento_porcentaje
+      - precio_base
+      - precio_promocional
+    MerchandisingRotacion:
+      type: object
+      properties:
+        semilla:
+          type: integer
+        ventana_segundos:
+          type: integer
+      required:
+      - semilla
+      - ventana_segundos
+    MerchandisingSeleccion:
+      type: object
+      properties:
+        periodo:
+          $ref: '#/components/schemas/MerchandisingPeriodo'
+        pesos:
+          $ref: '#/components/schemas/MerchandisingPesos'
+        rotacion:
+          $ref: '#/components/schemas/MerchandisingRotacion'
+        total_candidatos:
+          type: integer
+        destacados:
+          type: array
+          items:
+            $ref: '#/components/schemas/MerchandisingItem'
+        ofertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/MerchandisingItem'
+      required:
+      - destacados
+      - ofertas
+      - periodo
+      - pesos
+      - rotacion
+      - total_candidatos
+    MerchandisingVideojuego:
+      type: object
+      properties:
+        id:
+          type: integer
+        titulo:
+          type: string
+        imagen_url:
+          type: string
+        portada:
+          type: string
+          nullable: true
+      required:
+      - id
+      - imagen_url
+      - titulo
     MovimientoInventario:
       type: object
       description: Movimiento del libro mayor; nunca se escribe desde la API.
@@ -9540,6 +9832,14 @@ components:
       type: boolean
       enum:
       - true
+    TipoEnum:
+      enum:
+      - destacado
+      - oferta
+      type: string
+      description: |-
+        * `destacado` - destacado
+        * `oferta` - oferta
     TransicionPedidoRequest:
       type: object
       description: Cuerpo de ``POST /pedidos/{id}/transicion/`` (solo administradores).

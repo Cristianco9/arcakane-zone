@@ -286,6 +286,55 @@ PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS = max(
     0, env.int("PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS", default=300)
 )
 
+# ── Merchandising dinámico (AZ-S3-BE-01) ─────────────────────────────────────
+# El motor usa ventas consolidadas y stock real. Los pesos se normalizan en
+# tiempo de ejecución; un valor en cero desactiva ese componente. El periodo
+# se expresa en días y la rotación usa un contador de caché (o una ventana
+# temporal si la caché no está disponible).
+MERCHANDISING_PERIODO_DIAS = max(1, env.int("MERCHANDISING_PERIODO_DIAS", default=30))
+MERCHANDISING_PERIODO_DIAS_MAX = max(
+    MERCHANDISING_PERIODO_DIAS,
+    env.int("MERCHANDISING_PERIODO_DIAS_MAX", default=365),
+)
+MERCHANDISING_PESOS = {
+    "unidades": max(0.0, env.float("MERCHANDISING_PESO_UNIDADES", default=0.35)),
+    "ingresos": max(0.0, env.float("MERCHANDISING_PESO_INGRESOS", default=0.30)),
+    "disponibilidad": max(
+        0.0, env.float("MERCHANDISING_PESO_DISPONIBILIDAD", default=0.15)
+    ),
+    "rendimiento": max(
+        0.0, env.float("MERCHANDISING_PESO_RENDIMIENTO", default=0.20)
+    ),
+}
+MERCHANDISING_MAX_DESTACADOS = max(
+    0, env.int("MERCHANDISING_MAX_DESTACADOS", default=8)
+)
+MERCHANDISING_MAX_OFERTAS = max(0, env.int("MERCHANDISING_MAX_OFERTAS", default=8))
+MERCHANDISING_TOPE_SELECCION = max(
+    1, env.int("MERCHANDISING_TOPE_SELECCION", default=50)
+)
+MERCHANDISING_FACTOR_POOL = max(
+    1, env.int("MERCHANDISING_FACTOR_POOL", default=3)
+)
+MERCHANDISING_DESCUENTO_BASE = min(
+    100.0, max(0.0, env.float("MERCHANDISING_DESCUENTO_BASE", default=10.0))
+)
+MERCHANDISING_DESCUENTO_MAXIMO = min(
+    100.0, max(0.0, env.float("MERCHANDISING_DESCUENTO_MAXIMO", default=40.0))
+)
+MERCHANDISING_PRECIO_MINIMO = max(
+    0.0, env.float("MERCHANDISING_PRECIO_MINIMO", default=10000.0)
+)
+MERCHANDISING_PRECIO_MINIMO_PORCENTAJE = min(
+    1.0, max(0.0, env.float("MERCHANDISING_PRECIO_MINIMO_PORCENTAJE", default=0.5))
+)
+MERCHANDISING_ROTACION_SEGUNDOS = max(
+    1, env.int("MERCHANDISING_ROTACION_SEGUNDOS", default=300)
+)
+MERCHANDISING_REGISTRAR_DECISIONES = env.bool(
+    "MERCHANDISING_REGISTRAR_DECISIONES", default=True
+)
+
 # ── API REST ─────────────────────────────────────────────────────────────────
 # Autenticación por token propio (clientes desacoplados) y por sesión/cookie
 # (misma sesión que usa el sitio y el admin de Django).

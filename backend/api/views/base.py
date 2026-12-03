@@ -46,6 +46,7 @@ class ApiRootView(APIView):
                 "generos": url("genero-list"),
                 "videojuegos": url("videojuego-list"),
                 "ofertas": url("oferta-list"),
+                "merchandising": url("catalogo-merchandising"),
             },
             "compras": {
                 "carrito": url("carrito"),

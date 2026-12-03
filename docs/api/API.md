@@ -37,8 +37,8 @@ entorno (el valor por defecto sigue a `DEBUG`). `/schema/` y `/docs/` no se
 incluyen en el esquema generado porque son herramientas, no recursos de negocio.
 La interfaz usa el CDN de `swagger-ui-dist`; no se añade otra dependencia.
 
-El archivo versionado es [`openapi.yaml`](./openapi.yaml): cubre las 91
-operaciones de los 53 recursos de `/api/v1/`, con el sobre `{success, data,
+El archivo versionado es [`openapi.yaml`](./openapi.yaml): cubre las 92
+operaciones de los 54 recursos de `/api/v1/`, con el sobre `{success, data,
 error}`, la paginación real, la idempotencia, las cabeceras HMAC del webhook y
 ejemplos de petición/respuesta. **No se edita a mano**; se regenera desde
 `backend/`:
@@ -171,6 +171,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/catalogo/ofertas/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | acción `movimientos` |
+| `/api/v1/catalogo/merchandising/` | público | público | público | público | motor comercial calculado con ventas e inventario |
 | `/api/v1/inventario/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/inventario/movimientos/{pk}/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/pedidos/` | autenticado | autenticado | autenticado | autenticado | propietario |
@@ -408,6 +409,75 @@ títulos ya existentes; `catalogo.0018_videojuego_desarrollador` añade y
 rellena el desarrollador, y `catalogo.0019_fichas_catalogo_real` actualiza las
 descripciones en español y los géneros del fixture. El frontend
 usa `imagen_url` como `cover` y cae a una portada local si la URL no responde.
+
+### Merchandising dinámico
+
+`GET /api/v1/catalogo/merchandising/` devuelve dos secciones calculadas con
+ventas consolidadas e inventario real: `destacados` (mejor rendimiento) y
+`ofertas` (bajo movimiento, con una promoción calculada). Es público y admite
+`rotacion` (semilla para reproducir una selección), `periodo_dias` y
+`limite_destacados`/`limite_ofertas`; los topes efectivos los fija el servidor.
+
+La selección es ponderada dentro de un *pool* acotado: rota entre peticiones sin
+perder relevancia comercial y un mismo título nunca aparece en ambas secciones.
+Solo se consideran ofertas publicadas, con stock y de títulos activos. La
+promoción parte siempre de `precio_vigente` y respeta el descuento máximo y el
+precio mínimo configurados; **nunca modifica el precio base ni se acumula**.
+Cada decisión queda auditada en `DecisionMerchandising` (visible en el admin
+como bitácora de solo lectura) con la puntuación, sus componentes y el periodo.
+
+Ejemplo abreviado de respuesta:
+
+```json
+{
+  "success": true,
+  "data": {
+    "periodo": { "dias": 30, "desde": "2026-11-03", "hasta": "2026-12-03" },
+    "pesos": {
+      "unidades": 0.35,
+      "ingresos": 0.3,
+      "disponibilidad": 0.15,
+      "rendimiento": 0.2
+    },
+    "rotacion": { "semilla": 1, "ventana_segundos": 300 },
+    "total_candidatos": 42,
+    "destacados": [
+      {
+        "tipo": "destacado",
+        "videojuego": { "id": 1, "titulo": "ELDEN RING" },
+        "puntuacion": 0.9123,
+        "componentes": {
+          "unidades": 1.0,
+          "ingresos": 0.87,
+          "disponibilidad": 0.4,
+          "rendimiento": 0.95
+        },
+        "promocion": null
+      }
+    ],
+    "ofertas": [
+      {
+        "tipo": "oferta",
+        "videojuego": { "id": 7, "titulo": "Juego de bajo movimiento" },
+        "oferta": { "id": 9, "precio_base": "100000.00", "stock": 12 },
+        "puntuacion": 0.0412,
+        "promocion": {
+          "precio_base": "100000.00",
+          "descuento_porcentaje": "35.00",
+          "precio_promocional": "65000.00"
+        }
+      }
+    ]
+  }
+}
+```
+
+La configuración se define con `MERCHANDISING_PERIODO_DIAS`,
+`MERCHANDISING_PESOS` (o una variable por peso), `MERCHANDISING_MAX_DESTACADOS`,
+`MERCHANDISING_MAX_OFERTAS`, `MERCHANDISING_DESCUENTO_BASE`,
+`MERCHANDISING_DESCUENTO_MAXIMO`, `MERCHANDISING_PRECIO_MINIMO`,
+`MERCHANDISING_PRECIO_MINIMO_PORCENTAJE`, `MERCHANDISING_FACTOR_POOL`,
+`MERCHANDISING_ROTACION_SEGUNDOS` y `MERCHANDISING_REGISTRAR_DECISIONES`.
 
 ### Carrito
 

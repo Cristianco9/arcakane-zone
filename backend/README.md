@@ -97,6 +97,7 @@ cp .env.example .env
 | `DATABASE_URL` | Condicional | URL de conexión PostgreSQL, por ejemplo `postgres://usuario:clave@host:5432/db`. Si no se define, se usan las variables `POSTGRES_*`. |
 | `API_TOKEN_TTL_DAYS` | No | Días de vigencia de los tokens de API; por defecto `7` (mínimo `1`). |
 | `CARRITO_MAX_CANTIDAD_POR_LINEA` | No | Unidades máximas por línea del carrito; por defecto `20` (mínimo `1`). Aplica a API y vistas HTML. |
+| `MERCHANDISING_*` | No | Configuración del motor de merchandising (periodo, pesos, topes, descuentos, precio mínimo y rotación). Valores por defecto en `.env.example`; el detalle está en `docs/api/API.md`. |
 | `POSTGRES_DB` | Condicional | Nombre de la base de datos cuando se usa el fallback de Docker Compose. |
 | `POSTGRES_USER` | Condicional | Usuario de PostgreSQL cuando se usa el fallback de Docker Compose. |
 | `POSTGRES_PASSWORD` | Condicional | Contraseña de PostgreSQL cuando se usa el fallback de Docker Compose. |

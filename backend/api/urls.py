@@ -30,6 +30,7 @@ from .views.catalogo import (
     VideojuegoViewSet,
 )
 from .views.inventario import AjusteInventarioView, MovimientoInventarioViewSet
+from .views.merchandising import MerchandisingView
 from .views.pagos import PagoViewSet, PagoWebhookView, VentaViewSet
 from .views.pedidos import PedidoTransicionView, PedidoViewSet
 from .views.reportes import (
@@ -61,6 +62,12 @@ router.register("roles", RolViewSet, basename="rol")
 
 urlpatterns = [
     path("", ApiRootView.as_view(), name="api-root"),
+    # Motor comercial público: se alimenta de ventas e inventario reales.
+    path(
+        "catalogo/merchandising/",
+        MerchandisingView.as_view(),
+        name="catalogo-merchandising",
+    ),
     # Documentación interactiva (acceso gobernado por API_DOCS_HABILITADA/DEBUG).
     path("schema/", SchemaView.as_view(), name="api-schema"),
     path("docs/", SwaggerView.as_view(), name="api-docs"),

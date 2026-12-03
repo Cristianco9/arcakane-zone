@@ -1129,6 +1129,132 @@ class SolicitudInformacionSerializer(serializers.Serializer):
 
 # ── Inventario (AZ-S2-BE-03) ─────────────────────────────────────────────────
 
+# ── Merchandising dinámico (AZ-S3-BE-01) ─────────────────────────────────────
+
+
+class MerchandisingPeriodoSerializer(serializers.Serializer):
+    dias = serializers.IntegerField()
+    desde = serializers.DateField()
+    hasta = serializers.DateField()
+
+
+class MerchandisingPesosSerializer(serializers.Serializer):
+    unidades = serializers.FloatField()
+    ingresos = serializers.FloatField()
+    disponibilidad = serializers.FloatField()
+    rendimiento = serializers.FloatField()
+
+
+class MerchandisingRotacionSerializer(serializers.Serializer):
+    semilla = serializers.IntegerField()
+    ventana_segundos = serializers.IntegerField()
+
+
+class MerchandisingVideojuegoSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    titulo = serializers.CharField()
+    imagen_url = serializers.CharField(allow_blank=True)
+    portada = serializers.CharField(allow_null=True, required=False)
+
+
+class MerchandisingOfertaInfoSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    plataforma = serializers.IntegerField()
+    plataforma_nombre = serializers.CharField()
+    sku = serializers.CharField()
+    precio_base = serializers.DecimalField(max_digits=10, decimal_places=2)
+    stock = serializers.IntegerField()
+
+
+class MerchandisingComponentesSerializer(serializers.Serializer):
+    unidades = serializers.FloatField()
+    ingresos = serializers.FloatField()
+    disponibilidad = serializers.FloatField()
+    rendimiento = serializers.FloatField()
+
+
+class MerchandisingMetricaOfertaSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    plataforma = serializers.IntegerField()
+    plataforma_nombre = serializers.CharField()
+    unidades_vendidas = serializers.IntegerField()
+    ingresos = serializers.DecimalField(max_digits=12, decimal_places=2)
+    stock = serializers.IntegerField()
+
+
+class MerchandisingMetricasSerializer(serializers.Serializer):
+    unidades_vendidas = serializers.IntegerField()
+    ingresos = serializers.DecimalField(max_digits=12, decimal_places=2)
+    stock_total = serializers.IntegerField()
+    ofertas_disponibles = serializers.IntegerField()
+    ofertas = MerchandisingMetricaOfertaSerializer(many=True)
+
+
+class MerchandisingPromocionSerializer(serializers.Serializer):
+    precio_base = serializers.DecimalField(max_digits=10, decimal_places=2)
+    descuento_porcentaje = serializers.DecimalField(max_digits=5, decimal_places=2)
+    precio_promocional = serializers.DecimalField(max_digits=10, decimal_places=2)
+
+
+class MerchandisingItemSerializer(serializers.Serializer):
+    tipo = serializers.ChoiceField(choices=["destacado", "oferta"])
+    videojuego = MerchandisingVideojuegoSerializer()
+    oferta = MerchandisingOfertaInfoSerializer()
+    puntuacion = serializers.FloatField()
+    componentes = MerchandisingComponentesSerializer()
+    metricas = MerchandisingMetricasSerializer()
+    promocion = MerchandisingPromocionSerializer(allow_null=True, required=False)
+    motivo = serializers.CharField()
+
+
+class MerchandisingSeleccionSerializer(serializers.Serializer):
+    periodo = MerchandisingPeriodoSerializer()
+    pesos = MerchandisingPesosSerializer()
+    rotacion = MerchandisingRotacionSerializer()
+    total_candidatos = serializers.IntegerField()
+    destacados = MerchandisingItemSerializer(many=True)
+    ofertas = MerchandisingItemSerializer(many=True)
+
+
+class MerchandisingQuerySerializer(serializers.Serializer):
+    """Parámetros públicos del motor; se acotan a la configuración vigente."""
+
+    rotacion = serializers.CharField(
+        required=False,
+        allow_blank=False,
+        max_length=100,
+        help_text="Semilla para reproducir una selección concreta.",
+    )
+    periodo_dias = serializers.IntegerField(required=False, min_value=1)
+    limite_destacados = serializers.IntegerField(required=False, min_value=0)
+    limite_ofertas = serializers.IntegerField(required=False, min_value=0)
+
+    def validate(self, attrs):
+        from catalogo.merchandising import ConfiguracionMerchandising
+
+        config = ConfiguracionMerchandising.desde_settings()
+        if (
+            attrs.get("periodo_dias") is not None
+            and attrs["periodo_dias"] > config.periodo_dias_max
+        ):
+            raise serializers.ValidationError(
+                {
+                    "periodo_dias": (
+                        f"El periodo máximo es {config.periodo_dias_max} días."
+                    )
+                }
+            )
+        for campo in ("limite_destacados", "limite_ofertas"):
+            if (
+                attrs.get(campo) is not None
+                and attrs[campo] > config.tope_seleccion
+            ):
+                raise serializers.ValidationError(
+                    {campo: f"El máximo es {config.tope_seleccion}."}
+                )
+        return attrs
+
+
 class MovimientoInventarioSerializer(serializers.ModelSerializer):
     """Movimiento del libro mayor; nunca se escribe desde la API."""
 
