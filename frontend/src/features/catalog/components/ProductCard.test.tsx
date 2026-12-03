@@ -17,7 +17,7 @@ describe("ProductCard", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: "Ver detalle de Neon Drift" }),
+      screen.getByRole("link", { name: "Ver detalles de Neon Drift" }),
     ).toHaveAttribute("href", "/productos/1");
     expect(screen.getByRole("img", { name: "Portada de Neon Drift" })).toBeInTheDocument();
     expect(screen.getByText(/89\.000/)).toBeInTheDocument();

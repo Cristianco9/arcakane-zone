@@ -2,18 +2,21 @@ import type { ComponentPropsWithoutRef } from "react";
 import { Link, type LinkProps } from "react-router-dom";
 import { cn } from "../../lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "secondary" | "ghost" | "commerce";
 type Size = "sm" | "md" | "lg";
 
 const baseStyles =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition duration-200 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition duration-200 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 const variantStyles: Record<Variant, string> = {
   primary:
-    "bg-brand-500 text-white shadow-lg shadow-brand-500/25 hover:bg-brand-400",
+    "bg-brand-500 text-white shadow-lg shadow-brand-500/25 hover:bg-brand-400 focus-visible:outline-brand-300 active:bg-brand-600",
   secondary:
-    "border border-white/15 bg-white/5 text-slate-100 hover:border-brand-400/60 hover:bg-white/10",
-  ghost: "text-slate-300 hover:bg-white/10 hover:text-white",
+    "border border-white/15 bg-white/5 text-slate-100 hover:border-brand-300/60 hover:bg-white/10 focus-visible:outline-brand-300 active:bg-white/15",
+  ghost:
+    "text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-brand-300 active:bg-white/15",
+  commerce:
+    "bg-accent-500 text-white shadow-lg shadow-accent-500/25 hover:bg-accent-400 focus-visible:outline-accent-300 active:bg-accent-600",
 };
 
 const sizeStyles: Record<Size, string> = {

@@ -42,10 +42,10 @@ describe("HeroDestacado", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).not.toBe("Neon Drift");
   });
 
-  it("expone botones Comprar y Ver detalle accesibles por teclado", () => {
+  it("expone botones Comprar ahora y Ver detalles accesibles por teclado", () => {
     renderHero();
-    expect(screen.getByRole("button", { name: /^Comprar/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver detalle" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Comprar ahora/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver detalles del juego" })).toHaveAttribute(
       "href",
       "/productos/1",
     );

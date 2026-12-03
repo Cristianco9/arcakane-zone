@@ -75,7 +75,7 @@ export function ProductDetailPage() {
         <button
           type="button"
           onClick={recargar}
-          className="mt-6 rounded-lg border border-cyan-400 px-4 py-2 text-cyan-400"
+          className="mt-6 rounded-lg border border-brand-400 px-4 py-2 text-brand-300 hover:bg-brand-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
         >
           Reintentar
         </button>

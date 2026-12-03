@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Confirmar pedido — Arcakane Zone{% endblock %}
+{% block title %}Confirmar compra — Arcakane Zone{% endblock %}
 
 {% block content %}
 <div class="max-w-lg mx-auto">
-  <h1 class="text-3xl font-bold text-purple-400 mb-2">Confirmar pedido</h1>
-  <p class="text-gray-400 text-sm mb-6">Revisa tu pedido antes de proceder al pago.</p>
+  <h1 class="text-3xl font-bold text-purple-400 mb-2">Confirmar compra</h1>
+  <p class="text-gray-400 text-sm mb-6">Revisa tu pedido antes de confirmar la compra.</p>
 
   <!-- Resumen de ítems -->
   <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden mb-6">
@@ -51,8 +51,8 @@
     <form method="post" action="{% url 'pagos:procesar' pedido.pk %}" class="flex-1">
       {% csrf_token %}
       <button type="submit"
-        class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 rounded-xl transition">
-        Pagar {{ pedido.total|cop }}
+        class="w-full bg-accent-500 hover:bg-accent-400 active:bg-accent-600 text-white font-bold py-3 rounded-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300">
+        Confirmar compra
       </button>
     </form>
   </div>
