@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes";
+import { useAuth } from "../../features/auth/AuthContext";
 import { useCart } from "../../features/cart";
 import { cn } from "../../lib/cn";
 import { CloseIcon, GamesIcon, MenuIcon, SearchIcon } from "../icons";
@@ -44,6 +45,7 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const { itemCount } = useCart();
+  const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
@@ -106,6 +108,21 @@ export function SiteHeader() {
         </form>
 
         <div className="flex items-center gap-2">
+          {isAuthenticated ? (
+            <Link
+              to={routes.perfil}
+              className="hidden rounded-xl border border-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
+            >
+              {user?.first_name || user?.username || "Perfil"}
+            </Link>
+          ) : (
+            <Link
+              to={routes.login}
+              className="hidden rounded-xl border border-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
+            >
+              Iniciar sesión
+            </Link>
+          )}
           <Link
             to={routes.cart}
             aria-label={`Ver carrito (${itemCount} ${itemCount === 1 ? "artículo" : "artículos"})`}
@@ -167,6 +184,15 @@ export function SiteHeader() {
                 </NavLink>
               </li>
             ))}
+            <li>
+              <NavLink
+                to={isAuthenticated ? routes.perfil : routes.login}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) => cn("block", navLinkClass(isActive))}
+              >
+                {isAuthenticated ? user?.first_name || user?.username || "Perfil" : "Iniciar sesión"}
+              </NavLink>
+            </li>
           </ul>
         </nav>
       ) : null}

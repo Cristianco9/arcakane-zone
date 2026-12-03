@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, type RenderResult } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
+import { AuthProvider } from "../features/auth/AuthContext";
 import { CartProvider } from "../features/cart";
 
 export function renderHome(ui: ReactElement): RenderResult {
@@ -10,9 +11,11 @@ export function renderHome(ui: ReactElement): RenderResult {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <CartProvider>
-        <MemoryRouter>{ui}</MemoryRouter>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <MemoryRouter>{ui}</MemoryRouter>
+        </CartProvider>
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }

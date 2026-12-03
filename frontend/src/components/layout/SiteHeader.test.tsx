@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import { AuthProvider } from "../../features/auth/AuthContext";
 import { CartProvider } from "../../features/cart";
 import { SiteHeader } from "./SiteHeader";
 
@@ -10,11 +11,13 @@ function renderHeader() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <CartProvider>
-        <MemoryRouter>
-          <SiteHeader />
-        </MemoryRouter>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <MemoryRouter>
+            <SiteHeader />
+          </MemoryRouter>
+        </CartProvider>
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }
