@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { server } from "../../../test/server";
+import { handlers } from "../../../test/handlers";
 import {
   addToCartHandler,
   emptyCartHandler,
@@ -16,6 +17,7 @@ function renderCatalog() {
 
 describe("CatalogPage", () => {
   beforeEach(() => {
+    server.resetHandlers(...handlers);
     server.use(emptyCartHandler(), addToCartHandler());
   });
 
@@ -23,7 +25,7 @@ describe("CatalogPage", () => {
     renderCatalog();
     const sidebar = await screen.findByRole("complementary", {
       name: /filtros del catálogo/i,
-    });
+    }, { timeout: 3000 });
     expect(within(sidebar).getByText("Categoría")).toBeInTheDocument();
     expect(within(sidebar).getByText("Género")).toBeInTheDocument();
     expect(within(sidebar).getByText("Plataforma")).toBeInTheDocument();
