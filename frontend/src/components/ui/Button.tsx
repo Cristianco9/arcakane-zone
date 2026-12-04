@@ -1,5 +1,6 @@
+import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import type { ComponentPropsWithoutRef } from "react";
-import { Link, type LinkProps } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { cn } from "../../lib/cn";
 
 type Variant = "primary" | "secondary" | "ghost" | "commerce";
@@ -25,9 +26,10 @@ const sizeStyles: Record<Size, string> = {
   lg: "px-5 py-3 text-base",
 };
 
-interface ButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface ButtonProps extends Omit<HTMLMotionProps<"button">, "type"> {
   variant?: Variant;
   size?: Size;
+  type?: "button" | "submit" | "reset";
 }
 
 export function Button({
@@ -37,19 +39,26 @@ export function Button({
   type = "button",
   ...props
 }: ButtonProps) {
+  const reduce = useReducedMotion();
+  const tap = reduce || props.disabled ? undefined : { scale: 0.98 };
+
   return (
-    <button
+    <motion.button
       type={type}
+      whileTap={tap}
       className={cn(baseStyles, variantStyles[variant], sizeStyles[size], className)}
       {...props}
     />
   );
 }
 
-interface ButtonLinkProps extends LinkProps {
+const MotionLink = motion.create(Link);
+
+type ButtonLinkProps = Omit<ComponentPropsWithoutRef<typeof MotionLink>, "className"> & {
   variant?: Variant;
   size?: Size;
-}
+  className?: string;
+};
 
 export function ButtonLink({
   variant = "primary",
@@ -57,8 +66,12 @@ export function ButtonLink({
   className,
   ...props
 }: ButtonLinkProps) {
+  const reduce = useReducedMotion();
+  const tap = reduce ? undefined : { scale: 0.98 };
+
   return (
-    <Link
+    <MotionLink
+      whileTap={tap}
       className={cn(baseStyles, variantStyles[variant], sizeStyles[size], className)}
       {...props}
     />

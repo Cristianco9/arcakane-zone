@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes";
@@ -5,6 +6,7 @@ import { useAuth } from "../../features/auth/AuthContext";
 import { useCart } from "../../features/cart";
 import { useTheme } from "../../features/theme/ThemeContext";
 import { cn } from "../../lib/cn";
+import { menuVariants } from "../../lib/motion";
 import { CloseIcon, GamesIcon, MenuIcon, MoonIcon, SearchIcon, SunIcon } from "../icons";
 
 const navigation = [
@@ -48,6 +50,7 @@ export function SiteHeader() {
   const { itemCount } = useCart();
   const { user, isAuthenticated } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const reduce = useReducedMotion();
   const navigate = useNavigate();
   const isDark = theme === "dark";
 
@@ -165,50 +168,101 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {menuOpen ? (
-        <nav
-          id="mobile-navigation"
-          aria-label="Navegación móvil"
-          className="border-t border-white/10 bg-ink-900/95 px-4 py-3 lg:hidden"
-        >
-          <form role="search" onSubmit={handleSearchSubmit} className="mb-3 md:hidden">
-            <label htmlFor="header-search-mobile" className="sr-only">
-              Buscar en la tienda
-            </label>
-            <input
-              id="header-search-mobile"
-              type="search"
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Buscar en la tienda…"
-              className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
-            />
-          </form>
-          <ul className="flex flex-col gap-1">
-            {navigation.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  onClick={() => setMenuOpen(false)}
-                  className={({ isActive }) => cn("block", navLinkClass(isActive))}
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-            <li>
-              <NavLink
-                to={isAuthenticated ? routes.perfil : routes.login}
-                onClick={() => setMenuOpen(false)}
-                className={({ isActive }) => cn("block", navLinkClass(isActive))}
-              >
-                {isAuthenticated ? user?.first_name || user?.username || "Perfil" : "Iniciar sesión"}
-              </NavLink>
-            </li>
-          </ul>
-        </nav>
-      ) : null}
+      <AnimatePresence initial={false}>
+        {menuOpen ? (
+          reduce ? (
+            <nav
+              id="mobile-navigation"
+              aria-label="Navegación móvil"
+              className="border-t border-white/10 bg-ink-900/95 px-4 py-3 lg:hidden"
+            >
+              <form role="search" onSubmit={handleSearchSubmit} className="mb-3 md:hidden">
+                <label htmlFor="header-search-mobile" className="sr-only">
+                  Buscar en la tienda
+                </label>
+                <input
+                  id="header-search-mobile"
+                  type="search"
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder="Buscar en la tienda…"
+                  className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+                />
+              </form>
+              <ul className="flex flex-col gap-1">
+                {navigation.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setMenuOpen(false)}
+                      className={({ isActive }) => cn("block", navLinkClass(isActive))}
+                    >
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
+                <li>
+                  <NavLink
+                    to={isAuthenticated ? routes.perfil : routes.login}
+                    onClick={() => setMenuOpen(false)}
+                    className={({ isActive }) => cn("block", navLinkClass(isActive))}
+                  >
+                    {isAuthenticated ? user?.first_name || user?.username || "Perfil" : "Iniciar sesión"}
+                  </NavLink>
+                </li>
+              </ul>
+            </nav>
+          ) : (
+            <motion.nav
+              id="mobile-navigation"
+              aria-label="Navegación móvil"
+              className="overflow-hidden border-t border-white/10 bg-ink-900/95 px-4 py-3 lg:hidden"
+              variants={menuVariants}
+              initial="closed"
+              animate="open"
+              exit="closed"
+            >
+              <form role="search" onSubmit={handleSearchSubmit} className="mb-3 md:hidden">
+                <label htmlFor="header-search-mobile" className="sr-only">
+                  Buscar en la tienda
+                </label>
+                <input
+                  id="header-search-mobile"
+                  type="search"
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder="Buscar en la tienda…"
+                  className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+                />
+              </form>
+              <ul className="flex flex-col gap-1">
+                {navigation.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setMenuOpen(false)}
+                      className={({ isActive }) => cn("block", navLinkClass(isActive))}
+                    >
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
+                <li>
+                  <NavLink
+                    to={isAuthenticated ? routes.perfil : routes.login}
+                    onClick={() => setMenuOpen(false)}
+                    className={({ isActive }) => cn("block", navLinkClass(isActive))}
+                  >
+                    {isAuthenticated ? user?.first_name || user?.username || "Perfil" : "Iniciar sesión"}
+                  </NavLink>
+                </li>
+              </ul>
+            </motion.nav>
+          )
+        ) : null}
+      </AnimatePresence>
     </header>
   );
 }
