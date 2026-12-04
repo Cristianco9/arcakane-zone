@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -18,6 +19,7 @@ interface Props {
 
 export function PurchasePanel({ videojuego, onAdd }: Props) {
   const navigate = useNavigate();
+  const reduce = useReducedMotion();
 
   const [ofertaSel, setOfertaSel] = useState<Oferta | null>(
     () => videojuego.ofertas[0] ?? null,
@@ -33,6 +35,7 @@ export function PurchasePanel({ videojuego, onAdd }: Props) {
 
   const sinStock = !ofertaSel || ofertaSel.stock <= 0;
   const deshabilitado = sinStock || enviando;
+  const tap = reduce || deshabilitado ? undefined : { scale: 0.98 };
 
   async function handleAdd(irAlCarrito: boolean) {
     if (!ofertaSel) return;
@@ -74,29 +77,39 @@ export function PurchasePanel({ videojuego, onAdd }: Props) {
 
       {ofertaSel && <StockIndicator stock={ofertaSel.stock} />}
 
-      {error && (
-        <div role="alert" className="rounded-md bg-rose-500/10 p-3 text-sm text-rose-300">
-          {error}
-        </div>
-      )}
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            role="alert"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className="rounded-md bg-rose-500/10 p-3 text-sm text-rose-300"
+          >
+            {error}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="grid gap-2">
-        <button
+        <motion.button
           type="button"
           disabled={deshabilitado}
+          whileTap={tap}
           onClick={() => handleAdd(false)}
           className="rounded-lg bg-accent-500 px-4 py-3 font-semibold text-white transition hover:bg-accent-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {enviando ? 'Añadiendo…' : 'Añadir al carrito'}
-        </button>
-        <button
+        </motion.button>
+        <motion.button
           type="button"
           disabled={deshabilitado}
+          whileTap={tap}
           onClick={() => handleAdd(true)}
           className="rounded-lg border border-accent-300 px-4 py-3 font-semibold text-accent-300 transition hover:bg-accent-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300 active:bg-accent-500/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Comprar ahora
-        </button>
+        </motion.button>
       </div>
     </aside>
   );

@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { routes } from "../../../app/routes";
@@ -15,6 +16,7 @@ interface VideojuegoCardProps {
 export function VideojuegoCard({ product }: VideojuegoCardProps) {
   const { addItem } = useCart();
   const navigate = useNavigate();
+  const reduce = useReducedMotion();
   const [agregando, setAgregando] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -47,7 +49,11 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
   }
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-white/10 bg-ink-900/70 p-3 transition duration-300 hover:-translate-y-1 hover:border-brand-400/50 hover:bg-ink-800/80 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <motion.article
+      className="flex h-full flex-col rounded-2xl border border-white/10 bg-ink-900/70 p-3 transition duration-300 hover:border-brand-400/50 hover:bg-ink-800/80 motion-reduce:transition-none"
+      whileHover={reduce ? undefined : { y: -4 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+    >
       <Link
         to={routes.productDetail(product.id)}
         aria-label={`Ver detalle de ${product.title}`}
@@ -83,20 +89,29 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
         </div>
       </Link>
 
-      <button
+      <motion.button
         type="button"
         onClick={handleAdd}
         disabled={!primaryOffer || agregando}
+        whileTap={reduce || !primaryOffer || agregando ? undefined : { scale: 0.98 }}
         aria-label={`Agregar ${product.title} al carrito`}
         className="mt-3 w-full rounded-lg bg-brand-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
       >
         {agregando ? "Agregando…" : "Agregar"}
-      </button>
-      {feedback ? (
-        <p role="status" className="mt-2 text-[11px] text-brand-200">
-          {feedback}
-        </p>
-      ) : null}
-    </article>
+      </motion.button>
+      <AnimatePresence>
+        {feedback ? (
+          <motion.p
+            role="status"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            className="mt-2 text-[11px] text-brand-200"
+          >
+            {feedback}
+          </motion.p>
+        ) : null}
+      </AnimatePresence>
+    </motion.article>
   );
 }
