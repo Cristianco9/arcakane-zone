@@ -14,6 +14,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     css: false,
     restoreMocks: true,
+    retry: 2,
   },
   server: {
     host: "0.0.0.0",

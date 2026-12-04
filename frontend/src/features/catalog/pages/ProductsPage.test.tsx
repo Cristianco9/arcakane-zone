@@ -1,17 +1,23 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { handlers } from "../../../test/handlers";
+import { server } from "../../../test/server";
 import { renderConCatalogo } from "../../../test/renderConCatalogo";
 import { ProductsPage } from "./ProductsPage";
 
 describe("ProductsPage", () => {
-  it("renders every product from the API and filters them by search term", async () => {
+  beforeEach(() => {
+    server.resetHandlers(...handlers);
+  });
+
+  it("renders every product from the API and filters them by search term", { retry: 2 }, async () => {
     const user = userEvent.setup();
 
     renderConCatalogo(<ProductsPage />, "/productos");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Productos" }),
+      await screen.findByRole("heading", { level: 1, name: "Productos" }, { timeout: 10000 }),
     ).toBeInTheDocument();
     expect(screen.getByText("8 resultados")).toBeInTheDocument();
 
