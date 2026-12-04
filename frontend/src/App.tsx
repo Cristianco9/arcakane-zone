@@ -1,11 +1,29 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
-import { HashRouter } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { HashRouter, Route, Routes } from "react-router-dom";
 import { AnimatedRoutes } from "./app/AnimatedRoutes";
+import { LoadingFallback } from "./app/LoadingFallback";
 import { PageLayout } from "./components/layout/PageLayout";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { CartProvider } from "./features/cart";
 import { ThemeProvider } from "./features/theme/ThemeContext";
+
+const AdminLayout = lazy(() =>
+  import("./features/admin/layout/AdminLayout").then((m) => ({ default: m.AdminLayout })),
+);
+const AdminDashboardPage = lazy(() =>
+  import("./features/admin/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminVentasPage = lazy(() =>
+  import("./features/admin/pages/AdminVentasPage").then((m) => ({ default: m.AdminVentasPage })),
+);
+const AdminInventarioPage = lazy(() =>
+  import("./features/admin/pages/AdminInventarioPage").then((m) => ({ default: m.AdminInventarioPage })),
+);
+const AdminVideojuegosPage = lazy(() =>
+  import("./features/admin/pages/AdminVideojuegosPage").then((m) => ({ default: m.AdminVideojuegosPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,9 +39,24 @@ export function App() {
           <AuthProvider>
             <CartProvider>
               <HashRouter>
-                <PageLayout>
-                  <AnimatedRoutes />
-                </PageLayout>
+                <Suspense fallback={<LoadingFallback />}>
+                  <Routes>
+                    <Route path="/admin/*" element={<AdminLayout />}>
+                      <Route index element={<AdminDashboardPage />} />
+                      <Route path="ventas" element={<AdminVentasPage />} />
+                      <Route path="inventario" element={<AdminInventarioPage />} />
+                      <Route path="videojuegos" element={<AdminVideojuegosPage />} />
+                    </Route>
+                    <Route
+                      path="*"
+                      element={
+                        <PageLayout>
+                          <AnimatedRoutes />
+                        </PageLayout>
+                      }
+                    />
+                  </Routes>
+                </Suspense>
               </HashRouter>
             </CartProvider>
           </AuthProvider>
