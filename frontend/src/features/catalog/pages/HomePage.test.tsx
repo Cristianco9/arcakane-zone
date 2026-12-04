@@ -23,9 +23,13 @@ describe("CatalogPage", () => {
 
   it("muestra el sidebar de filtros con Categoría, Género y Plataforma", async () => {
     renderCatalog();
-    const sidebar = await screen.findByRole("complementary", {
-      name: /filtros del catálogo/i,
-    }, { timeout: 3000 });
+    const sidebar = await screen.findByRole(
+      "complementary",
+      {
+        name: /filtros del catálogo/i,
+      },
+      { timeout: 3000 },
+    );
     expect(within(sidebar).getByText("Categoría")).toBeInTheDocument();
     expect(within(sidebar).getByText("Género")).toBeInTheDocument();
     expect(within(sidebar).getByText("Plataforma")).toBeInTheDocument();
@@ -66,7 +70,9 @@ describe("CatalogPage", () => {
     await user.click(
       within(categoriaGroup).getByRole("radio", { name: /^Acción$/i }),
     );
-    await user.click(within(sidebar).getByRole("button", { name: /aplicar filtros/i }));
+    await user.click(
+      within(sidebar).getByRole("button", { name: /aplicar filtros/i }),
+    );
 
     await waitFor(() => {
       expect(screen.getByText(/resultados?/i)).toBeInTheDocument();
