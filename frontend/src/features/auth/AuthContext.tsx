@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { SesionAuth, UsuarioSesion } from "./types";
+import { esAdministrador, type SesionAuth, type UsuarioSesion } from "./types";
 
 const STORAGE_KEY = "arkanezone.auth.session";
 
@@ -19,6 +19,7 @@ interface AuthContextValue {
   token: string | null;
   expiresAt: string | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   setSession: (sesion: StoredSession) => void;
   logout: () => void;
 }
@@ -77,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: sesion?.token ?? null,
       expiresAt: sesion?.expires_at ?? null,
       isAuthenticated: Boolean(sesion?.usuario),
+      isAdmin: esAdministrador(sesion?.usuario),
       setSession,
       logout,
     }),

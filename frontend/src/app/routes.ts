@@ -36,4 +36,9 @@ export const routes = {
   perfil: "/perfil",
   resetPassword: "/restablecer/:uid/:token",
   forgotPassword: "/recuperar-contrasena",
+  admin: "/admin",
+  adminDashboard: "/admin",
+  adminVentas: "/admin/ventas",
+  adminInventario: "/admin/inventario",
+  adminVideojuegos: "/admin/videojuegos",
 } as const;
