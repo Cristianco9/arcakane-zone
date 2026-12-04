@@ -46,8 +46,8 @@
             Ver carrito
           </a>
           <a href="{% url 'pagos:checkout' pedido.pk %}"
-            class="bg-green-700 hover:bg-green-600 text-white text-sm px-4 py-1.5 rounded-lg transition">
-            Pagar
+            class="bg-accent-500 hover:bg-accent-400 active:bg-accent-600 text-white text-sm px-4 py-1.5 rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300">
+            Proceder al pago
           </a>
           <form method="post" action="{% url 'pedidos:cancelar' pedido.pk %}">
             {% csrf_token %}
@@ -59,8 +59,8 @@
           </form>
         {% else %}
           <a href="{% url 'pedidos:detalle' pedido.pk %}"
-            class="text-sm text-purple-400 hover:underline">
-            Ver detalle →
+            class="text-sm text-purple-400 hover:text-purple-300 hover:underline">
+            Ver detalles del pedido →
           </a>
         {% endif %}
       </div>
@@ -74,8 +74,8 @@
 <div class="text-center py-24 text-gray-500">
   <p class="text-5xl mb-4">📦</p>
   <p class="text-lg">Aún no tienes pedidos.</p>
-  <a href="{% url 'catalogo:lista' %}" class="text-purple-400 hover:underline mt-3 inline-block">
-    Explorar catálogo
+  <a href="{% url 'catalogo:lista' %}" class="text-purple-400 hover:text-purple-300 hover:underline mt-3 inline-block">
+    Explorar catálogo de juegos
   </a>
 </div>
 {% endif %}

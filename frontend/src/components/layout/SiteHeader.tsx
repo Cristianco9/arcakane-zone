@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes";
+import { useAuth } from "../../features/auth/AuthContext";
 import { useCart } from "../../features/cart";
+import { useTheme } from "../../features/theme/ThemeContext";
 import { cn } from "../../lib/cn";
-import { CloseIcon, GamesIcon, MenuIcon, SearchIcon } from "../icons";
+import { CloseIcon, GamesIcon, MenuIcon, MoonIcon, SearchIcon, SunIcon } from "../icons";
 
 const navigation = [
   { label: "Inicio", to: routes.home, end: true },
@@ -44,7 +46,10 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const { itemCount } = useCart();
+  const { user, isAuthenticated } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const isDark = theme === "dark";
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,7 +96,7 @@ export function SiteHeader() {
         >
           <div className="relative w-full">
             <label htmlFor="header-search" className="sr-only">
-              Buscar videojuegos
+              Buscar en la tienda
             </label>
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
@@ -99,13 +104,38 @@ export function SiteHeader() {
               type="search"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Buscar videojuegos…"
+              placeholder="Buscar en la tienda…"
               className="w-full rounded-xl border border-white/10 bg-ink-900/80 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
             />
           </div>
         </form>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            aria-pressed={isDark}
+            title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 motion-reduce:transition-none"
+          >
+            {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+          </button>
+          {isAuthenticated ? (
+            <Link
+              to={routes.perfil}
+              className="hidden rounded-xl border border-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
+            >
+              {user?.first_name || user?.username || "Perfil"}
+            </Link>
+          ) : (
+            <Link
+              to={routes.login}
+              className="hidden rounded-xl border border-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
+            >
+              Iniciar sesión
+            </Link>
+          )}
           <Link
             to={routes.cart}
             aria-label={`Ver carrito (${itemCount} ${itemCount === 1 ? "artículo" : "artículos"})`}
@@ -143,14 +173,14 @@ export function SiteHeader() {
         >
           <form role="search" onSubmit={handleSearchSubmit} className="mb-3 md:hidden">
             <label htmlFor="header-search-mobile" className="sr-only">
-              Buscar videojuegos
+              Buscar en la tienda
             </label>
             <input
               id="header-search-mobile"
               type="search"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Buscar videojuegos…"
+              placeholder="Buscar en la tienda…"
               className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
             />
           </form>
@@ -167,6 +197,15 @@ export function SiteHeader() {
                 </NavLink>
               </li>
             ))}
+            <li>
+              <NavLink
+                to={isAuthenticated ? routes.perfil : routes.login}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) => cn("block", navLinkClass(isActive))}
+              >
+                {isAuthenticated ? user?.first_name || user?.username || "Perfil" : "Iniciar sesión"}
+              </NavLink>
+            </li>
           </ul>
         </nav>
       ) : null}

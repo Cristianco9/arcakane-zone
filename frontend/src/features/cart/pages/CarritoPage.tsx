@@ -21,9 +21,9 @@ export function CarritoPage() {
           <p className="text-slate-400">Tu carrito está vacío.</p>
           <Link
             to={routes.products}
-            className="mt-4 inline-block rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-400"
+            className="mt-4 inline-block rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
           >
-            Ver productos
+            Explorar catálogo de juegos
           </Link>
         </div>
       ) : (

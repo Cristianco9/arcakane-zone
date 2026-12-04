@@ -18,7 +18,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Link
       to={routes.productDetail(product.id)}
-      aria-label={`Ver detalle de ${product.title}`}
+      aria-label={`Ver detalles de ${product.title}`}
       className="group flex h-full flex-col rounded-3xl border border-white/10 bg-ink-900/70 p-3 transition duration-300 hover:-translate-y-1 hover:border-brand-400/50 hover:bg-ink-800/80 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-ink-800">
@@ -54,7 +54,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </p>
           </div>
           <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-300 group-hover:text-brand-200">
-            Ver detalle
+            Ver detalles
             <ArrowRightIcon className="h-4 w-4" />
           </span>
         </div>

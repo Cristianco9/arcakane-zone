@@ -6,34 +6,41 @@
   <title>{% block title %}Arcakane Zone{% endblock %}</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    /* ── Paleta azul oscuro — reemplaza morado y gris neutro ── */
+    /* ── Paleta Steam-inspired: azules oscuros, azul brillante y acento verde ── */
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            /* Acento azul eléctrico (sustituye purple-*) */
+            /* Azul brillante (mapeado sobre purple-* para compatibilidad) */
             purple: {
-              300: '#5BB8E8',
-              400: '#2D9CDB',   /* acento principal: títulos, links */
-              500: '#1E8ABC',   /* hover */
-              600: '#1A7AB0',   /* botones primarios */
+              300: '#66C0F4',   /* hover y elementos destacados */
+              400: '#1A9FFF',   /* navegación, enlaces y botones secundarios */
+              500: '#1485D6',
+              600: '#1A7AB0',   /* acción secundaria sólida */
               700: '#156090',
-              800: '#0D4A72',   /* bordes de acento */
-              900: '#093A58',   /* fondos de acento oscuro */
-              950: '#052840',
+              800: '#1F4F73',   /* bordes de acento */
+              900: '#173B57',   /* fondos de acento oscuro */
+              950: '#102A40',
             },
-            /* Fondos azul oscuro casi negro (sustituye gray-*) */
+            /* Fondos azul oscuro / gris azulado (sustituye gray-*) */
             gray: {
-              950: '#060C18',   /* fondo principal del body */
-              900: '#0A1628',   /* navbar, tarjetas, footer */
-              800: '#102035',   /* inputs, encabezados de tabla */
-              700: '#1A3050',   /* bordes sutiles */
-              600: '#2A4A70',
-              500: '#4A6A90',   /* texto secundario */
-              400: '#7A9AB8',   /* texto muted */
-              300: '#A0BCCE',
-              200: '#C5D8E5',
-              100: '#E0EDF5',   /* texto principal sobre fondo oscuro */
+              950: '#1B2838',   /* fondo general */
+              900: '#171D25',   /* encabezado, menú y contenedores principales */
+              800: '#2A475E',   /* tarjetas, inputs, encabezados de tabla */
+              700: '#355872',   /* bordes sutiles */
+              600: '#4A6A86',
+              500: '#7A95AD',   /* texto secundario */
+              400: '#9FB3C8',   /* texto muted */
+              300: '#C7D5E0',   /* descripciones y textos secundarios */
+              200: '#DEE7EF',
+              100: '#FFFFFF',   /* títulos y textos principales */
+            },
+            /* Verde comercial — compra, pago y confirmación */
+            accent: {
+              300: '#A4D007',   /* ofertas, descuentos, estados activos */
+              400: '#739D14',
+              500: '#5C7E10',   /* botones de compra y pago */
+              600: '#4A660D',
             },
           }
         }
@@ -46,9 +53,9 @@
     input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
     select,
     textarea {
-      background-color: #102035; /* gray-800 azul */
-      color: #E0EDF5;            /* gray-100 azulado */
-      border: 1px solid #1A3050; /* gray-700 azul */
+      background-color: #2A475E; /* gray-800 */
+      color: #FFFFFF;            /* gray-100 */
+      border: 1px solid #355872; /* gray-700 */
       border-radius: 0.375rem;
       padding: 0.375rem 0.75rem;
       width: 100%;
@@ -58,16 +65,16 @@
     input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]):focus,
     select:focus,
     textarea:focus {
-      border-color: #1A7AB0; /* purple-600 → azul */
-      box-shadow: 0 0 0 2px rgba(26,122,176,0.35);
+      border-color: #1A9FFF; /* purple-400 */
+      box-shadow: 0 0 0 2px rgba(26, 159, 255, 0.35);
     }
     input::placeholder,
     textarea::placeholder {
-      color: #4A6A90; /* gray-500 azulado */
+      color: #9FB3C8; /* gray-400 */
     }
     select option {
-      background-color: #102035;
-      color: #E0EDF5;
+      background-color: #2A475E;
+      color: #FFFFFF;
     }
   </style>
 </head>
