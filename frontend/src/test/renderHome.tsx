@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { CartProvider } from "../features/cart";
+import { ThemeProvider } from "../features/theme/ThemeContext";
 
 export function renderHome(ui: ReactElement): RenderResult {
   const queryClient = new QueryClient({
@@ -11,11 +12,13 @@ export function renderHome(ui: ReactElement): RenderResult {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <CartProvider>
-          <MemoryRouter>{ui}</MemoryRouter>
-        </CartProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <CartProvider>
+            <MemoryRouter>{ui}</MemoryRouter>
+          </CartProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>,
   );
 }

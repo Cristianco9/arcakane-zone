@@ -37,6 +37,23 @@
     scroll-behavior: smooth;
   }
 
+  html[data-theme="light"] {
+    color-scheme: light;
+
+    --color-ink-950: #ffffff;
+    --color-ink-900: #f3f7fb;
+    --color-ink-800: #e6edf5;
+    --color-ink-700: #cfdbe7;
+    --color-ink-600: #9fb3c8;
+
+    --color-brand-100: #e8f5ff;
+    --color-brand-200: #cfeaff;
+    --color-brand-300: #1485d6;
+    --color-brand-400: #1a9fff;
+    --color-brand-500: #1485d6;
+    --color-brand-600: #0f6fb6;
+  }
+
   body {
     margin: 0;
     min-width: 320px;
@@ -49,6 +66,14 @@
     color: #c7d5e0;
     font-family: var(--font-display);
     -webkit-font-smoothing: antialiased;
+  }
+
+  html[data-theme="light"] body {
+    background-color: var(--color-ink-900);
+    background-image:
+      radial-gradient(circle at 12% -10%, rgba(26, 159, 255, 0.12), transparent 32rem),
+      radial-gradient(circle at 88% 0%, rgba(92, 126, 16, 0.08), transparent 28rem);
+    color: #1f2f3f;
   }
 
   #root {
@@ -65,5 +90,135 @@
   :focus-visible {
     outline: 2px solid var(--color-brand-300);
     outline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  html[data-theme="light"] .text-white {
+    color: #16283a;
+  }
+
+  html[data-theme="light"] .bg-brand-500.text-white,
+  html[data-theme="light"] .bg-brand-600.text-white,
+  html[data-theme="light"] .bg-accent-500.text-white,
+  html[data-theme="light"] .bg-accent-600.text-white,
+  html[data-theme="light"] .bg-brand-500 .text-white,
+  html[data-theme="light"] .bg-accent-500 .text-white {
+    color: #ffffff;
+  }
+
+  html[data-theme="light"] .text-slate-100,
+  html[data-theme="light"] .text-slate-200 {
+    color: #24384d;
+  }
+
+  html[data-theme="light"] .text-slate-300 {
+    color: #385066;
+  }
+
+  html[data-theme="light"] .text-slate-400 {
+    color: #4f677d;
+  }
+
+  html[data-theme="light"] .text-slate-500,
+  html[data-theme="light"] .text-slate-600 {
+    color: #60798f;
+  }
+
+  html[data-theme="light"] .text-brand-100,
+  html[data-theme="light"] .text-brand-200 {
+    color: #0f6fb6;
+  }
+
+  html[data-theme="light"] .text-brand-300 {
+    color: #1485d6;
+  }
+
+  html[data-theme="light"] .border-white\/5,
+  html[data-theme="light"] .border-white\/10,
+  html[data-theme="light"] .border-white\/15 {
+    border-color: rgba(53, 88, 114, 0.2);
+  }
+
+  html[data-theme="light"] .bg-white\/5 {
+    background-color: rgba(255, 255, 255, 0.72);
+  }
+
+  html[data-theme="light"] .bg-white\/10 {
+    background-color: rgba(255, 255, 255, 0.88);
+  }
+
+  html[data-theme="light"] .bg-ink-950\/80 {
+    background-color: rgba(255, 255, 255, 0.88);
+  }
+
+  html[data-theme="light"] .bg-ink-950\/60 {
+    background-color: rgba(255, 255, 255, 0.72);
+  }
+
+  html[data-theme="light"] .bg-ink-900\/95,
+  html[data-theme="light"] .bg-ink-900\/80,
+  html[data-theme="light"] .bg-ink-900\/70,
+  html[data-theme="light"] .bg-ink-900\/60,
+  html[data-theme="light"] .bg-ink-900\/40 {
+    background-color: rgba(255, 255, 255, 0.9);
+  }
+
+  html[data-theme="light"] .bg-ink-800\/80 {
+    background-color: rgba(230, 237, 245, 0.92);
+  }
+
+  /* Los overlays sobre imágenes mantienen gradiente oscuro para preservar legibilidad. */
+  html[data-theme="light"] [class*="bg-gradient"][class*="from-ink-950"] {
+    --tw-gradient-from: rgba(23, 29, 37, 0.94) var(--tw-gradient-from-position);
+    --tw-gradient-to: rgba(23, 29, 37, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+  }
+  html[data-theme="light"] [class*="bg-gradient"][class*="via-ink-950"] {
+    --tw-gradient-via: rgba(23, 29, 37, 0.4) var(--tw-gradient-via-position);
+    --tw-gradient-to: rgba(23, 29, 37, 0) var(--tw-gradient-to-position);
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to);
+  }
+  html[data-theme="light"] [class*="bg-gradient"][class*="from-ink-950"] .text-white {
+    color: #ffffff;
+  }
+  html[data-theme="light"] [class*="bg-gradient"][class*="from-ink-950"] .text-slate-100,
+  html[data-theme="light"] [class*="bg-gradient"][class*="from-ink-950"] .text-slate-200 {
+    color: #e2e8f0;
+  }
+  html[data-theme="light"] [class*="bg-gradient"][class*="from-ink-950"] .text-slate-300 {
+    color: #cbd5e1;
+  }
+  html[data-theme="light"] [class*="bg-gradient"][class*="from-ink-950"] .text-slate-400 {
+    color: #94a3b8;
+  }
+
+  html[data-theme="light"] .shadow-brand-500\/25 {
+    --tw-shadow-color: rgba(20, 133, 214, 0.2);
+  }
+
+  html[data-theme="light"] .placeholder\:text-slate-500::placeholder {
+    color: #60798f;
+  }
+
+  html[data-theme="light"] .bg-slate-950 {
+    background-color: #ffffff;
+  }
+
+  html[data-theme="light"] .bg-slate-900\/70,
+  html[data-theme="light"] .bg-slate-900\/60 {
+    background-color: rgba(255, 255, 255, 0.92);
+  }
+
+  html[data-theme="light"] .bg-slate-800 {
+    background-color: #e6edf5;
+  }
+
+  html[data-theme="light"] .border-slate-700 {
+    border-color: #cfdbe7;
+  }
+
+  html[data-theme="light"] .text-slate-950 {
+    color: #16283a;
   }
 }

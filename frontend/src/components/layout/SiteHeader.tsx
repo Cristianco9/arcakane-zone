@@ -3,8 +3,9 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes";
 import { useAuth } from "../../features/auth/AuthContext";
 import { useCart } from "../../features/cart";
+import { useTheme } from "../../features/theme/ThemeContext";
 import { cn } from "../../lib/cn";
-import { CloseIcon, GamesIcon, MenuIcon, SearchIcon } from "../icons";
+import { CloseIcon, GamesIcon, MenuIcon, MoonIcon, SearchIcon, SunIcon } from "../icons";
 
 const navigation = [
   { label: "Inicio", to: routes.home, end: true },
@@ -46,7 +47,9 @@ export function SiteHeader() {
   const [searchValue, setSearchValue] = useState("");
   const { itemCount } = useCart();
   const { user, isAuthenticated } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const isDark = theme === "dark";
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,6 +111,16 @@ export function SiteHeader() {
         </form>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            aria-pressed={isDark}
+            title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+            className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 motion-reduce:transition-none"
+          >
+            {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+          </button>
           {isAuthenticated ? (
             <Link
               to={routes.perfil}
