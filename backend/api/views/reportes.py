@@ -1,6 +1,21 @@
-﻿"""Reportes de administración expuestos como recursos JSON de solo lectura."""
-from django.db.models import Count, DecimalField, F, IntegerField, OuterRef, Subquery, Sum, Value
+"""Reportes de administración expuestos como recursos JSON de solo lectura."""
+from datetime import datetime, time, timedelta
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.db.models import (
+    Count,
+    DecimalField,
+    F,
+    IntegerField,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+    Value,
+)
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
@@ -15,6 +30,7 @@ from catalogo.models import (
 from pagos.models import Venta
 from pedidos.models import DetallePedido, Pedido
 from reportes.views import UMBRAL_BAJO_STOCK
+from ..models import AuditoriaAdministrativa
 
 from ..exceptions import respuesta_exitosa
 from ..pagination import StandardResultsSetPagination
@@ -27,7 +43,10 @@ _VENTAS = {"type": "array", "items": {"$ref": "#/components/schemas/Venta"}}
 _RESPUESTA_DASHBOARD = envelope_reporte(
     {
         "type": "object",
-        "required": ["resumen", "agotados", "bajo_stock"],
+        "required": [
+            "resumen", "usuarios", "catalogo", "agotados", "bajo_stock",
+            "actividad_reciente",
+        ],
         "properties": {
             "resumen": {
                 "type": "object",
@@ -38,10 +57,56 @@ _RESPUESTA_DASHBOARD = envelope_reporte(
                     "conteo_pagado": {"type": "integer"},
                     "conteo_cancelado": {"type": "integer"},
                     "umbral_bajo_stock": {"type": "integer"},
+                    "num_ventas_confirmadas": {"type": "integer"},
+                    "total_ventas_periodo": {"type": "string", "example": "1234.50"},
+                    "num_ventas_periodo": {"type": "integer"},
+                    "desde": {"type": "string", "format": "date"},
+                    "hasta": {"type": "string", "format": "date"},
+                    "zona_horaria": {"type": "string", "example": "America/Bogota"},
+                },
+            },
+            "usuarios": {
+                "type": "object",
+                "required": ["total", "activos", "inactivos", "nuevos_periodo"],
+                "properties": {
+                    "total": {"type": "integer"},
+                    "activos": {"type": "integer"},
+                    "inactivos": {"type": "integer"},
+                    "nuevos_periodo": {"type": "integer"},
+                },
+            },
+            "catalogo": {
+                "type": "object",
+                "required": [
+                    "videojuegos_activos", "ofertas_publicadas", "ofertas_disponibles",
+                    "ofertas_agotadas", "ofertas_bajo_stock",
+                ],
+                "properties": {
+                    "videojuegos_activos": {"type": "integer"},
+                    "ofertas_publicadas": {"type": "integer"},
+                    "ofertas_disponibles": {"type": "integer"},
+                    "ofertas_agotadas": {"type": "integer"},
+                    "ofertas_bajo_stock": {"type": "integer"},
+                    "umbral_bajo_stock": {"type": "integer"},
                 },
             },
             "agotados": _OFERTAS,
             "bajo_stock": _OFERTAS,
+            "actividad_reciente": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer"},
+                        "actor_id": {"type": "integer", "nullable": True},
+                        "accion": {"type": "string"},
+                        "tipo_recurso": {"type": "string"},
+                        "recurso_id": {"type": "string"},
+                        "fecha_hora": {"type": "string", "format": "date-time"},
+                        "resultado": {"type": "string", "enum": ["exito", "fallo"]},
+                    },
+                },
+            },
         },
     }
 )
@@ -75,6 +140,44 @@ def _monto(valor) -> str:
     return f"{valor:.2f}"
 
 
+def _rango_temporal_local(desde, hasta):
+    """Convierte fechas inclusivas al intervalo aware semiabierto del proyecto."""
+    zona = timezone.get_current_timezone()
+    inicio = timezone.make_aware(datetime.combine(desde, time.min), zona)
+    fin_exclusivo = timezone.make_aware(
+        datetime.combine(hasta + timedelta(days=1), time.min), zona
+    )
+    return inicio, fin_exclusivo
+
+
+class DashboardQuerySerializer(serializers.Serializer):
+    desde = serializers.DateField(required=False)
+    hasta = serializers.DateField(required=False)
+    limite_actividad = serializers.IntegerField(
+        required=False, min_value=0, max_value=20, default=10
+    )
+
+    def validate(self, attrs):
+        hoy = timezone.localdate()
+        hasta = attrs.get("hasta") or hoy
+        desde = attrs.get("desde") or hasta - timedelta(days=29)
+        if hasta > hoy:
+            raise serializers.ValidationError(
+                {"hasta": "La fecha final no puede estar en el futuro."}
+            )
+        if desde > hasta:
+            raise serializers.ValidationError(
+                {"hasta": "La fecha final no puede ser anterior a la inicial."}
+            )
+        if (hasta - desde).days > 365:
+            raise serializers.ValidationError(
+                {"hasta": "El periodo no puede superar 366 días."}
+            )
+        attrs["desde"] = desde
+        attrs["hasta"] = hasta
+        return attrs
+
+
 class ReporteBaseView(GenericAPIView):
     permission_classes = [TieneRolReporte]
     pagination_class = StandardResultsSetPagination
@@ -101,29 +204,89 @@ class ReporteBaseView(GenericAPIView):
     tags=["reportes"],
     summary="Panel de resumen",
     description=(
-        "Totales de ventas y pedidos, ofertas agotadas y con bajo stock. "
-        "Requiere rol de reportes."
+        "Resumen aditivo de ventas confirmadas, pedidos, usuarios, catálogo e "
+        "inventario, con una muestra limitada de actividad administrativa. "
+        "`desde`/`hasta` filtran ventas y altas de usuarios; por defecto cubren "
+        "los últimos 30 días y admiten un máximo de 366 días inclusivos. "
+        "`limite_actividad` acepta de 0 a 20 (por defecto 10). Requiere rol de reportes."
     ),
     request=None,
+    parameters=[DashboardQuerySerializer],
     responses={200: _RESPUESTA_DASHBOARD, **errores(401, 403, ejemplos=_EJEMPLOS_ERROR)},
 )
 class DashboardView(ReporteBaseView):
     serializer_class = OfertaVideojuegoSerializer
 
     def get(self, request):
-        estados = (
-            Pedido.objects.values("estado")
-            .annotate(total=Count("id"))
-            .order_by("estado")
+        params = DashboardQuerySerializer(data=request.query_params)
+        params.is_valid(raise_exception=True)
+        datos = params.validated_data
+        desde, hasta = datos["desde"], datos["hasta"]
+        inicio_periodo, fin_periodo = _rango_temporal_local(desde, hasta)
+
+        estados = Pedido.objects.aggregate(
+            total=Count("pk"),
+            pendiente=Count("pk", filter=Q(estado_id="pendiente")),
+            pagado=Count("pk", filter=Q(estado_id="pagado")),
+            confirmado=Count("pk", filter=Q(estado_id="confirmado")),
+            cancelado=Count("pk", filter=Q(estado_id="cancelado")),
         )
-        conteo_estados = {e["estado"]: e["total"] for e in estados}
-        # Los pedidos cancelados conservan su Venta, pero no cuentan como venta vigente.
-        total_ventas = (
-            Venta.objects.exclude(pedido__estado_id="cancelado").aggregate(
-                suma=Sum("total")
-            )["suma"]
-            or 0
+        # Una venta solo es confirmada si el pedido llegó a un estado final de
+        # éxito; ventas conservadas en pedidos pendientes/cancelados se excluyen.
+        ventas_confirmadas = Venta.objects.filter(
+            pedido__estado_id__in=("pagado", "confirmado")
         )
+        periodo = Q(
+            registrada_en__gte=inicio_periodo,
+            registrada_en__lt=fin_periodo,
+        )
+        ventas = ventas_confirmadas.aggregate(
+            monto_total=Coalesce(
+                Sum("total"),
+                Value(Decimal("0.00")),
+                output_field=DecimalField(max_digits=12, decimal_places=2),
+            ),
+            cantidad=Count("pk"),
+            monto_periodo=Coalesce(
+                Sum("total", filter=periodo),
+                Value(Decimal("0.00")),
+                output_field=DecimalField(max_digits=12, decimal_places=2),
+            ),
+            cantidad_periodo=Count("pk", filter=periodo),
+        )
+
+        modelo_usuario = get_user_model()
+        usuarios = modelo_usuario.objects.aggregate(
+            total=Count("pk"),
+            activos=Count("pk", filter=Q(is_active=True)),
+            inactivos=Count("pk", filter=Q(is_active=False)),
+            nuevos_periodo=Count(
+                "pk",
+                filter=Q(
+                    date_joined__gte=inicio_periodo,
+                    date_joined__lt=fin_periodo,
+                ),
+            ),
+        )
+
+        ofertas_publicadas = Q(estado_publicacion_id="publicado")
+        ofertas_vendibles = ofertas_publicadas & Q(videojuego__activo=True)
+        catalogo = OfertaVideojuego.objects.aggregate(
+            ofertas_publicadas=Count("pk", filter=ofertas_publicadas),
+            ofertas_disponibles=Count(
+                "pk", filter=ofertas_vendibles & Q(stock__gt=0)
+            ),
+            ofertas_agotadas=Count(
+                "pk", filter=ofertas_vendibles & Q(stock=0)
+            ),
+            ofertas_bajo_stock=Count(
+                "pk",
+                filter=ofertas_vendibles
+                & Q(stock__gt=0, stock__lte=UMBRAL_BAJO_STOCK),
+            ),
+        )
+        catalogo["videojuegos_activos"] = Videojuego.objects.filter(activo=True).count()
+        catalogo["umbral_bajo_stock"] = UMBRAL_BAJO_STOCK
 
         ofertas = _ofertas_catalogo()
         agotados = ofertas.publicadas().filter(stock=0, videojuego__activo=True)
@@ -134,21 +297,37 @@ class DashboardView(ReporteBaseView):
         return respuesta_exitosa(
             {
                 "resumen": {
-                    "total_ventas": _monto(total_ventas),
-                    "num_pedidos_pagados": conteo_estados.get("confirmado", 0) + conteo_estados.get("pagado", 0),
-                    "num_pedidos_confirmados": conteo_estados.get("confirmado", 0) + conteo_estados.get("pagado", 0),
-                    "conteo_pendiente": conteo_estados.get("pendiente", 0),
-                    "conteo_pagado": conteo_estados.get("pagado", 0),
-                    "conteo_confirmado": conteo_estados.get("confirmado", 0),
-                    "conteo_cancelado": conteo_estados.get("cancelado", 0),
+                    "total_ventas": _monto(ventas["monto_total"]),
+                    "num_ventas_confirmadas": ventas["cantidad"],
+                    "total_ventas_periodo": _monto(ventas["monto_periodo"]),
+                    "num_ventas_periodo": ventas["cantidad_periodo"],
+                    "num_pedidos_pagados": estados["confirmado"] + estados["pagado"],
+                    "num_pedidos_confirmados": estados["confirmado"] + estados["pagado"],
+                    "total_pedidos": estados["total"],
+                    "conteo_pendiente": estados["pendiente"],
+                    "conteo_pagado": estados["pagado"],
+                    "conteo_confirmado": estados["confirmado"],
+                    "conteo_cancelado": estados["cancelado"],
                     "umbral_bajo_stock": UMBRAL_BAJO_STOCK,
+                    "desde": desde,
+                    "hasta": hasta,
+                    "zona_horaria": timezone.get_current_timezone_name(),
                 },
+                "usuarios": usuarios,
+                "catalogo": catalogo,
                 "agotados": OfertaVideojuegoSerializer(
                     agotados, many=True, context={"request": request}
                 ).data,
                 "bajo_stock": OfertaVideojuegoSerializer(
                     bajo_stock, many=True, context={"request": request}
                 ).data,
+                "actividad_reciente": list(
+                    AuditoriaAdministrativa.objects.order_by("-fecha_hora", "-pk")
+                    .values(
+                        "id", "actor_id", "accion", "tipo_recurso", "recurso_id",
+                        "fecha_hora", "resultado",
+                    )[: datos["limite_actividad"]]
+                ),
             }
         )
 

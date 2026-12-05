@@ -6132,9 +6132,30 @@ paths:
   /api/v1/reportes/dashboard/:
     get:
       operationId: reportes_dashboard_retrieve
-      description: Totales de ventas y pedidos, ofertas agotadas y con bajo stock.
-        Requiere rol de reportes.
+      description: Resumen aditivo de ventas confirmadas, pedidos, usuarios, catálogo
+        e inventario, con una muestra limitada de actividad administrativa. `desde`/`hasta`
+        filtran ventas y altas de usuarios; por defecto cubren los últimos 30 días
+        y admiten un máximo de 366 días inclusivos. `limite_actividad` acepta de 0
+        a 20 (por defecto 10). Requiere rol de reportes.
       summary: Panel de resumen
+      parameters:
+      - in: query
+        name: desde
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: hasta
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: limite_actividad
+        schema:
+          type: integer
+          maximum: 20
+          minimum: 0
+          default: 10
       tags:
       - reportes
       security:
@@ -6158,8 +6179,11 @@ paths:
                     type: object
                     required:
                     - resumen
+                    - usuarios
+                    - catalogo
                     - agotados
                     - bajo_stock
+                    - actividad_reciente
                     properties:
                       resumen:
                         type: object
@@ -6177,6 +6201,59 @@ paths:
                             type: integer
                           umbral_bajo_stock:
                             type: integer
+                          num_ventas_confirmadas:
+                            type: integer
+                          total_ventas_periodo:
+                            type: string
+                            example: '1234.50'
+                          num_ventas_periodo:
+                            type: integer
+                          desde:
+                            type: string
+                            format: date
+                          hasta:
+                            type: string
+                            format: date
+                          zona_horaria:
+                            type: string
+                            example: America/Bogota
+                      usuarios:
+                        type: object
+                        required:
+                        - total
+                        - activos
+                        - inactivos
+                        - nuevos_periodo
+                        properties:
+                          total:
+                            type: integer
+                          activos:
+                            type: integer
+                          inactivos:
+                            type: integer
+                          nuevos_periodo:
+                            type: integer
+                      catalogo:
+                        type: object
+                        required:
+                        - videojuegos_activos
+                        - ofertas_publicadas
+                        - ofertas_disponibles
+                        - ofertas_agotadas
+                        - ofertas_bajo_stock
+                        properties:
+                          videojuegos_activos:
+                            type: integer
+                          ofertas_publicadas:
+                            type: integer
+                          ofertas_disponibles:
+                            type: integer
+                          ofertas_agotadas:
+                            type: integer
+                          ofertas_bajo_stock:
+                            type: integer
+                          umbral_bajo_stock:
+                            type: integer
                       agotados:
                         type: array
                         items:
@@ -6185,6 +6262,30 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/OfertaVideojuego'
+                      actividad_reciente:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            actor_id:
+                              type: integer
+                              nullable: true
+                            accion:
+                              type: string
+                            tipo_recurso:
+                              type: string
+                            recurso_id:
+                              type: string
+                            fecha_hora:
+                              type: string
+                              format: date-time
+                            resultado:
+                              type: string
+                              enum:
+                              - exito
+                              - fallo
                   pagination:
                     type: object
                     description: Solo presente cuando la respuesta está paginada.

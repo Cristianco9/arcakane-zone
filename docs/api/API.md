@@ -766,7 +766,7 @@ movimientos.
 
 | Método | Ruta | Filtros |
 |---|---|---|
-| `GET` | `/api/v1/reportes/dashboard/` | — |
+| `GET` | `/api/v1/reportes/dashboard/` | `desde`, `hasta` (YYYY-MM-DD, máximo 366 días), `limite_actividad` (0–20) |
 | `GET` | `/api/v1/reportes/ventas/` | `desde`, `hasta`, `cliente`, paginación |
 | `GET` | `/api/v1/reportes/inventario/` | `filtro=todos\|agotados\|bajo_stock\|disponibles\|inactivas` |
 | `GET` | `/api/v1/reportes/videojuegos/` | `categoria`, `genero`, `plataforma`, `estado`, `disponibilidad` |
@@ -776,6 +776,29 @@ filtros `categoria`/`genero` usan las relaciones muchos-a-muchos con
 `distinct()`, de modo que un videojuego con varias categorías no duplica
 ofertas paginadas. El dashboard y `seed_catalogo` emplean las mismas tablas
 normalizadas sin alterar sus respuestas.
+
+El dashboard mantiene sus campos anteriores y agrega `usuarios`, `catalogo` y
+`actividad_reciente`. `desde`/`hasta` son inclusivas y usan la zona
+`America/Bogota`; si se omiten, el periodo abarca los últimos 30 días. El rango
+no puede superar 366 días. Estas fechas filtran las altas de usuarios y las
+ventas del periodo; `resumen.total_ventas` y los conteos de pedidos siguen
+siendo acumulados actuales.
+
+`resumen.total_ventas` suma ventas asociadas a pedidos `pagado` o `confirmado`;
+los pedidos `pendiente` y `cancelado` no se contabilizan como ventas. El total
+del periodo se devuelve como `resumen.total_ventas_periodo`. `usuarios` contiene
+solo agregados de cuentas (`total`, `activos`, `inactivos`, `nuevos_periodo`),
+sin datos personales. `catalogo.videojuegos_activos` cuenta videojuegos únicos,
+independientemente de sus plataformas. `ofertas_publicadas` cuenta ofertas
+publicadas aunque su videojuego esté inactivo; `ofertas_disponibles` requiere
+videojuego activo, publicación vigente y stock positivo. Las agotadas requieren
+stock cero y las de bajo stock usan el umbral publicado en el propio objeto;
+disponibles incluye también las ofertas de bajo stock.
+
+`actividad_reciente` consulta la bitácora administrativa transversal y devuelve
+como máximo 20 eventos (10 por defecto). `limite_actividad=0` omite la muestra.
+Incluye identificador del actor, acción, recurso, fecha y resultado; no devuelve
+metadatos ni nombres de usuario.
 
 ### Soporte
 
