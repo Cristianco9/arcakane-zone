@@ -21,7 +21,7 @@ export function AdminLayout() {
 
   function handleLogout() {
     logout();
-    navigate(routes.home, { replace: true });
+    navigate(routes.adminLogin, { replace: true });
   }
 
   return (

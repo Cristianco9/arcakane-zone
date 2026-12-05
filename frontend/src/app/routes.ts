@@ -37,6 +37,7 @@ export const routes = {
   resetPassword: "/restablecer/:uid/:token",
   forgotPassword: "/recuperar-contrasena",
   admin: "/admin",
+  adminLogin: "/admin/login",
   adminDashboard: "/admin",
   adminVentas: "/admin/ventas",
   adminInventario: "/admin/inventario",
