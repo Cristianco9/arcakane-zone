@@ -10,3 +10,6 @@ class ApiConfig(AppConfig):
         from . import signals
 
         signals.conectar()
+        from .audit import conectar_senales_auditoria
+
+        conectar_senales_auditoria()

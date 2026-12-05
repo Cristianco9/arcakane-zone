@@ -111,6 +111,7 @@ MATRIZ = [
     _simple("auth-registro", "auth/registro/", PUBLICO),
     _simple("auth-login", "auth/login/", PUBLICO),
     _simple("auth-admin-login", "auth/admin/login/", PUBLICO, nota="solo administradores activos"),
+    _simple("auditoria-administrativa", "auditoria/administrativa/", ROL_ADMIN, nota="solo lectura y paginada"),
     _simple("auth-logout", "auth/logout/", AUTENTICADO),
     _simple("auth-token-refresh", "auth/token/refresh/", AUTENTICADO),
     _simple("auth-logout-all", "auth/logout-all/", AUTENTICADO),
@@ -255,6 +256,7 @@ MATRIZ = [
     ),
     _simple("pago-list", "pagos/", AUTENTICADO, nota="propietario"),
     _simple("pago-detail", "pagos/{pk}/", AUTENTICADO, nota="propietario"),
+    _simple("pago-webhook", "pagos/webhook/", PUBLICO, nota="firma HMAC; sin usuario"),
     _simple("venta-list", "ventas/", ROL_ADMIN),
     _simple("venta-detail", "ventas/{pk}/", ROL_ADMIN),
     _entrada(

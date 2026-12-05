@@ -145,6 +145,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/auth/registro/` | público | público | público | público |  |
 | `/api/v1/auth/login/` | público | público | público | público |  |
 | `/api/v1/auth/admin/login/` | público | público | público | público | solo administradores activos |
+| `/api/v1/auditoria/administrativa/` | administrador | administrador | administrador | administrador | solo lectura y paginada |
 | `/api/v1/auth/logout/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/token/refresh/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/logout-all/` | autenticado | autenticado | autenticado | autenticado |  |
@@ -154,11 +155,14 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/carrito/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/carrito/items/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/carrito/items/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
+| `/api/v1/carrito/confirmar/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/inventario/ajustes/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/reportes/dashboard/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/reportes/ventas/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/reportes/inventario/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/reportes/videojuegos/` | administrador | administrador | administrador | administrador |  |
+| `/api/v1/reportes/comercial/` | administrador | administrador | administrador | administrador |  |
+| `/api/v1/reportes/comportamiento/` | administrador | administrador | administrador | administrador | metricas anonimas de navegacion |
 | `/api/v1/soporte/mayor-informacion/` | público | público | público | público |  |
 | `/api/v1/catalogo/categorias/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/categorias/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
@@ -173,6 +177,8 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/catalogo/ofertas/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | acción `movimientos` |
 | `/api/v1/catalogo/merchandising/` | público | público | público | público | motor comercial calculado con ventas e inventario |
+| `/api/v1/catalogo/escaparate/` | público | público | público | público | escaparate dinamico de portada (destacados/ofertas/novedades) |
+| `/api/v1/analitica/eventos/` | público | público | público | público | ingesta anonima de eventos con consentimiento |
 | `/api/v1/inventario/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/inventario/movimientos/{pk}/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/pedidos/` | autenticado | autenticado | autenticado | autenticado | propietario |
@@ -825,6 +831,25 @@ consultarlos.
 `roles` expone todos los IDs ordenados por nombre; `/roles/` añade el campo
 `codigo` y su `nombre` devuelve ese mismo código. Las propiedades de negocio
 `es_administrador`/`es_cliente` siguen intactas y gobiernan los permisos.
+
+### Auditoría administrativa transversal
+
+`GET /api/v1/auditoria/administrativa/` ofrece una bitácora paginada de lectura
+exclusiva para administradores. Acepta `fecha_inicio` y `fecha_fin` (inclusive,
+`YYYY-MM-DD`), `actor`, `accion`, `tipo_recurso`, `recurso_id` y `resultado`
+(`exito` o `fallo`), además de `page` y `page_size` (máximo 100). La respuesta
+usa el sobre paginado estándar.
+
+La bitácora relaciona los eventos con `AuditoriaCuenta`,
+`HistorialEstadoPedido` y `MovimientoInventarioOfertaVideojuego` cuando existen;
+esos historiales especializados se conservan como fuente de detalle. Registra
+además escrituras administrativas de catálogo y cambios de contactos por
+administración o soporte. Los metadatos solo guardan identificadores, estados y
+cantidades operativas; no copian contraseñas, mensajes de contacto, tokens ni
+datos financieros. Los eventos se insertan en la misma transacción que dispara
+el registro especializado o la escritura observada. El modelo y el recurso API
+son append-only/read-only. No hay borrado automático configurado: la retención
+queda sujeta a una política institucional acordada.
 
 ## Ejemplos
 

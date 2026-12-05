@@ -88,6 +88,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Se superó el límite de solicitudes.
+  /api/v1/auditoria/administrativa/:
+    get:
+      operationId: auditoria_administrativa_list
+      description: Bitácora administrativa transversal, inmutable y paginada. Los
+        metadatos solo incluyen identificadores y cambios operativos no sensibles.
+        No tiene una política de borrado automático; la retención queda sujeta a la
+        política institucional acordada.
+      summary: Consultar auditoría administrativa
+      parameters:
+      - in: query
+        name: accion
+        schema:
+          type: string
+      - in: query
+        name: actor
+        schema:
+          type: integer
+      - in: query
+        name: fecha_fin
+        schema:
+          type: string
+        description: Fecha inclusiva YYYY-MM-DD.
+      - in: query
+        name: fecha_inicio
+        schema:
+          type: string
+        description: Fecha inclusiva YYYY-MM-DD.
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: recurso_id
+        schema:
+          type: string
+      - in: query
+        name: resultado
+        schema:
+          type: string
+      - in: query
+        name: tipo_recurso
+        schema:
+          type: string
+      tags:
+      - auditoría
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditoriaAdministrativaList'
+          description: ''
   /api/v1/auth/admin/login/:
     post:
       operationId: auth_admin_login_create
@@ -5232,6 +5295,169 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: El recurso solicitado no existe.
+  /api/v1/pagos/webhook/:
+    post:
+      operationId: pagos_webhook_create
+      description: 'Notificación de la pasarela. No usa sesión ni token: la petición
+        se autentica con la firma HMAC de las cabeceras `X-Firma-Pago` y `X-Firma-Timestamp`
+        sobre el cuerpo crudo. Con firma inválida responde 401 sin tocar la base de
+        datos; un evento repetido devuelve el mismo resultado con `Idempotent-Replayed:
+        true`.'
+      summary: Webhook de eventos de pago
+      parameters:
+      - in: header
+        name: X-Firma-Pago
+        schema:
+          type: string
+        description: Firma HMAC del cuerpo crudo, en hexadecimal.
+        required: true
+      - in: header
+        name: X-Firma-Timestamp
+        schema:
+          type: string
+        description: Marca de tiempo usada en el HMAC.
+        required: true
+      tags:
+      - pagos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - id_evento
+              - tipo
+              - referencia
+              properties:
+                id_evento:
+                  type: string
+                  description: Identificador único del evento en la pasarela.
+                tipo:
+                  type: string
+                  enum:
+                  - pago.aprobado
+                  - pago.rechazado
+                  description: Tipo de evento notificado.
+                referencia:
+                  type: string
+                  description: Referencia del intento de pago afectado.
+            examples:
+              EventoDePasarela:
+                value:
+                  id_evento: evt-20261129-001
+                  tipo: pago.aprobado
+                  referencia: pago-42-9
+                summary: Evento de pasarela
+      responses:
+        '200':
+          headers:
+            Idempotent-Replayed:
+              schema:
+                type: string
+              description: '`true` cuando la respuesta se reenvía desde una operación
+                ya procesada.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - id_evento
+                    - tipo
+                    - referencia
+                    - ya_procesado
+                    properties:
+                      id_evento:
+                        type: string
+                      tipo:
+                        type: string
+                        enum:
+                        - pago.aprobado
+                        - pago.rechazado
+                      referencia:
+                        type: string
+                      ya_procesado:
+                        type: boolean
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+              examples:
+                EventoProcesado:
+                  value:
+                    success: true
+                    data:
+                      id_evento: evt-20261129-001
+                      tipo: pago.aprobado
+                      referencia: pago-42-9
+                      ya_procesado: false
+                    message: Evento de pago procesado.
+                  summary: Evento procesado
+          description: ''
+        '400':
+          headers:
+            Idempotent-Replayed:
+              schema:
+                type: string
+              description: '`true` cuando la respuesta se reenvía desde una operación
+                ya procesada.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ErrorDeValidación(400):
+                  value:
+                    success: false
+                    error:
+                      code: datos_invalidos
+                      message: Datos de entrada inválidos.
+                      details:
+                        cantidad:
+                        - Asegúrate de que este campo sea mayor que 0.
+                  summary: Error de validación (400)
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          headers:
+            Idempotent-Replayed:
+              schema:
+                type: string
+              description: '`true` cuando la respuesta se reenvía desde una operación
+                ya procesada.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NoAutenticado(401):
+                  value:
+                    success: false
+                    error:
+                      code: no_autenticado
+                      message: Se requiere autenticación para realizar esta operación.
+                  summary: No autenticado (401)
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '409':
+          headers:
+            Idempotent-Replayed:
+              schema:
+                type: string
+              description: '`true` cuando la respuesta se reenvía desde una operación
+                ya procesada.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflicto de negocio o de idempotencia.
   /api/v1/pedidos/:
     get:
       operationId: pedidos_list
@@ -8187,6 +8413,70 @@ components:
       - cantidad
       - motivo
       - oferta
+    AuditoriaAdministrativa:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        actor:
+          type: integer
+          readOnly: true
+          nullable: true
+        actor_username:
+          type: string
+          readOnly: true
+          nullable: true
+        accion:
+          type: string
+          readOnly: true
+        tipo_recurso:
+          type: string
+          readOnly: true
+        recurso_id:
+          type: string
+          readOnly: true
+        fecha_hora:
+          type: string
+          format: date-time
+          readOnly: true
+        resultado:
+          allOf:
+          - $ref: '#/components/schemas/ResultadoEnum'
+          readOnly: true
+        metadatos:
+          readOnly: true
+        direccion_ip:
+          type: string
+          readOnly: true
+          nullable: true
+        request_id:
+          type: string
+          readOnly: true
+        auditoria_cuenta_ref:
+          type: string
+          readOnly: true
+        historial_pedido_ref:
+          type: string
+          readOnly: true
+        movimiento_inventario_ref:
+          type: string
+          readOnly: true
+      required:
+      - accion
+      - actor
+      - actor_username
+      - auditoria_cuenta_ref
+      - direccion_ip
+      - fecha_hora
+      - historial_pedido_ref
+      - id
+      - metadatos
+      - movimiento_inventario_ref
+      - recurso_id
+      - request_id
+      - resultado
+      - tipo_recurso
     AuditoriaCuenta:
       type: object
       properties:
@@ -9118,6 +9408,51 @@ components:
       - precio_vigente
       - sku
       - videojuego
+    PaginatedAuditoriaAdministrativaList:
+      type: object
+      required:
+      - success
+      - data
+      - pagination
+      properties:
+        success:
+          $ref: '#/components/schemas/SuccessEnum'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditoriaAdministrativa'
+        pagination:
+          type: object
+          required:
+          - count
+          - page
+          - page_size
+          - total_pages
+          - next
+          - previous
+          properties:
+            count:
+              type: integer
+              example: 42
+            page:
+              type: integer
+              example: 2
+            page_size:
+              type: integer
+              example: 20
+            total_pages:
+              type: integer
+              example: 3
+            next:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=3
+            previous:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=1
     PaginatedCategoriaList:
       type: object
       required:
@@ -10214,6 +10549,14 @@ components:
       - password
       - password_confirm
       - username
+    ResultadoEnum:
+      enum:
+      - exito
+      - fallo
+      type: string
+      description: |-
+        * `exito` - Éxito
+        * `fallo` - Fallo
     ResumenComportamiento:
       type: object
       properties:

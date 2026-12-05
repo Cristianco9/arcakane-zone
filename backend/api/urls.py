@@ -20,6 +20,7 @@ from .views.auth import (
     RegistroView,
     TokenRefreshView,
 )
+from .views.auditoria import AuditoriaAdministrativaView
 from .views.base import ApiNotFoundView, ApiRootView, HealthReadyView, HealthView
 from .views.carrito import CarritoConfirmarView, CarritoItemDetalleView, CarritoItemsView, CarritoView
 from .views.documentacion import SchemaView, SwaggerView
@@ -65,6 +66,11 @@ router.register("roles", RolViewSet, basename="rol")
 
 urlpatterns = [
     path("", ApiRootView.as_view(), name="api-root"),
+    path(
+        "auditoria/administrativa/",
+        AuditoriaAdministrativaView.as_view(),
+        name="auditoria-administrativa",
+    ),
     # Motor comercial público: se alimenta de ventas e inventario reales.
     path(
         "catalogo/merchandising/",
@@ -109,6 +115,7 @@ urlpatterns = [
         name="carrito-item-detalle",
     ),
     path("carrito/confirmar/", CarritoConfirmarView.as_view(), name="carrito-confirmar"),
+    path("pagos/webhook/", PagoWebhookView.as_view(), name="pago-webhook"),
     # Inventario (solo administración)
     path(
         "inventario/ajustes/",
