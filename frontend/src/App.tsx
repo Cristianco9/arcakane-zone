@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { lazy, Suspense } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
+import { routes } from "./app/routes";
+import { AdminLoginPage } from "./features/admin/pages/AdminLoginPage";
 import { AnimatedRoutes } from "./app/AnimatedRoutes";
 import { LoadingFallback } from "./app/LoadingFallback";
 import { PageLayout } from "./components/layout/PageLayout";
@@ -37,28 +39,29 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <ThemeProvider>
           <AuthProvider>
-            <CartProvider>
-              <HashRouter>
-                <Suspense fallback={<LoadingFallback />}>
-                  <Routes>
-                    <Route path="/admin/*" element={<AdminLayout />}>
-                      <Route index element={<AdminDashboardPage />} />
-                      <Route path="ventas" element={<AdminVentasPage />} />
-                      <Route path="inventario" element={<AdminInventarioPage />} />
-                      <Route path="videojuegos" element={<AdminVideojuegosPage />} />
-                    </Route>
-                    <Route
-                      path="*"
-                      element={
+            <HashRouter>
+              <Suspense fallback={<LoadingFallback />}>
+                <Routes>
+                  <Route path={routes.adminLogin} element={<AdminLoginPage />} />
+                  <Route path="/admin/*" element={<AdminLayout />}>
+                    <Route index element={<AdminDashboardPage />} />
+                    <Route path="ventas" element={<AdminVentasPage />} />
+                    <Route path="inventario" element={<AdminInventarioPage />} />
+                    <Route path="videojuegos" element={<AdminVideojuegosPage />} />
+                  </Route>
+                  <Route
+                    path="*"
+                    element={
+                      <CartProvider>
                         <PageLayout>
                           <AnimatedRoutes />
                         </PageLayout>
-                      }
-                    />
-                  </Routes>
-                </Suspense>
-              </HashRouter>
-            </CartProvider>
+                      </CartProvider>
+                    }
+                  />
+                </Routes>
+              </Suspense>
+            </HashRouter>
           </AuthProvider>
         </ThemeProvider>
       </MotionConfig>
