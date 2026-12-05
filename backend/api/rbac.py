@@ -110,6 +110,7 @@ MATRIZ = [
     _simple("api-not-found", "{ruta}", PUBLICO, nota="JSON 404"),
     _simple("auth-registro", "auth/registro/", PUBLICO),
     _simple("auth-login", "auth/login/", PUBLICO),
+    _simple("auth-admin-login", "auth/admin/login/", PUBLICO, nota="solo administradores activos"),
     _simple("auth-logout", "auth/logout/", AUTENTICADO),
     _simple("auth-token-refresh", "auth/token/refresh/", AUTENTICADO),
     _simple("auth-logout-all", "auth/logout-all/", AUTENTICADO),

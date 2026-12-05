@@ -10,6 +10,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from .views.auth import (
+    AdminLoginView,
     CambioPasswordView,
     CsrfView,
     LoginView,
@@ -88,6 +89,7 @@ urlpatterns = [
     # Autenticación y perfil
     path("auth/registro/", RegistroView.as_view(), name="auth-registro"),
     path("auth/login/", LoginView.as_view(), name="auth-login"),
+    path("auth/admin/login/", AdminLoginView.as_view(), name="auth-admin-login"),
     path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="auth-token-refresh"),
     path("auth/logout-all/", LogoutAllView.as_view(), name="auth-logout-all"),

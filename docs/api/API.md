@@ -144,6 +144,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/{ruta}` | público | público | público | público | JSON 404 |
 | `/api/v1/auth/registro/` | público | público | público | público |  |
 | `/api/v1/auth/login/` | público | público | público | público |  |
+| `/api/v1/auth/admin/login/` | público | público | público | público | solo administradores activos |
 | `/api/v1/auth/logout/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/token/refresh/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/logout-all/` | autenticado | autenticado | autenticado | autenticado |  |
@@ -251,7 +252,7 @@ Las respuestas `429` usan el sobre estándar con
 |---|---|---|---|
 | `anon` | Peticiones de visitantes | `100/min` | IP |
 | `user` | Peticiones autenticadas | `1000/hour` | Usuario |
-| `login` | `POST /auth/login/` | `10/min` | IP |
+| `login` | `POST /auth/login/`, `POST /auth/admin/login/` | `10/min` | IP |
 | `registro` | `POST /auth/registro/` | `5/hour` | IP |
 | `contacto` | Creación de contactos y solicitudes de información | `5/hour` | IP |
 
@@ -273,7 +274,7 @@ Content-Type: application/json
 }
 ```
 
-Además, `POST /auth/login/` bloquea temporalmente tras
+Además, `POST /auth/login/` y `POST /auth/admin/login/` bloquean temporalmente tras
 `LOGIN_MAX_FAILED_ATTEMPTS` (5) credenciales incorrectas (`401`) en
 `LOGIN_FAILURE_WINDOW_SECONDS` (900 s). El intento siguiente devuelve `429`
 con `Retry-After` hasta que pasa `LOGIN_LOCKOUT_SECONDS` (900 s). Durante el
@@ -313,6 +314,7 @@ Django); con `0`, una cabecera falsificada no puede cambiar la clave.
 |---|---|---|
 | `POST` | `/api/v1/auth/registro/` | `username`, `email`, `password`, `password_confirm` y datos opcionales |
 | `POST` | `/api/v1/auth/login/` | `username`, `password` |
+| `POST` | `/api/v1/auth/admin/login/` | `username`, `password` (solo cuentas admin activas) |
 | `POST` | `/api/v1/auth/logout/` | Revoca solo el token de esta sesión y cierra la sesión |
 | `POST` | `/api/v1/auth/token/refresh/` | Rota el token vigente; devuelve `token` y `expires_at` |
 | `POST` | `/api/v1/auth/logout-all/` | Revoca todos los tokens del usuario y cierra la sesión |
