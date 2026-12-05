@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Confirmar pedido — Arkane Zone{% endblock %}
+{% block title %}Confirmar compra — Arcakane Zone{% endblock %}
 
 {% block content %}
 <div class="max-w-lg mx-auto">
-  <h1 class="text-3xl font-bold text-purple-400 mb-2">Confirmar pedido</h1>
-  <p class="text-gray-400 text-sm mb-6">Revisa tu pedido antes de proceder al pago.</p>
+  <h1 class="text-3xl font-bold text-purple-400 mb-2">Confirmar compra</h1>
+  <p class="text-gray-400 text-sm mb-6">Revisa tu pedido antes de confirmar la compra.</p>
 
   <!-- Resumen de ítems -->
   <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden mb-6">
@@ -29,17 +29,16 @@
       </tbody>
       <tfoot class="bg-gray-800">
         <tr>
-          <td colspan="3" class="px-4 py-3 text-right font-bold text-gray-300">Total a pagar</td>
+          <td colspan="3" class="px-4 py-3 text-right font-bold text-gray-300">Total del pedido</td>
           <td class="px-4 py-3 text-right font-bold text-purple-400 text-xl">{{ pedido.total|cop }}</td>
         </tr>
       </tfoot>
     </table>
   </div>
 
-  <!-- Aviso de pago simulado -->
   <div class="bg-blue-950 border border-blue-800 rounded-xl p-4 text-sm text-blue-200 mb-6 flex gap-3">
     <span class="text-xl">ℹ️</span>
-    <span>Este es un <strong>pago simulado</strong>. No se realizará ningún cargo real. El resultado (aprobado/rechazado) se genera automáticamente.</span>
+    <span>Este proyecto es académico. Al confirmar se <strong>generará el pedido</strong> sin pasarela de pago externa ni cobro real.</span>
   </div>
 
   <!-- Acciones -->
@@ -51,8 +50,8 @@
     <form method="post" action="{% url 'pagos:procesar' pedido.pk %}" class="flex-1">
       {% csrf_token %}
       <button type="submit"
-        class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 rounded-xl transition">
-        Pagar {{ pedido.total|cop }}
+        class="w-full bg-accent-500 hover:bg-accent-400 active:bg-accent-600 text-white font-bold py-3 rounded-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300">
+        Confirmar compra
       </button>
     </form>
   </div>

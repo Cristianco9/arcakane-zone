@@ -5,6 +5,17 @@
 </div>
 {% endif %}
 
+{% if advertencias %}
+<div id="carrito-advertencias" class="mb-4 px-4 py-3 rounded text-sm bg-amber-900/40 border border-amber-700 text-amber-100">
+  <p class="font-semibold mb-1">Revisa tu carrito antes de pagar:</p>
+  <ul class="list-disc list-inside space-y-1">
+    {% for advertencia in advertencias %}
+    <li>{{ advertencia.mensaje }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
 {% if detalles %}
 <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden mb-6">
   <table class="w-full text-sm">
@@ -81,7 +92,7 @@
 </div>
 <div class="text-right">
   <a href="{% url 'pagos:checkout' pedido.pk %}"
-    class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-8 py-3 rounded-lg inline-block transition">
+    class="bg-accent-500 hover:bg-accent-400 active:bg-accent-600 text-white font-semibold px-8 py-3 rounded-lg inline-block transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300">
     Proceder al pago
   </a>
 </div>
@@ -90,6 +101,6 @@
 <div class="text-center py-20 text-gray-500">
   <p class="text-5xl mb-4">🛒</p>
   <p>Tu carrito está vacío.</p>
-  <a href="{% url 'catalogo:lista' %}" class="text-purple-400 hover:underline mt-2 inline-block">Ver catálogo</a>
+  <a href="{% url 'catalogo:lista' %}" class="text-purple-400 hover:text-purple-300 hover:underline mt-2 inline-block">Explorar catálogo de juegos</a>
 </div>
 {% endif %}
