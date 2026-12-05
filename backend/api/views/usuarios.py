@@ -1,11 +1,12 @@
 """Administración de usuarios y roles por API (AZ-S2-BE-08)."""
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from django.db.models import Exists, OuterRef
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 
-from cuentas.models import AuditoriaCuenta, Rol, Usuario
+from cuentas.models import AuditoriaCuenta, Rol, Usuario, UsuarioRol
 
 from ..cuentas_service import (
     actualizar_rol,
@@ -291,7 +292,9 @@ class UsuarioViewSet(viewsets.ModelViewSet):
     ),
 )
 class RolViewSet(viewsets.ModelViewSet):
-    queryset = Rol.objects.all().order_by("nombre")
+    queryset = Rol.objects.annotate(
+        tiene_usuarios=Exists(UsuarioRol.objects.filter(rol_id=OuterRef("pk")))
+    ).order_by("nombre")
     serializer_class = RolSerializer
     permission_classes = [EsAdministrador]
 

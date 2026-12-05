@@ -10381,14 +10381,26 @@ components:
         nombre:
           type: string
           readOnly: true
+        etiqueta:
+          type: string
+          readOnly: true
         descripcion:
           type: string
         activo:
           type: boolean
+        es_base:
+          type: boolean
+          readOnly: true
+        tiene_usuarios:
+          type: boolean
+          readOnly: true
       required:
       - codigo
+      - es_base
+      - etiqueta
       - id
       - nombre
+      - tiene_usuarios
     RolAdmin:
       type: object
       description: Escritura administrativa del catálogo de roles.
