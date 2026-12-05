@@ -9,8 +9,6 @@
 @ofertaId = 1
 @pedidoId = 1
 @itemId = 1
-@firma = PEGAR_FIRMA_HMAC_AQUI
-@marca = PEGAR_TIMESTAMP_AQUI
 
 ### 0. Salud (pública)
 GET {{baseUrl}}/health/
@@ -75,26 +73,18 @@ Content-Type: application/json
   "cantidad": 2
 }
 
-### 10. Pagar el pedido: 201 aprobado, 202 diferido, 402 rechazado
+### 10. Pagos externos deshabilitados: respuesta 410 pago_no_disponible
 POST {{baseUrl}}/pagos/
 Authorization: Token {{token}}
 Content-Type: application/json
-Idempotency-Key: demo-pago-{{pedidoId}}-1
 
 {
   "pedido": {{pedidoId}}
 }
 
-### 11. Repetir la misma clave y pedido: devuelve la respuesta original
-# La respuesta incluye Idempotent-Replayed: true y no aplica un segundo cargo.
-POST {{baseUrl}}/pagos/
+### 11. Confirmar la compra desde el carrito
+POST {{baseUrl}}/carrito/confirmar/
 Authorization: Token {{token}}
-Content-Type: application/json
-Idempotency-Key: demo-pago-{{pedidoId}}-1
-
-{
-  "pedido": {{pedidoId}}
-}
 
 ### 12. Detalle del pedido
 GET {{baseUrl}}/pedidos/{{pedidoId}}/
@@ -108,18 +98,8 @@ Authorization: Token {{token}}
 GET {{baseUrl}}/pedidos/?page=1&page_size=5
 Authorization: Token {{token}}
 
-### 15. Webhook de pago (opcional; firma HMAC, sin token)
-# Calcula @firma y @marca con el script de docs/api/API.md y PAGOS_WEBHOOK_SECRETO.
+### 15. Webhook deshabilitado: respuesta 410 pago_no_disponible
 POST {{baseUrl}}/pagos/webhook/
-Content-Type: application/json
-X-Firma-Timestamp: {{marca}}
-X-Firma-Pago: {{firma}}
-
-{
-  "id_evento": "evt-demo-1",
-  "tipo": "pago.aprobado",
-  "referencia": "SIM-1234567890ABCDEF"
-}
 
 ### 16. Rotar el token (opcional: la clave anterior deja de valer)
 POST {{baseUrl}}/auth/token/refresh/

@@ -36,9 +36,7 @@ export function esAdministrador(user: UsuarioSesion | null | undefined): boolean
   if (!user) return false;
   if (user.is_superuser || user.is_staff) return true;
   if (user.rol_nombre === "administrador") return true;
-  return (user.roles ?? []).some(
-    (rol) => rol === "administrador" || rol === 1,
-  );
+  return (user.roles ?? []).some((rol) => rol === "administrador");
 }
 
 export interface SesionAuth {

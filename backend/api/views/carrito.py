@@ -32,6 +32,7 @@ from ..serializers import (
     CarritoItemCreateSerializer,
     CarritoItemUpdateSerializer,
     CarritoSerializer,
+    PedidoSerializer,
 )
 
 
@@ -241,9 +242,6 @@ class CarritoItemDetalleView(APIView):
         if not exito:
             raise NotFound(mensaje)
         return respuesta_exitosa(message=mensaje)
-
-from ..serializers import PedidoSerializer
-
 
 @extend_schema(
     tags=["carrito"],

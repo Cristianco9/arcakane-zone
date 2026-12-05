@@ -6,7 +6,7 @@ Client**. Cubren el mismo contrato que [`../openapi.yaml`](../openapi.yaml) y
 
 | Archivo | Flujo |
 |---|---|
-| [`API.http`](./API.http) | Registro → login → catálogo → carrito → pedido/historial → pago e idempotencia |
+| [`API.http`](./API.http) | Registro → login → catálogo → carrito → confirmación del pedido → historial |
 | [`admin.http`](./admin.http) | Usuarios, roles, inventario, reportes, ventas y transición de pedidos |
 | [`soporte.http`](./soporte.http) | Contacto público y solicitud de información |
 
@@ -34,9 +34,7 @@ REST Client sin configuración adicional.
 
 - Token propio: `Authorization: Token <clave>` (cabecera ya incluida en las
   peticiones protegidas). La sesión/cookie de Django también es válida.
-- Webhook: no usa token; necesita `X-Firma-Pago` y `X-Firma-Timestamp` calculados
-  sobre el cuerpo **exacto** que se envía. El script para generarlos está en
-  [`../API.md`](../API.md#webhook-de-pagos); rellena `@firma` y `@marca` con ese
-  resultado. Sin `PAGOS_WEBHOOK_SECRETO` el webhook responde `401`.
+- Los endpoints de pagos y webhook responden `410 pago_no_disponible`. Para
+  terminar una compra utiliza `POST /carrito/confirmar/`.
 
 No guardes tokens ni secretos reales en estos archivos: están versionados.

@@ -147,6 +147,7 @@ def errores(*codigos, ejemplos=None):
         405: "El método HTTP no está permitido para este recurso.",
         409: "Conflicto de negocio o de idempotencia.",
         429: "Se superó el límite de solicitudes.",
+        410: "La operación ya no está disponible en esta API.",
         503: "La base de datos no está disponible.",
     }
     ejemplos = ejemplos or {}
