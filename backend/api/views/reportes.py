@@ -1,5 +1,6 @@
-"""Reportes de administración expuestos como recursos JSON de solo lectura."""
-from django.db.models import Count, Sum
+﻿"""Reportes de administración expuestos como recursos JSON de solo lectura."""
+from django.db.models import Count, DecimalField, F, IntegerField, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
@@ -9,9 +10,10 @@ from catalogo.models import (
     Genero,
     OfertaVideojuego,
     Plataforma,
+    Videojuego,
 )
 from pagos.models import Venta
-from pedidos.models import Pedido
+from pedidos.models import DetallePedido, Pedido
 from reportes.views import UMBRAL_BAJO_STOCK
 
 from ..exceptions import respuesta_exitosa
@@ -343,4 +345,141 @@ class ReporteVideojuegosView(ReporteBaseView):
                 "generos": Genero.objects.filter(activo=True).count(),
                 "plataformas": Plataforma.objects.filter(activo=True).count(),
             },
+        )
+
+
+class ReporteComercialQuerySerializer(serializers.Serializer):
+    desde = serializers.DateField(required=False)
+    hasta = serializers.DateField(required=False)
+    categoria = serializers.IntegerField(required=False, min_value=1)
+    plataforma = serializers.IntegerField(required=False, min_value=1)
+    limite = serializers.IntegerField(required=False, min_value=1, max_value=50, default=5)
+
+    def validate(self, attrs):
+        desde, hasta = attrs.get("desde"), attrs.get("hasta")
+        if desde and hasta and desde > hasta:
+            raise serializers.ValidationError(
+                {"hasta": "La fecha final no puede ser anterior a la inicial."}
+            )
+        return attrs
+
+
+_RESPUESTA_COMERCIAL = envelope_reporte(
+    {
+        "type": "object",
+        "required": ["resumen", "mas_vendidos", "menos_vendidos"],
+        "properties": {
+            "resumen": {
+                "type": "object",
+                "properties": {
+                    "total_ingresos": {"type": "string", "example": "1234.50"},
+                    "total_unidades": {"type": "integer"},
+                    "cantidad_videojuegos": {"type": "integer"},
+                    "desde": {"type": "string", "nullable": True},
+                    "hasta": {"type": "string", "nullable": True},
+                },
+            },
+            "mas_vendidos": {"type": "array", "items": {"type": "object"}},
+            "menos_vendidos": {"type": "array", "items": {"type": "object"}},
+        },
+    }
+)
+
+
+@extend_schema(
+    tags=["reportes"],
+    summary="Reporte comercial por videojuego",
+    description=(
+        "Rendimiento comercial por videojuego (unidades e ingresos) calculado "
+        "desde ventas vigentes (excluye pedidos cancelados). Filtros: desde, "
+        "hasta, categoria, plataforma, limite. Requiere rol de reportes."
+    ),
+    request=None,
+    parameters=[ReporteComercialQuerySerializer],
+    responses={200: _RESPUESTA_COMERCIAL, **errores(400, 401, 403, ejemplos=_EJEMPLOS_ERROR)},
+)
+class ReporteComercialView(ReporteBaseView):
+    serializer_class = OfertaVideojuegoSerializer
+
+    def get(self, request):
+        params = ReporteComercialQuerySerializer(data=request.query_params)
+        params.is_valid(raise_exception=True)
+        datos = params.validated_data
+        limite = datos.get("limite", 5)
+
+        detalles = DetallePedido.objects.filter(
+            pedido__venta__isnull=False,
+        ).exclude(pedido__estado_id="cancelado")
+
+        if datos.get("desde"):
+            detalles = detalles.filter(pedido__venta__registrada_en__date__gte=datos["desde"])
+        if datos.get("hasta"):
+            detalles = detalles.filter(pedido__venta__registrada_en__date__lte=datos["hasta"])
+        if datos.get("categoria"):
+            detalles = detalles.filter(oferta__videojuego__categorias__id=datos["categoria"])
+        if datos.get("plataforma"):
+            detalles = detalles.filter(oferta__plataforma_id=datos["plataforma"])
+
+        # Subconsulta agregada por videojuego para evitar duplicaciones por joins.
+        ventas_por_juego = (
+            detalles.values("oferta__videojuego_id")
+            .annotate(
+                unidades=Coalesce(Sum("cantidad"), Value(0), output_field=IntegerField()),
+                ingresos=Coalesce(Sum(F("cantidad") * F("precio_unitario")), Value(0, output_field=DecimalField(max_digits=14, decimal_places=2)), output_field=DecimalField(max_digits=14, decimal_places=2)),
+            )
+        )
+
+        unidades_sq = Subquery(
+            ventas_por_juego.filter(oferta__videojuego_id=OuterRef("pk")).values("unidades")[:1],
+            output_field=IntegerField(),
+        )
+        ingresos_sq = Subquery(
+            ventas_por_juego.filter(oferta__videojuego_id=OuterRef("pk")).values("ingresos")[:1]
+        )
+
+        juegos = Videojuego.objects.all()
+        if datos.get("categoria"):
+            juegos = juegos.filter(categorias__id=datos["categoria"])
+        if datos.get("plataforma"):
+            juegos = juegos.filter(ofertas__plataforma_id=datos["plataforma"])
+        juegos = juegos.distinct().annotate(
+            unidades_vendidas=Coalesce(unidades_sq, Value(0), output_field=IntegerField()),
+            ingresos_generados=Coalesce(ingresos_sq, Value(0, output_field=DecimalField(max_digits=14, decimal_places=2)), output_field=DecimalField(max_digits=14, decimal_places=2)),
+        )
+
+        def _row(j):
+            return {
+                "videojuego_id": j.pk,
+                "titulo": j.titulo,
+                "unidades_vendidas": int(j.unidades_vendidas or 0),
+                "ingresos_generados": _monto(j.ingresos_generados or 0),
+            }
+
+        ranking_base = list(juegos.order_by("-unidades_vendidas", "-ingresos_generados", "titulo"))
+        mas_vendidos = [_row(j) for j in ranking_base[:limite]]
+        # Menos vendidos: incluye sin ventas (0) al final/orden ascendente.
+        menos_vendidos = [_row(j) for j in sorted(
+            ranking_base,
+            key=lambda j: (int(j.unidades_vendidas or 0), float(j.ingresos_generados or 0), j.titulo.lower()),
+        )[:limite]]
+
+        totales = juegos.aggregate(
+            total_unidades=Coalesce(Sum("unidades_vendidas"), Value(0), output_field=IntegerField()),
+            total_ingresos=Coalesce(Sum("ingresos_generados"), Value(0, output_field=DecimalField(max_digits=14, decimal_places=2)), output_field=DecimalField(max_digits=14, decimal_places=2)),
+        )
+
+        return respuesta_exitosa(
+            {
+                "resumen": {
+                    "total_ingresos": _monto(totales["total_ingresos"] or 0),
+                    "total_unidades": int(totales["total_unidades"] or 0),
+                    "cantidad_videojuegos": len(ranking_base),
+                    "desde": datos.get("desde"),
+                    "hasta": datos.get("hasta"),
+                    "categoria": datos.get("categoria"),
+                    "plataforma": datos.get("plataforma"),
+                },
+                "mas_vendidos": mas_vendidos,
+                "menos_vendidos": menos_vendidos,
+            }
         )
