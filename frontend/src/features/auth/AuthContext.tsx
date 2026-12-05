@@ -23,6 +23,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isAdmin: boolean;
   adminSession: boolean;
+  leaveAdminSession: () => void;
   clearSession: () => void;
   setSession: (sesion: StoredSession) => void;
   logout: () => void;
@@ -66,6 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     writeStoredSession(nueva);
     setSesion(nueva);
   }, []);
+
+  const leaveAdminSession = useCallback(() => {
+    if (sesion?.portal === "admin") setSession({ ...sesion, portal: undefined });
+  }, [sesion, setSession]);
 
   const clearSession = useCallback(() => {
     writeStoredSession(null);
@@ -120,11 +125,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(sesion?.usuario),
       isAdmin: esAdministrador(sesion?.usuario),
       adminSession: sesion?.portal === "admin",
+      leaveAdminSession,
       clearSession,
       setSession,
       logout,
     }),
-    [sesion, setSession, logout, clearSession],
+    [sesion, setSession, logout, clearSession, leaveAdminSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

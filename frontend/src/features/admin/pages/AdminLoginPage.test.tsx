@@ -114,7 +114,13 @@ it.each([401, 403])("respeta HTTP %i aunque el almacenamiento indique administra
   openPortal("/admin");
   expect(screen.queryByText("Dashboard")).toBeNull();
   await screen.findByText(status === 401 ? "Acceso administrativo" : "Tienda");
-  if (status === 401) expect(localStorage.getItem(key)).toBeNull();
+  if (status === 401) {
+    expect(localStorage.getItem(key)).toBeNull();
+  } else {
+    const stored = JSON.parse(localStorage.getItem(key)!);
+    expect(stored.token).toBe(session.token);
+    expect(stored.portal).toBeUndefined();
+  }
 });
 
 it.each([401, 403])("sale del panel si un informe devuelve HTTP %i", async (status) => {

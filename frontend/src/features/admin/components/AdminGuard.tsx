@@ -16,7 +16,7 @@ async function verifyAccess(token: string, signal: AbortSignal) {
 }
 
 export function AdminGuard({ children }: { children: ReactNode }) {
-  const { token, adminSession, clearSession } = useAuth();
+  const { token, adminSession, clearSession, leaveAdminSession } = useAuth();
   const location = useLocation();
   const client = useQueryClient();
   const access = useQuery({
@@ -28,8 +28,9 @@ export function AdminGuard({ children }: { children: ReactNode }) {
   });
   useEffect(() => () => client.removeQueries({ queryKey: ["admin"] }), [client, token]);
   useEffect(() => {
-    if (access.data === 401 || (access.data === 403 && adminSession)) clearSession();
-  }, [access.data, adminSession, clearSession]);
+    if (access.data === 401) clearSession();
+    if (access.data === 403) leaveAdminSession();
+  }, [access.data, clearSession, leaveAdminSession]);
 
   const login = <Navigate to={routes.adminLogin} replace state={{ from: location.pathname + location.search + location.hash }} />;
   if (!token || access.data === 401) return login;
