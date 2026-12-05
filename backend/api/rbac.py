@@ -134,6 +134,7 @@ MATRIZ = [
         ROLES_GESTION_INVENTARIO,
     ),
     _simple("reporte-videojuegos", "reportes/videojuegos/", ROL_ADMIN),
+    _simple("reporte-comercial", "reportes/comercial/", ROL_ADMIN),
     _simple("soporte-mayor-informacion", "soporte/mayor-informacion/", PUBLICO),
     _entrada(
         "categoria-list",

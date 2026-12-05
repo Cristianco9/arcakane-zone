@@ -35,6 +35,7 @@ from .views.pagos import PagoViewSet, PagoWebhookView, VentaViewSet
 from .views.pedidos import PedidoTransicionView, PedidoViewSet
 from .views.reportes import (
     DashboardView,
+    ReporteComercialView,
     ReporteInventarioView,
     ReporteVentasView,
     ReporteVideojuegosView,
@@ -119,6 +120,11 @@ urlpatterns = [
         "reportes/videojuegos/",
         ReporteVideojuegosView.as_view(),
         name="reporte-videojuegos",
+    ),
+    path(
+        "reportes/comercial/",
+        ReporteComercialView.as_view(),
+        name="reporte-comercial",
     ),
     # Soporte
     path(
