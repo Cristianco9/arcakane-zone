@@ -13,6 +13,8 @@ import { ThemeProvider } from "./features/theme/ThemeContext";
 
 const AdminUsersPage = lazy(() => import("./features/admin/pages/AdminUsersPage").then(m => ({ default: m.AdminUsersPage })));
 const AdminRolesPage = lazy(() => import("./features/admin/pages/AdminRolesPage").then(m => ({ default: m.AdminRolesPage })));
+const AdminActivityPage = lazy(() => import("./features/admin/pages/AdminActivityPage").then(m => ({ default: m.AdminActivityPage })));
+const AdminSupportPage = lazy(() => import("./features/admin/pages/AdminSupportPage").then(m => ({ default: m.AdminSupportPage })));
 const AdminLayout = lazy(() =>
   import("./features/admin/layout/AdminLayout").then((m) => ({ default: m.AdminLayout })),
 );
@@ -49,6 +51,8 @@ export function App() {
                     <Route index element={<AdminDashboardPage />} />
                     <Route path="usuarios" element={<AdminUsersPage />} />
                     <Route path="roles" element={<AdminRolesPage />} />
+                    <Route path="actividad" element={<AdminActivityPage />} />
+                    <Route path="soporte" element={<AdminSupportPage />} />
                     <Route path="ventas" element={<AdminVentasPage />} />
                     <Route path="inventario" element={<AdminInventarioPage />} />
                     <Route path="videojuegos" element={<AdminVideojuegosPage />} />

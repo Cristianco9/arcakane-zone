@@ -41,6 +41,8 @@ export const routes = {
   adminDashboard: "/admin",
   adminUsers: "/admin/usuarios",
   adminRoles: "/admin/roles",
+  adminActivity: "/admin/actividad",
+  adminSupport: "/admin/soporte",
   adminVentas: "/admin/ventas",
   adminInventario: "/admin/inventario",
   adminVideojuegos: "/admin/videojuegos",

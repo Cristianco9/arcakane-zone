@@ -1,31 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "../../auth/AuthContext";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "../../auth/api/registro";
 import type { AdminRequest } from "../api/client";
+import { useAdminSession } from "./useAdminSession";
 
 function useAccountSession() {
-  const { token } = useAuth();
-  const client = useQueryClient();
-  const prefix = ["admin", token, "accounts"] as const;
-  async function run<T>(action: (request: AdminRequest) => Promise<T>, signal?: AbortSignal) {
-    if (!token) throw new Error("Se requiere una sesión administrativa.");
-    try {
-      return await action({ token, signal });
-    } catch (error) {
-      if (!signal?.aborted && error instanceof ApiError) {
-        const filter = { queryKey: ["admin-access", token] };
-        if (error.status === 401) {
-          await client.cancelQueries(filter);
-          client.setQueriesData(filter, 401);
-        } else if (error.status === 403) {
-          // Una operación puede estar prohibida aunque el actor siga siendo administrador.
-          void client.invalidateQueries(filter);
-        }
-      }
-      throw error;
-    }
-  }
-  return { token, client, prefix, run };
+  return useAdminSession("accounts");
 }
 
 export function useAccountsQuery<T>(key: readonly unknown[], load: (request: AdminRequest) => Promise<T>) {
