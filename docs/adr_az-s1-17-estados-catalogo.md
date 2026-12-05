@@ -98,8 +98,10 @@ valida, aplica efectos y escribe el historial.
 
 | Desde | Hacia | Disparador previsto | ¿Implementado hoy? |
 |---|---|---|---|
-| `pendiente` | `pagado` | Pago aprobado. | Sí. |
+| `pendiente` | `confirmado` | Confirmación del pedido por el cliente. | Sí (AZ-S3-BE-02). |
 | `pendiente` | `cancelado` | Cancelación del cliente. | Sí. |
+| `confirmado` | `cancelado` | Cancelación administrativa (reembolso y reposición). | Sí (AZ-S3-BE-02). |
+| `pendiente` | `pagado` | Pago aprobado (flujo legado). | Sí (legado). |
 | `pagado` | `cancelado` | Cancelación administrativa (reembolso y reposición). | Sí (AZ-S2-BE-13). |
 | Cualquier otra | Cualquier otra | — | No. |
 

@@ -139,44 +139,11 @@ class PagoViewSet(
         return PagoSerializer
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        pedido = serializer.validated_data["pedido"]
-
-        if not es_administrador(request.user) and pedido.cliente_id != request.user.id:
-            raise NotFound("El pedido no existe.")
-
-        clave = clave_idempotencia_para(
-            request.user.id, request.headers.get("Idempotency-Key")
+        return respuesta_error(
+            "pago_no_disponible",
+            "El proyecto no procesa pagos externos. Confirma el pedido desde el carrito.",
+            status_code=status.HTTP_410_GONE,
         )
-        resultado = procesar_pago(pedido, clave_idempotencia=clave)
-        datos = PagoSerializer(resultado.intento, context={"request": request}).data
-
-        if resultado.pendiente:
-            # Modo diferido: el intento existe, pero el stock y la venta
-            # esperan al webhook. No es un rechazo.
-            respuesta = respuesta_exitosa(
-                datos,
-                message=resultado.mensaje,
-                status_code=status.HTTP_202_ACCEPTED,
-            )
-        elif not resultado.exito:
-            respuesta = respuesta_error(
-                "pago_rechazado",
-                resultado.mensaje,
-                detalles=datos,
-                status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            )
-        else:
-            respuesta = respuesta_exitosa(
-                datos,
-                message=resultado.mensaje,
-                status_code=status.HTTP_201_CREATED,
-            )
-
-        if resultado.repetido:
-            respuesta["Idempotent-Replayed"] = "true"
-        return respuesta
 
 
 @extend_schema(
@@ -210,53 +177,11 @@ class PagoWebhookView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        # Comprobación estructural sin efectos: un cuerpo mal formado es 400
-        # incluso sin firma. Solo un evento bien formado llega a la firma.
-        try:
-            evento = json.loads(request.body.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError) as exc:
-            raise ValidationError({"cuerpo": "El cuerpo debe ser JSON válido."}) from exc
-        if not isinstance(evento, dict):
-            raise ValidationError({"cuerpo": "El evento debe ser un objeto JSON."})
-
-        errores = {}
-        id_evento = evento.get("id_evento")
-        tipo = evento.get("tipo")
-        referencia = evento.get("referencia")
-        if not isinstance(id_evento, str) or not id_evento.strip():
-            errores["id_evento"] = "Identificador de evento obligatorio."
-        if tipo not in ("pago.aprobado", "pago.rechazado"):
-            errores["tipo"] = "Tipo de evento desconocido."
-        if not isinstance(referencia, str) or not referencia.strip():
-            errores["referencia"] = "Referencia del intento obligatoria."
-        if errores:
-            raise ValidationError(errores)
-
-        secreto = getattr(settings, "PAGOS_WEBHOOK_SECRETO", "")
-        firma = request.headers.get("X-Firma-Pago", "")
-        marca = request.headers.get("X-Firma-Timestamp", "")
-        # Falla cerrado; con firma inválida NO se toca la base de datos.
-        if not secreto or not obtener_pasarela().verificar_firma(
-            request.body, firma, marca
-        ):
-            raise FirmaInvalida()
-
-        ya_procesado = procesar_evento_pago(tipo=tipo, referencia=referencia)
-        datos = {
-            "id_evento": id_evento,
-            "tipo": tipo,
-            "referencia": referencia,
-            "ya_procesado": ya_procesado,
-        }
-        respuesta = respuesta_exitosa(
-            datos,
-            message=(
-                "Evento ya procesado." if ya_procesado else "Evento de pago procesado."
-            ),
+        return respuesta_error(
+            "pago_no_disponible",
+            "El webhook de pasarela externa está deshabilitado.",
+            status_code=status.HTTP_410_GONE,
         )
-        if ya_procesado:
-            respuesta["Idempotent-Replayed"] = "true"
-        return respuesta
 
 
 @extend_schema(

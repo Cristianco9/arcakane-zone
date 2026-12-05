@@ -43,8 +43,17 @@ class Transicion:
 
 # Orden y texto iguales a la tabla del ADR; la prueba del contrato los compara.
 TRANSICIONES: tuple[Transicion, ...] = (
-    Transicion("pendiente", "pagado", "Pago aprobado.", SISTEMA),
+    Transicion("pendiente", "confirmado", "Confirmación del pedido por el cliente.", MANUAL),
     Transicion("pendiente", "cancelado", "Cancelación del cliente.", MANUAL),
+    Transicion(
+        "confirmado",
+        "cancelado",
+        "Cancelación administrativa (reembolso y reposición).",
+        MANUAL,
+        reembolsar_y_reponer=True,
+    ),
+    # Compatibilidad histórica: pedidos pagados antes de AZ-S3-BE-02.
+    Transicion("pendiente", "pagado", "Pago aprobado (flujo legado).", SISTEMA),
     Transicion(
         "pagado",
         "cancelado",

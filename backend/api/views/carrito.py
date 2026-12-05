@@ -10,6 +10,7 @@ from pedidos.models import DetallePedido, Pedido
 from pedidos.services import (
     actualizar_cantidad,
     agregar_o_incrementar,
+    confirmar_pedido,
     get_or_create_carrito,
     quitar_item,
     revalidar_carrito,
@@ -240,3 +241,38 @@ class CarritoItemDetalleView(APIView):
         if not exito:
             raise NotFound(mensaje)
         return respuesta_exitosa(message=mensaje)
+
+from ..serializers import PedidoSerializer
+
+
+@extend_schema(
+    tags=["carrito"],
+    summary="Confirmar el carrito como pedido",
+    description=(
+        "Valida el carrito activo del usuario autenticado y genera un pedido "
+        "confirmado sin pasarela de pago externa. Descuenta inventario, crea la "
+        "venta y devuelve el pedido generado."
+    ),
+    request=None,
+    responses={201: PedidoSerializer, **errores(400, 401, 404, 409)},
+)
+class CarritoConfirmarView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        pedido = confirmar_pedido(request.user)
+        pedido = (
+            Pedido.objects.select_related("cliente", "venta")
+            .prefetch_related(
+                "intentos_pago",
+                "detalles__oferta__videojuego",
+                "detalles__oferta__plataforma",
+                "detalles__oferta__estado_publicacion",
+            )
+            .get(pk=pedido.pk)
+        )
+        return respuesta_exitosa(
+            PedidoSerializer(pedido, context={"request": request}).data,
+            message=f"Pedido #{pedido.pk} confirmado correctamente.",
+            status_code=status.HTTP_201_CREATED,
+        )

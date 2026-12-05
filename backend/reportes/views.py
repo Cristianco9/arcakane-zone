@@ -37,7 +37,7 @@ def dashboard(request):
         )["suma"]
         or 0
     )
-    num_pedidos_pagados = conteo_estados.get("pagado", 0)
+    num_pedidos_confirmados = conteo_estados.get("confirmado", 0) + conteo_estados.get("pagado", 0)
 
     ofertas = _ofertas_catalogo()
     agotados = ofertas.publicadas().filter(stock=0, videojuego__activo=True)
@@ -47,9 +47,11 @@ def dashboard(request):
 
     contexto = {
         "total_ventas": total_ventas,
-        "num_pedidos_pagados": num_pedidos_pagados,
+        "num_pedidos_pagados": num_pedidos_confirmados,
+        "num_pedidos_confirmados": num_pedidos_confirmados,
         "conteo_pendiente": conteo_estados.get("pendiente", 0),
         "conteo_pagado": conteo_estados.get("pagado", 0),
+        "conteo_confirmado": conteo_estados.get("confirmado", 0),
         "conteo_cancelado": conteo_estados.get("cancelado", 0),
         "agotados": agotados,
         "bajo_stock": bajo_stock,

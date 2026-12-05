@@ -20,7 +20,7 @@ from .views.auth import (
     TokenRefreshView,
 )
 from .views.base import ApiNotFoundView, ApiRootView, HealthReadyView, HealthView
-from .views.carrito import CarritoItemDetalleView, CarritoItemsView, CarritoView
+from .views.carrito import CarritoConfirmarView, CarritoItemDetalleView, CarritoItemsView, CarritoView
 from .views.documentacion import SchemaView, SwaggerView
 from .views.catalogo import (
     CategoriaViewSet,
@@ -86,8 +86,6 @@ urlpatterns = [
         name="auth-cambiar-password",
     ),
     path("auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
-    # Webhook de pagos: pública, protegida por firma HMAC (va antes del router).
-    path("pagos/webhook/", PagoWebhookView.as_view(), name="pago-webhook"),
     # Carrito
     path("carrito/", CarritoView.as_view(), name="carrito"),
     path("carrito/items/", CarritoItemsView.as_view(), name="carrito-items"),
@@ -96,6 +94,7 @@ urlpatterns = [
         CarritoItemDetalleView.as_view(),
         name="carrito-item-detalle",
     ),
+    path("carrito/confirmar/", CarritoConfirmarView.as_view(), name="carrito-confirmar"),
     # Inventario (solo administración)
     path(
         "inventario/ajustes/",

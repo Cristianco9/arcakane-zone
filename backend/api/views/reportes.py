@@ -133,9 +133,11 @@ class DashboardView(ReporteBaseView):
             {
                 "resumen": {
                     "total_ventas": _monto(total_ventas),
-                    "num_pedidos_pagados": conteo_estados.get("pagado", 0),
+                    "num_pedidos_pagados": conteo_estados.get("confirmado", 0) + conteo_estados.get("pagado", 0),
+                    "num_pedidos_confirmados": conteo_estados.get("confirmado", 0) + conteo_estados.get("pagado", 0),
                     "conteo_pendiente": conteo_estados.get("pendiente", 0),
                     "conteo_pagado": conteo_estados.get("pagado", 0),
+                    "conteo_confirmado": conteo_estados.get("confirmado", 0),
                     "conteo_cancelado": conteo_estados.get("cancelado", 0),
                     "umbral_bajo_stock": UMBRAL_BAJO_STOCK,
                 },

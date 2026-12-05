@@ -138,6 +138,111 @@ def validar_para_checkout(pedido: Pedido) -> list[str]:
 
 
 @transaction.atomic
+def confirmar_pedido(usuario, pedido_id: int | None = None, *, clave_idempotencia: str = "") -> Pedido:
+    """Confirma el carrito del usuario como pedido (sin pasarela externa).
+
+    Valida propiedad, contenido, disponibilidad y stock; descuenta inventario,
+    registra la venta y transiciona a ``confirmado`` de forma atómica. Las
+    solicitudes repetidas no generan pedidos duplicados: solo el carrito pendiente
+    vigente puede confirmarse.
+    """
+    from api.exceptions import ErrorDeNegocio, PedidoNoPagable, PedidoYaPagado
+    from pagos.models import IntentoPago, Venta
+
+    filtros = {"cliente": usuario, "estado_id": "pendiente"}
+    if pedido_id is not None:
+        filtros["pk"] = pedido_id
+
+    bloqueado = (
+        Pedido.objects.select_for_update()
+        .select_related("cliente")
+        .filter(**filtros)
+        .first()
+    )
+    if bloqueado is None:
+        # Si ya existe como confirmado/pagado para este usuario, es una repetición.
+        if pedido_id is not None:
+            existente = Pedido.objects.filter(pk=pedido_id, cliente=usuario).first()
+            if existente is not None and existente.estado_id in {"confirmado", "pagado"}:
+                return existente
+        raise PedidoNoPagable("No hay un carrito pendiente para confirmar.")
+
+    if not bloqueado.detalles.exists():
+        raise ErrorDeNegocio("El carrito está vacío.")
+
+    # Revalidación bajo bloqueo: sincroniza precios al valor vigente y detecta problemas.
+    ajustes = revalidar_carrito(bloqueado, sincronizar=True)
+    bloqueantes = [
+        a["mensaje"]
+        for a in ajustes
+        if a.get("codigo") in {"sin_stock", "no_disponible"}
+    ]
+    if bloqueantes:
+        raise ErrorDeNegocio(
+            "El carrito tiene problemas que impiden confirmar el pedido.",
+            extra={"ajustes": ajustes, "errores": bloqueantes},
+        )
+
+    detalles = list(
+        bloqueado.detalles.select_related("oferta__videojuego", "oferta__plataforma").all()
+    )
+    ofertas_ids = sorted({d.oferta_id for d in detalles})
+    ofertas = {
+        o.pk: o
+        for o in OfertaVideojuego.objects.select_for_update()
+        .filter(pk__in=ofertas_ids)
+        .order_by("pk")
+    }
+    for detalle in detalles:
+        oferta = ofertas.get(detalle.oferta_id)
+        if oferta is None or oferta.stock < detalle.cantidad:
+            raise ErrorDeNegocio(
+                f"Sin stock suficiente para '{detalle.titulo_snapshot}'."
+            )
+
+    # Idempotencia por pedido: si ya se generó venta/confirmación, no duplicar.
+    if Venta.objects.filter(pedido_id=bloqueado.pk).exists():
+        bloqueado.refresh_from_db()
+        return bloqueado
+
+    _descontar_stock_confirmacion(bloqueado, detalles, ofertas, usuario)
+
+    # Registro interno de confirmación (sin pasarela externa) para mantener
+    # trazabilidad y compatibilidad con el modelo de Venta.
+    ref = f"CONF-{bloqueado.pk}"
+    intento, _ = IntentoPago.objects.get_or_create(
+        clave_idempotencia=f"confirmacion-pedido-{bloqueado.pk}",
+        defaults={
+            "pedido": bloqueado,
+            "importe": bloqueado.total,
+            "estado_id": "aprobado",
+            "referencia": ref,
+        },
+    )
+    # Si existía por clave pero con otro pedido (no debería), proteger.
+    if intento.pedido_id != bloqueado.pk:
+        from api.exceptions import ClaveIdempotenciaEnUso
+
+        raise ClaveIdempotenciaEnUso()
+
+    Venta.objects.get_or_create(
+        pedido=bloqueado,
+        defaults={"intento_aprobado": intento, "total": bloqueado.total},
+    )
+
+    cambiar_estado_pedido(
+        bloqueado.pk,
+        "confirmado",
+        actor=usuario,
+        observacion="Pedido confirmado por el cliente.",
+        origen=MANUAL,
+        solo_desde=("pendiente",),
+    )
+    bloqueado.refresh_from_db()
+    return bloqueado
+
+
+@transaction.atomic
 def agregar_o_incrementar(usuario, oferta_id: int, cantidad: int = 1) -> tuple[bool, str]:
     """Agrega una oferta al carrito o incrementa su cantidad. Valida límites y stock."""
     try:
@@ -237,14 +342,36 @@ def quitar_item(usuario, detalle_id: int) -> tuple[bool, str]:
         return False, "Ítem no encontrado."
 
 
+def _descontar_stock_confirmacion(pedido: Pedido, detalles, ofertas, actor) -> None:
+    """Descuenta stock por confirmación de pedido (ledger, idempotente por detalle)."""
+    from api.inventario_service import StockInsuficiente, registrar_movimiento
+
+    try:
+        for detalle in detalles:
+            registrar_movimiento(
+                oferta=ofertas[detalle.oferta_id],
+                cantidad=detalle.cantidad,
+                tipo_codigo="SALIDA",
+                motivo_codigo="VENTA",
+                usuario=actor,
+                detalle_pedido=detalle,
+                clave_idempotencia=f"venta-detalle-{detalle.pk}",
+                observacion=f"Confirmación del pedido #{pedido.pk}",
+            )
+    except StockInsuficiente as exc:
+        from api.exceptions import ErrorDeNegocio
+
+        raise ErrorDeNegocio(str(exc)) from exc
+
+
 def _reembolsar_y_reponer(pedido: Pedido, actor, observacion: str) -> None:
-    """Efectos de ``pagado -> cancelado``: reposición y reembolso simulado.
+    """Efectos de ``pagado/confirmado -> cancelado``: reposición y reembolso/ajuste simulado.
 
     Cada detalle se repone con una ENTRADA compensatoria: ``detalle_pedido=None``
     y ``movimiento_compensado`` apuntando a la SALIDA original, porque el libro
     mayor permite un solo movimiento por detalle. La clave determinista y el
     bloqueo de la fila del pedido evitan reponer dos veces. La ``Venta`` no se
-    toca: sigue siendo el registro contable del cobro original.
+    toca: sigue siendo el registro contable de la confirmación original.
     """
     from api.inventario_service import registrar_movimiento
     from inventario.models import MovimientoInventarioOfertaVideojuego

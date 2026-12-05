@@ -1,4 +1,4 @@
-"""Ciclo de vida del pedido: matriz, transición única, reembolso e historial."""
+﻿"""Ciclo de vida del pedido: matriz, transiciÃ³n Ãºnica, reembolso e historial."""
 from decimal import Decimal
 from importlib import import_module
 from pathlib import Path
@@ -53,7 +53,7 @@ def _pagar(pedido):
     return pedido
 
 
-# ── Matriz documentada ───────────────────────────────────────────────────────
+# â”€â”€ Matriz documentada â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 def test_matriz_del_modulo_coincide_con_el_adr():
@@ -70,28 +70,31 @@ def test_matriz_del_modulo_coincide_con_el_adr():
             continue
         desde, hacia, disparador, implementada = celdas
         desde, hacia = desde.strip("`"), hacia.strip("`")
-        if desde not in {"pendiente", "pagado", "cancelado"}:
+        if desde not in {"pendiente", "pagado", "cancelado", "confirmado"}:
             continue
-        documentadas.add((desde, hacia, disparador, implementada.startswith("Sí")))
+        documentadas.add((desde, hacia, disparador, implementada.upper().startswith("S")))
 
     esperadas = {
-        (t.desde, t.hacia, t.disparador, t.implementada) for t in TRANSICIONES
+        (tr.desde, tr.hacia, tr.disparador, tr.implementada) for tr in TRANSICIONES
     }
     assert documentadas == esperadas
 
 
 def test_matriz_marca_origen_y_efectos():
-    assert transicion_para("pendiente", "pagado").tipo == SISTEMA
+    assert transicion_para("pendiente", "confirmado").tipo == MANUAL
     assert transicion_para("pendiente", "cancelado").tipo == MANUAL
+    confirmado_cancelado = transicion_para("confirmado", "cancelado")
+    assert confirmado_cancelado.tipo == MANUAL
+    assert confirmado_cancelado.reembolsar_y_reponer is True
+    # legado
+    assert transicion_para("pendiente", "pagado").tipo == SISTEMA
     pagado_cancelado = transicion_para("pagado", "cancelado")
     assert pagado_cancelado.tipo == MANUAL
     assert pagado_cancelado.reembolsar_y_reponer is True
     assert transicion_para("cancelado", "pagado") is None
     assert codigos_permitidos_desde("cancelado") == []
-    assert len(matriz_como_datos()) == 3
+    assert len(matriz_como_datos()) == 5
 
-
-# ── Servicio único ───────────────────────────────────────────────────────────
 
 
 def test_cambio_a_pagado_por_sistema_escribe_historial(pedido_con_item):
@@ -132,7 +135,7 @@ def test_crear_carrito_escribe_fila_inicial(usuario_cliente, oferta):
     assert HistorialEstadoPedido.objects.filter(pedido=pedido).count() == 1
 
 
-# ── API de transición ────────────────────────────────────────────────────────
+# â”€â”€ API de transiciÃ³n â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @pytest.mark.parametrize(
@@ -140,8 +143,8 @@ def test_crear_carrito_escribe_fila_inicial(usuario_cliente, oferta):
     [
         ("pendiente", "pagado"),  # reservada al sistema
         ("cancelado", "pagado"),  # cancelado es terminal
-        ("pagado", "pendiente"),  # no está en la matriz
-        ("cancelado", "cancelado"),  # no hay auto-transición
+        ("pagado", "pendiente"),  # no estÃ¡ en la matriz
+        ("cancelado", "cancelado"),  # no hay auto-transiciÃ³n
     ],
 )
 def test_transicion_invalida_devuelve_409_con_matriz(
@@ -162,7 +165,7 @@ def test_transicion_invalida_devuelve_409_con_matriz(
     assert detalles["estado_actual"] == estado_inicial
     assert detalles["estado_solicitado"] == solicitado
     assert isinstance(detalles["transiciones_permitidas"], list)
-    assert len(detalles["matriz"]) == 3
+    assert len(detalles["matriz"]) == 5
 
 
 @pytest.mark.parametrize("cuerpo", [{}, {"estado": "inexistente"}])
@@ -192,7 +195,7 @@ def test_transicion_valida_devuelve_200_con_el_serializer(
     _historial_inicial(pedido_con_item)
     respuesta = _api(usuario_admin).post(
         f"/api/v1/pedidos/{pedido_con_item.pk}/transicion/",
-        {"estado": "cancelado", "observacion": "Cancelación administrativa"},
+        {"estado": "cancelado", "observacion": "CancelaciÃ³n administrativa"},
         format="json",
     )
 
@@ -202,7 +205,7 @@ def test_transicion_valida_devuelve_200_con_el_serializer(
     assert datos["id"] == pedido_con_item.pk
     fila = HistorialEstadoPedido.objects.get(pedido=pedido_con_item, estado_id="cancelado")
     assert fila.actor_id == usuario_admin.pk
-    assert fila.observacion == "Cancelación administrativa"
+    assert fila.observacion == "CancelaciÃ³n administrativa"
 
 
 @pytest.mark.parametrize(
@@ -226,7 +229,7 @@ def test_rbac_de_la_ruta_de_transicion(
     assert respuesta.status_code == esperado
 
 
-# ── Cancelación de un pedido pagado ──────────────────────────────────────────
+# â”€â”€ CancelaciÃ³n de un pedido pagado â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 def test_cancelar_pagado_repone_stock_y_registra_reembolso(
@@ -243,7 +246,7 @@ def test_cancelar_pagado_repone_stock_y_registra_reembolso(
 
     respuesta = _api(usuario_admin).post(
         f"/api/v1/pedidos/{pedido_con_item.pk}/transicion/",
-        {"estado": "cancelado", "observacion": "Devolución solicitada"},
+        {"estado": "cancelado", "observacion": "DevoluciÃ³n solicitada"},
         format="json",
     )
     assert respuesta.status_code == 200
@@ -305,7 +308,7 @@ def test_cancelar_dos_veces_no_repone_dos_veces(
     oferta_inicial = oferta.stock
     _pagar(pedido_con_item)
     url = f"/api/v1/pedidos/{pedido_con_item.pk}/transicion/"
-    cuerpo = {"estado": "cancelado", "observacion": "Devolución"}
+    cuerpo = {"estado": "cancelado", "observacion": "DevoluciÃ³n"}
 
     primera = _api(usuario_admin).post(url, cuerpo, format="json")
     segunda = _api(usuario_admin).post(url, cuerpo, format="json")
@@ -323,7 +326,7 @@ def test_cancelar_dos_veces_no_repone_dos_veces(
     ).count() == 1
 
 
-# ── Historial y visibilidad por rol ──────────────────────────────────────────
+# â”€â”€ Historial y visibilidad por rol â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 def test_historial_ordeno_y_actor_segun_rol(
@@ -335,7 +338,7 @@ def test_historial_ordeno_y_actor_segun_rol(
     _pagar(pedido_con_item)
     _api(usuario_admin).post(
         f"/api/v1/pedidos/{pedido_con_item.pk}/transicion/",
-        {"estado": "cancelado", "observacion": "Devolución"},
+        {"estado": "cancelado", "observacion": "DevoluciÃ³n"},
         format="json",
     )
     url = f"/api/v1/pedidos/{pedido_con_item.pk}/historial/"
@@ -362,7 +365,7 @@ def test_historial_ordeno_y_actor_segun_rol(
     assert _api(otro).get(url).status_code == 404
 
 
-# ── Correo opcional ──────────────────────────────────────────────────────────
+# â”€â”€ Correo opcional â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 def test_correo_solo_si_esta_activado_y_no_falla_la_transicion(
@@ -407,7 +410,7 @@ def test_fallo_de_correo_no_revierte_la_transicion(
     with override_settings(PEDIDOS_NOTIFICAR_CAMBIOS=True):
         with patch(
             "pedidos.notificaciones.EmailMultiAlternatives.send",
-            side_effect=RuntimeError("smtp caído"),
+            side_effect=RuntimeError("smtp caÃ­do"),
         ):
             with django_capture_on_commit_callbacks(execute=True):
                 respuesta = _api(usuario_admin).post(
@@ -421,7 +424,7 @@ def test_fallo_de_correo_no_revierte_la_transicion(
     assert pedido_con_item.estado_id == "cancelado"
 
 
-# ── Migración de datos ───────────────────────────────────────────────────────
+# â”€â”€ MigraciÃ³n de datos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 def test_migracion_reembolsado_idempotente_y_reversible(pedido_con_item):
