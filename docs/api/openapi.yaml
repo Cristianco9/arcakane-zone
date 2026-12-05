@@ -5043,203 +5043,29 @@ paths:
           description: No autenticado o firma inválida (código `no_autenticado`).
     post:
       operationId: pagos_create
-      description: 'Procesa el cobro simulado del pedido. Con la misma `Idempotency-Key`
-        se devuelve el resultado original sin aplicar un segundo cargo; la respuesta
-        incluye `Idempotent-Replayed: true` cuando ocurre. Según la pasarela responde
-        201 (aprobado), 202 (diferido al webhook) o 402 (rechazado).'
-      summary: Pagar un pedido
-      parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-        description: Clave de idempotencia. Con la misma clave y petición se devuelve
-          el resultado original; no se aplica un segundo cargo ni ajuste.
-        examples:
-          ClaveDeIdempotencia:
-            value: pedido-42-intento-1
-            summary: Clave de idempotencia
+      description: El proyecto no procesa pagos desde esta ruta. Confirma el pedido
+        desde `/api/v1/carrito/confirmar/`; este endpoint responde 410 Gone sin crear
+        intentos ni modificar el pedido.
+      summary: Pago no disponible
       tags:
       - pagos
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PagoCreateRequest'
-            examples:
-              PagarPedido:
-                value:
-                  pedido: 42
-                summary: Pagar pedido
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PagoCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PagoCreateRequest'
-        required: true
       security:
       - TokenAuth: []
       - cookieAuth: []
       responses:
-        '201':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - success
-                - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                    - true
-                  data:
-                    $ref: '#/components/schemas/Pago'
-                  message:
-                    type: string
-                    description: Mensaje opcional de la operación.
-                description: Sobre de respuesta exitosa de la API.
-              examples:
-                PagoAprobado:
-                  value:
-                    success: true
-                    data:
-                      id: 9
-                      pedido: 42
-                      monto: '59.98'
-                      estado: aprobado
-                      referencia: pago-42-9
-                    message: Pago aprobado correctamente.
-                  summary: Pago aprobado
-          description: ''
-        '202':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - success
-                - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                    - true
-                  data:
-                    $ref: '#/components/schemas/Pago'
-                  message:
-                    type: string
-                    description: Mensaje opcional de la operación.
-                description: Sobre de respuesta exitosa de la API.
-          description: ''
-        '400':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
+        '410':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                ErrorDeValidación(400):
-                  value:
-                    success: false
-                    error:
-                      code: datos_invalidos
-                      message: Datos de entrada inválidos.
-                      details:
-                        cantidad:
-                        - Asegúrate de que este campo sea mayor que 0.
-                  summary: Error de validación (400)
-          description: Datos de entrada inválidos (código `datos_invalidos`).
+          description: Pago deshabilitado; confirma el pedido desde el carrito.
         '401':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                NoAutenticado(401):
-                  value:
-                    success: false
-                    error:
-                      code: no_autenticado
-                      message: Se requiere autenticación para realizar esta operación.
-                  summary: No autenticado (401)
           description: No autenticado o firma inválida (código `no_autenticado`).
-        '402':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: El pago fue rechazado por la pasarela.
-        '404':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                NoEncontrado(404):
-                  value:
-                    success: false
-                    error:
-                      code: no_encontrado
-                      message: El recurso solicitado no existe.
-                  summary: No encontrado (404)
-          description: El recurso solicitado no existe.
-        '409':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: Conflicto de negocio o de idempotencia.
         '429':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
           content:
             application/json:
               schema:
@@ -5298,166 +5124,18 @@ paths:
   /api/v1/pagos/webhook/:
     post:
       operationId: pagos_webhook_create
-      description: 'Notificación de la pasarela. No usa sesión ni token: la petición
-        se autentica con la firma HMAC de las cabeceras `X-Firma-Pago` y `X-Firma-Timestamp`
-        sobre el cuerpo crudo. Con firma inválida responde 401 sin tocar la base de
-        datos; un evento repetido devuelve el mismo resultado con `Idempotent-Replayed:
-        true`.'
-      summary: Webhook de eventos de pago
-      parameters:
-      - in: header
-        name: X-Firma-Pago
-        schema:
-          type: string
-        description: Firma HMAC del cuerpo crudo, en hexadecimal.
-        required: true
-      - in: header
-        name: X-Firma-Timestamp
-        schema:
-          type: string
-        description: Marca de tiempo usada en el HMAC.
-        required: true
+      description: La integración de webhooks está deshabilitada. La ruta responde
+        410 Gone y no procesa eventos ni modifica pedidos.
+      summary: Webhook de pagos no disponible
       tags:
       - pagos
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - id_evento
-              - tipo
-              - referencia
-              properties:
-                id_evento:
-                  type: string
-                  description: Identificador único del evento en la pasarela.
-                tipo:
-                  type: string
-                  enum:
-                  - pago.aprobado
-                  - pago.rechazado
-                  description: Tipo de evento notificado.
-                referencia:
-                  type: string
-                  description: Referencia del intento de pago afectado.
-            examples:
-              EventoDePasarela:
-                value:
-                  id_evento: evt-20261129-001
-                  tipo: pago.aprobado
-                  referencia: pago-42-9
-                summary: Evento de pasarela
       responses:
-        '200':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - success
-                - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                    - true
-                  data:
-                    type: object
-                    required:
-                    - id_evento
-                    - tipo
-                    - referencia
-                    - ya_procesado
-                    properties:
-                      id_evento:
-                        type: string
-                      tipo:
-                        type: string
-                        enum:
-                        - pago.aprobado
-                        - pago.rechazado
-                      referencia:
-                        type: string
-                      ya_procesado:
-                        type: boolean
-                  message:
-                    type: string
-                    description: Mensaje opcional de la operación.
-                description: Sobre de respuesta exitosa de la API.
-              examples:
-                EventoProcesado:
-                  value:
-                    success: true
-                    data:
-                      id_evento: evt-20261129-001
-                      tipo: pago.aprobado
-                      referencia: pago-42-9
-                      ya_procesado: false
-                    message: Evento de pago procesado.
-                  summary: Evento procesado
-          description: ''
-        '400':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
+        '410':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                ErrorDeValidación(400):
-                  value:
-                    success: false
-                    error:
-                      code: datos_invalidos
-                      message: Datos de entrada inválidos.
-                      details:
-                        cantidad:
-                        - Asegúrate de que este campo sea mayor que 0.
-                  summary: Error de validación (400)
-          description: Datos de entrada inválidos (código `datos_invalidos`).
-        '401':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                NoAutenticado(401):
-                  value:
-                    success: false
-                    error:
-                      code: no_autenticado
-                      message: Se requiere autenticación para realizar esta operación.
-                  summary: No autenticado (401)
-          description: No autenticado o firma inválida (código `no_autenticado`).
-        '409':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: Conflicto de negocio o de idempotencia.
+          description: Webhook de pagos deshabilitado.
   /api/v1/pedidos/:
     get:
       operationId: pedidos_list
@@ -10174,13 +9852,6 @@ components:
       - monto
       - pedido
       - referencia
-    PagoCreateRequest:
-      type: object
-      properties:
-        pedido:
-          type: integer
-      required:
-      - pedido
     PagoResumen:
       type: object
       description: Intento de pago con la forma JSON histórica (``monto`` = ``importe``).

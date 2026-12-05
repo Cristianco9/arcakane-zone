@@ -28,6 +28,7 @@ from ..schema import (
     PARAM_IDEMPOTENCY_KEY,
     RESP_IDEMPOTENT_REPLAYED,
     errores,
+    error_response,
 )
 from ..serializers import PagoCreateSerializer, PagoSerializer, VentaSerializer
 from ..utils import es_administrador, parse_fecha
@@ -86,22 +87,19 @@ _EJEMPLOS_ERROR_PAGO = {
 @extend_schema(tags=["pagos"])
 @extend_schema_view(
     create=extend_schema(
-        summary="Pagar un pedido",
+        summary="Pago no disponible",
         description=(
-            "Procesa el cobro simulado del pedido. Con la misma "
-            "`Idempotency-Key` se devuelve el resultado original sin aplicar un "
-            "segundo cargo; la respuesta incluye `Idempotent-Replayed: true` "
-            "cuando ocurre. Según la pasarela responde 201 (aprobado), 202 "
-            "(diferido al webhook) o 402 (rechazado)."
+            "El proyecto no procesa pagos desde esta ruta. Confirma el pedido "
+            "desde `/api/v1/carrito/confirmar/`; este endpoint responde "
+            "410 Gone sin crear intentos ni modificar el pedido."
         ),
-        request=PagoCreateSerializer,
-        parameters=[PARAM_IDEMPOTENCY_KEY, RESP_IDEMPOTENT_REPLAYED],
+        request=None,
         responses={
-            201: PagoSerializer,
-            202: PagoSerializer,
-            **errores(400, 401, 402, 404, 409, 429, ejemplos=_EJEMPLOS_ERROR_PAGO),
+            410: error_response(
+                "Pago deshabilitado; confirma el pedido desde el carrito."
+            ),
+            **errores(401, 429),
         },
-        examples=[EJEMPLO_PAGO_REQUEST, EJEMPLO_PAGO_RESPONSE],
     ),
     list=extend_schema(
         summary="Listar intentos de pago",
@@ -148,25 +146,16 @@ class PagoViewSet(
 
 @extend_schema(
     tags=["pagos"],
-    summary="Webhook de eventos de pago",
+    summary="Webhook de pagos no disponible",
     description=(
-        "Notificación de la pasarela. No usa sesión ni token: la petición se "
-        "autentica con la firma HMAC de las cabeceras `X-Firma-Pago` y "
-        "`X-Firma-Timestamp` sobre el cuerpo crudo. Con firma inválida responde "
-        "401 sin tocar la base de datos; un evento repetido devuelve el mismo "
-        "resultado con `Idempotent-Replayed: true`."
+        "La integración de webhooks está deshabilitada. La ruta responde "
+        "410 Gone y no procesa eventos ni modifica pedidos."
     ),
     auth=[],
-    request={"application/json": _CUERPO_WEBHOOK},
-    parameters=[
-        *_FIRMA_WEBHOOK,
-        RESP_IDEMPOTENT_REPLAYED,
-    ],
+    request=None,
     responses={
-        200: ESQUEMA_EVENTO_WEBHOOK,
-        **errores(400, 401, 409, ejemplos=_EJEMPLOS_ERROR_PAGO),
+        410: error_response("Webhook de pagos deshabilitado."),
     },
-    examples=[EJEMPLO_WEBHOOK_REQUEST, EJEMPLO_WEBHOOK_RESPONSE],
 )
 @method_decorator(csrf_exempt, name="dispatch")
 class PagoWebhookView(APIView):
