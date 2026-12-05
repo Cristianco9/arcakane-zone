@@ -130,11 +130,13 @@ it("impide autodesactivarse, respeta la confirmación y presenta el conflicto de
 it("consulta el historial y limita los detalles visibles a campos permitidos", async () => {
   server.use(http.get(usersURL + "2/auditoria/", () => list([{ id: 9, actor_username: "operador", accion_nombre: "Roles actualizados",
     fecha_hora: "2026-09-15T18:00:00Z", detalles: { roles: { antes: ["cliente"], despues: ["soporte"] },
-      datos: { email: { antes: "privado@example.com", despues: "otro@example.com" } }, token: "secreto", password: "oculto" } }])));
+      datos: { first_name: { antes: "Ana", despues: "Beatriz" }, email: { antes: "privado@example.com", despues: "otro@example.com" } },
+      token: "secreto", password: "oculto" } }])));
   const user = open();
   await user.click(await screen.findByRole("button", { name: "Historial" }));
   await screen.findByText("Roles actualizados");
   expect(screen.getByText(/cliente → soporte/)).toBeVisible();
+  expect(screen.getByText(/Nombre · Ana → Beatriz/)).toBeVisible();
   expect(screen.getByText(/operador/)).toBeVisible();
   expect(screen.queryByText(/privado@example|secreto|oculto/)).toBeNull();
 });

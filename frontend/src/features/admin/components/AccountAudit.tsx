@@ -10,12 +10,15 @@ const labels: Record<string, string> = {
   username: "Usuario", email: "Correo", first_name: "Nombre", last_name: "Apellido",
   telefono: "Teléfono", direccion: "Dirección", is_active: "Estado", roles: "Roles",
 };
+// Solo se muestran valores que no exponen datos personales de contacto.
+const visibleValues = new Set(["username", "first_name", "last_name"]);
 function auditValue(key: string, value: unknown): string | undefined {
   if (key === "is_active" && typeof value === "boolean") return value ? "Activo" : "Inactivo";
   if (key === "roles") {
     const roles = z.array(z.string()).safeParse(value);
     if (roles.success) return roles.data.join(", ") || "Sin roles";
   }
+  if (visibleValues.has(key) && typeof value === "string") return value.trim() || "(vacío)";
 }
 function changes(entry: AuditEntry) {
   const personal = z.record(z.string(), z.unknown()).safeParse(entry.detalles.datos).data;
@@ -24,7 +27,7 @@ function changes(entry: AuditEntry) {
     const change = z.object({ antes: z.unknown(), despues: z.unknown() }).safeParse(value);
     const before = change.success ? auditValue(key, change.data.antes) : undefined;
     const after = auditValue(key, change.success ? change.data.despues : value);
-    const detail = before && after ? `${before} → ${after}` : after;
+    const detail = before !== undefined && after !== undefined ? `${before} → ${after}` : after ?? before;
     return [detail ? `${labels[key]} · ${detail}` : `${labels[key]} registrado o modificado`];
   });
 }
