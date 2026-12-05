@@ -13,6 +13,8 @@ const navItems = [
   { label: "Videojuegos", to: routes.adminVideojuegos, end: true },
   { label: "Usuarios", to: routes.adminUsers, end: true },
   { label: "Roles", to: routes.adminRoles, end: true },
+  { label: "Actividad", to: routes.adminActivity, end: true },
+  { label: "Soporte", to: routes.adminSupport, end: true },
 ];
 
 export function AdminLayout() {
