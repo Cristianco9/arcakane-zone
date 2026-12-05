@@ -210,6 +210,12 @@ MATRIZ = [
         nota="motor comercial calculado con ventas e inventario",
     ),
     _simple(
+        "catalogo-escaparate",
+        "catalogo/escaparate/",
+        PUBLICO,
+        nota="escaparate dinamico de portada (destacados/ofertas/novedades)",
+    ),
+    _simple(
         "movimiento-inventario-list",
         "inventario/movimientos/",
         ROLES_GESTION_INVENTARIO,

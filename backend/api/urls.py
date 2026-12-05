@@ -30,7 +30,7 @@ from .views.catalogo import (
     VideojuegoViewSet,
 )
 from .views.inventario import AjusteInventarioView, MovimientoInventarioViewSet
-from .views.merchandising import MerchandisingView
+from .views.merchandising import EscaparateView, MerchandisingView
 from .views.pagos import PagoViewSet, PagoWebhookView, VentaViewSet
 from .views.pedidos import PedidoTransicionView, PedidoViewSet
 from .views.reportes import (
@@ -68,6 +68,11 @@ urlpatterns = [
         "catalogo/merchandising/",
         MerchandisingView.as_view(),
         name="catalogo-merchandising",
+    ),
+    path(
+        "catalogo/escaparate/",
+        EscaparateView.as_view(),
+        name="catalogo-escaparate",
     ),
     # Documentación interactiva (acceso gobernado por API_DOCS_HABILITADA/DEBUG).
     path("schema/", SchemaView.as_view(), name="api-schema"),
