@@ -1,0 +1,135 @@
+import { useCallback } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { useCart } from '@/features/cart/CartContext';
+
+import { ProductGallery } from '../components/ProductGallery';
+import { ProductSpecs } from '../components/ProductSpecs';
+import { PurchasePanel } from '../components/PurchasePanel';
+import type { Oferta } from '../types';
+import { useProductDetail } from '../useProductDetail';
+
+function formatearFecha(iso: string | null): string | null {
+  if (!iso) return null;
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return iso;
+  return fecha.toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+export function ProductDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const idNumerico = id !== undefined ? Number(id) : undefined;
+  const { data, estado, error, recargar } = useProductDetail(
+    Number.isFinite(idNumerico) ? idNumerico : undefined,
+  );
+  const cart = useCart();
+
+  const handleAdd = useCallback(
+    async (oferta: Oferta) => {
+      const resultado = await cart.addItem({ ofertaId: oferta.id, cantidad: 1 });
+      if (!resultado || resultado.ok) return;
+
+      if (resultado.kind === "unauthorized") {
+        throw new Error("Inicia sesión para agregar productos al carrito.");
+      }
+      if (resultado.kind === "validation") {
+        throw new Error(
+          resultado.errors[0] ?? "No se pudo agregar el producto al carrito.",
+        );
+      }
+      throw new Error(resultado.message);
+    },
+    [cart],
+  );
+
+  if (estado === 'loading' || estado === 'idle') {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-10" aria-busy="true">
+        <p className="text-slate-300">Cargando videojuego…</p>
+      </main>
+    );
+  }
+
+  if (estado === 'notfound') {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold text-white">Videojuego no encontrado</h1>
+        <p className="mt-2 text-slate-400">
+          El título no existe o ya no está disponible.
+        </p>
+      </main>
+    );
+  }
+
+  if (estado === 'error' || !data) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 text-center" role="alert">
+        <h1 className="text-xl font-bold text-rose-400">
+          No se pudo cargar el videojuego
+        </h1>
+        <p className="mt-2 text-slate-400">{error ?? 'Error desconocido'}</p>
+        <button
+          type="button"
+          onClick={recargar}
+          className="mt-6 rounded-lg border border-brand-400 px-4 py-2 text-brand-300 hover:bg-brand-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+        >
+          Reintentar
+        </button>
+      </main>
+    );
+  }
+
+  const generos = data.generos.map((g) => g.nombre).join(', ') || null;
+  const desarrolladora = data.desarrolladoras[0]?.nombre ?? null;
+  const lanzamiento = formatearFecha(data.fecha_lanzamiento);
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,380px)_1fr]">
+        <ProductGallery videojuego={data} />
+
+        <div className="space-y-8">
+          <header className="space-y-3">
+            <h1 className="text-3xl font-bold text-white">{data.titulo}</h1>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {data.clasificacion_edad && (
+                <span className="rounded bg-slate-800 px-2 py-1 text-slate-300">
+                  {data.clasificacion_edad.nombre}
+                </span>
+              )}
+              {data.categorias.map((c) => (
+                <span
+                  key={c.id}
+                  className="rounded bg-slate-800 px-2 py-1 text-slate-300"
+                >
+                  {c.nombre}
+                </span>
+              ))}
+            </div>
+          </header>
+
+          <PurchasePanel videojuego={data} onAdd={handleAdd} />
+
+          <section aria-labelledby="acerca-heading">
+            <h2 id="acerca-heading" className="text-xl font-semibold text-white">
+              Acerca del juego
+            </h2>
+            <p className="mt-2 whitespace-pre-line text-slate-300">
+              {data.descripcion || 'Sin descripción disponible.'}
+            </p>
+          </section>
+
+          <ProductSpecs
+            fechaLanzamiento={lanzamiento}
+            generos={generos}
+            desarrolladora={desarrolladora}
+          />
+        </div>
+      </div>
+    </main>
+  );
+}

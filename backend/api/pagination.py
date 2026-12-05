@@ -29,3 +29,43 @@ class StandardResultsSetPagination(PageNumberPagination):
                 "pagination": self.metadatos(),
             }
         )
+
+    def get_paginated_response_schema(self, schema):
+        """Describe la paginación real (documentación; no cambia la respuesta)."""
+        return {
+            "type": "object",
+            "required": ["success", "data", "pagination"],
+            "properties": {
+                "success": {"type": "boolean", "enum": [True]},
+                "data": schema,
+                "pagination": {
+                    "type": "object",
+                    "required": [
+                        "count",
+                        "page",
+                        "page_size",
+                        "total_pages",
+                        "next",
+                        "previous",
+                    ],
+                    "properties": {
+                        "count": {"type": "integer", "example": 42},
+                        "page": {"type": "integer", "example": 2},
+                        "page_size": {"type": "integer", "example": 20},
+                        "total_pages": {"type": "integer", "example": 3},
+                        "next": {
+                            "type": "string",
+                            "nullable": True,
+                            "format": "uri",
+                            "example": "http://localhost:8000/api/v1/pedidos/?page=3",
+                        },
+                        "previous": {
+                            "type": "string",
+                            "nullable": True,
+                            "format": "uri",
+                            "example": "http://localhost:8000/api/v1/pedidos/?page=1",
+                        },
+                    },
+                },
+            },
+        }

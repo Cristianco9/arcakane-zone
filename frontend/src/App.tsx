@@ -1,42 +1,67 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
+import { lazy, Suspense } from "react";
+import { HashRouter, Route, Routes } from "react-router-dom";
+import { AnimatedRoutes } from "./app/AnimatedRoutes";
+import { LoadingFallback } from "./app/LoadingFallback";
+import { PageLayout } from "./components/layout/PageLayout";
+import { AuthProvider } from "./features/auth/AuthContext";
+import { CartProvider } from "./features/cart";
+import { ThemeProvider } from "./features/theme/ThemeContext";
 
-import { AuthProvider } from "./auth/AuthContext";
-import { RequireAuth } from "./auth/RequireAuth";
-import { AppLayout } from "./layouts/AppLayout";
-import { CuentaLayout } from "./layouts/CuentaLayout";
-import { CambiarPasswordPage } from "./pages/CambiarPasswordPage";
-import { LoginPage } from "./pages/LoginPage";
-import { PedidosPage } from "./pages/PedidosPage";
-import { PerfilPage } from "./pages/PerfilPage";
+const AdminLayout = lazy(() =>
+  import("./features/admin/layout/AdminLayout").then((m) => ({ default: m.AdminLayout })),
+);
+const AdminDashboardPage = lazy(() =>
+  import("./features/admin/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminVentasPage = lazy(() =>
+  import("./features/admin/pages/AdminVentasPage").then((m) => ({ default: m.AdminVentasPage })),
+);
+const AdminInventarioPage = lazy(() =>
+  import("./features/admin/pages/AdminInventarioPage").then((m) => ({ default: m.AdminInventarioPage })),
+);
+const AdminVideojuegosPage = lazy(() =>
+  import("./features/admin/pages/AdminVideojuegosPage").then((m) => ({ default: m.AdminVideojuegosPage })),
+);
 
-export function AppRoutes() {
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, staleTime: 60_000, refetchOnWindowFocus: false },
+  },
+});
+
+export function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-
-      <Route element={<RequireAuth />}>
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/cuenta/perfil" replace />} />
-          <Route path="/cuenta" element={<CuentaLayout />}>
-            <Route index element={<Navigate to="perfil" replace />} />
-            <Route path="perfil" element={<PerfilPage />} />
-            <Route path="pedidos" element={<PedidosPage />} />
-            <Route path="cambiar-password" element={<CambiarPasswordPage />} />
-          </Route>
-        </Route>
-      </Route>
-
-      <Route path="*" element={<Navigate to="/cuenta/perfil" replace />} />
-    </Routes>
-  );
-}
-
-export default function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
+          <AuthProvider>
+            <CartProvider>
+              <HashRouter>
+                <Suspense fallback={<LoadingFallback />}>
+                  <Routes>
+                    <Route path="/admin/*" element={<AdminLayout />}>
+                      <Route index element={<AdminDashboardPage />} />
+                      <Route path="ventas" element={<AdminVentasPage />} />
+                      <Route path="inventario" element={<AdminInventarioPage />} />
+                      <Route path="videojuegos" element={<AdminVideojuegosPage />} />
+                    </Route>
+                    <Route
+                      path="*"
+                      element={
+                        <PageLayout>
+                          <AnimatedRoutes />
+                        </PageLayout>
+                      }
+                    />
+                  </Routes>
+                </Suspense>
+              </HashRouter>
+            </CartProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </MotionConfig>
+    </QueryClientProvider>
   );
 }
