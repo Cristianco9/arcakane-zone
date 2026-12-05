@@ -1,41 +1,42 @@
-import { useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
-type EstadoApi = "verificando" | "conectada" | "no-disponible";
+import { AuthProvider } from "./auth/AuthContext";
+import { RequireAuth } from "./auth/RequireAuth";
+import { AppLayout } from "./layouts/AppLayout";
+import { CuentaLayout } from "./layouts/CuentaLayout";
+import { CambiarPasswordPage } from "./pages/CambiarPasswordPage";
+import { LoginPage } from "./pages/LoginPage";
+import { PedidosPage } from "./pages/PedidosPage";
+import { PerfilPage } from "./pages/PerfilPage";
 
-const mensajes: Record<EstadoApi, string> = {
-  verificando: "Verificando la API…",
-  conectada: "API REST conectada",
-  "no-disponible": "API REST no disponible",
-};
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Navigate to="/cuenta/perfil" replace />} />
+          <Route path="/cuenta" element={<CuentaLayout />}>
+            <Route index element={<Navigate to="perfil" replace />} />
+            <Route path="perfil" element={<PerfilPage />} />
+            <Route path="pedidos" element={<PedidosPage />} />
+            <Route path="cambiar-password" element={<CambiarPasswordPage />} />
+          </Route>
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/cuenta/perfil" replace />} />
+    </Routes>
+  );
+}
 
 export default function App() {
-  const [estado, setEstado] = useState<EstadoApi>("verificando");
-
-  useEffect(() => {
-    let activo = true;
-
-    fetch("/api/v1/health/")
-      .then((respuesta) => {
-        if (activo) setEstado(respuesta.ok ? "conectada" : "no-disponible");
-      })
-      .catch(() => {
-        if (activo) setEstado("no-disponible");
-      });
-
-    return () => {
-      activo = false;
-    };
-  }, []);
-
   return (
-    <main>
-      <h1>Arcakane Zone</h1>
-      <p>Frontend ejecutándose en Docker.</p>
-      <p>{mensajes[estado]}</p>
-      <p>
-        La API está disponible en <code>/api/v1/</code> y el sitio HTML en{" "}
-        <code>/</code> del backend.
-      </p>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
