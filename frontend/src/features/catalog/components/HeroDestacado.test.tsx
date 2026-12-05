@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import { AuthProvider } from "../../auth/AuthContext";
 import { CartProvider } from "../../cart";
 import { products } from "../data/mockData";
 import { HeroDestacado } from "./HeroDestacado";
@@ -12,11 +13,13 @@ function renderHero() {
   const list = products.slice(0, 4);
   return render(
     <QueryClientProvider client={client}>
-      <CartProvider>
-        <MemoryRouter>
-          <HeroDestacado products={list} />
-        </MemoryRouter>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <MemoryRouter>
+            <HeroDestacado products={list} />
+          </MemoryRouter>
+        </CartProvider>
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }
