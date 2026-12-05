@@ -1217,13 +1217,13 @@ class MerchandisingSeleccionSerializer(serializers.Serializer):
 
 
 class MerchandisingQuerySerializer(serializers.Serializer):
-    """Parámetros públicos del motor; se acotan a la configuración vigente."""
+    """Parametros publicos del motor; se acotan a la configuracion vigente."""
 
     rotacion = serializers.CharField(
         required=False,
         allow_blank=False,
         max_length=100,
-        help_text="Semilla para reproducir una selección concreta.",
+        help_text="Semilla para reproducir una seleccion concreta.",
     )
     periodo_dias = serializers.IntegerField(required=False, min_value=1)
     limite_destacados = serializers.IntegerField(required=False, min_value=0)
@@ -1240,7 +1240,7 @@ class MerchandisingQuerySerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {
                     "periodo_dias": (
-                        f"El periodo máximo es {config.periodo_dias_max} días."
+                        f"El periodo maximo es {config.periodo_dias_max} dias."
                     )
                 }
             )
@@ -1250,10 +1250,65 @@ class MerchandisingQuerySerializer(serializers.Serializer):
                 and attrs[campo] > config.tope_seleccion
             ):
                 raise serializers.ValidationError(
-                    {campo: f"El máximo es {config.tope_seleccion}."}
+                    {campo: f"El maximo es {config.tope_seleccion}."}
                 )
         return attrs
 
+
+class EscaparateQuerySerializer(MerchandisingQuerySerializer):
+    """Parametros del escaparate; hereda limites del motor de merchandising."""
+
+    limite_novedades = serializers.IntegerField(
+        required=False,
+        min_value=0,
+        help_text="Cantidad maxima de novedades a devolver (maximo 20).",
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if (
+            attrs.get("limite_novedades") is not None
+            and attrs["limite_novedades"] > 20
+        ):
+            raise serializers.ValidationError(
+                {"limite_novedades": "El maximo es 20."}
+            )
+        return attrs
+
+
+class EscaparateCriteriosNovedadesSerializer(serializers.Serializer):
+    orden = serializers.ListField(child=serializers.CharField())
+    filtros = serializers.ListField(child=serializers.CharField())
+
+
+class EscaparateCacheSerializer(serializers.Serializer):
+    clave = serializers.CharField()
+    ttl_segundos = serializers.IntegerField()
+    estrategia = serializers.CharField()
+
+
+class EscaparateMetaSerializer(serializers.Serializer):
+    periodo = MerchandisingPeriodoSerializer()
+    rotacion = MerchandisingRotacionSerializer()
+    total_candidatos = serializers.IntegerField()
+    criterios_novedades = EscaparateCriteriosNovedadesSerializer()
+    cache = EscaparateCacheSerializer()
+
+
+class EscaparateRespuestaSerializer(serializers.Serializer):
+    destacados = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="Videojuegos destacados (misma forma que /catalogo/videojuegos/).",
+    )
+    ofertas = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="Videojuegos en promocion (misma forma que /catalogo/videojuegos/).",
+    )
+    novedades = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="Novedades recientes publicadas con stock.",
+    )
+    meta = EscaparateMetaSerializer()
 
 class MovimientoInventarioSerializer(serializers.ModelSerializer):
     """Movimiento del libro mayor; nunca se escribe desde la API."""
