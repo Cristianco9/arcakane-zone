@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useAuth } from "../auth/AuthContext";
 import { addToCart, fetchCart } from "./api";
 import type { AddToCartResult, Cart } from "./types";
 
@@ -29,11 +30,25 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [cart, setCart] = useState<Cart>(emptyCart);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(isAuthenticated);
   const [error, setError] = useState<string | null>(null);
 
+  // El backend exige sesión para el carrito. Sin sesión mostramos siempre un
+  // carrito vacío y evitamos la petición que respondería 401.
+  const visibleCart = isAuthenticated ? cart : emptyCart;
+  const visibleLoading = isAuthenticated ? isLoading : false;
+  const visibleError = isAuthenticated ? error : null;
+
   const refresh = useCallback(async () => {
+    if (!isAuthenticated) {
+      setCart(emptyCart);
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     try {
       const next = await fetchCart();
@@ -44,10 +59,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     let activo = true;
+
+    if (!isAuthenticated) {
+      return () => {
+        activo = false;
+      };
+    }
 
     fetchCart()
       .then((next) => {
@@ -68,7 +89,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [isAuthenticated]);
 
   const addItem = useCallback(
     async (item: AddItemInput, quantity?: number) => {
@@ -91,14 +112,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartContextValue>(
     () => ({
-      cart,
-      isLoading,
-      error,
-      itemCount: cart.itemCount,
+      cart: visibleCart,
+      isLoading: visibleLoading,
+      error: visibleError,
+      itemCount: visibleCart.itemCount,
       addItem,
       refresh,
     }),
-    [cart, isLoading, error, addItem, refresh],
+    [visibleCart, visibleLoading, visibleError, addItem, refresh],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
