@@ -1,0 +1,49 @@
+# Soporte: contacto público y solicitud de información — valores de ejemplo.
+# Las peticiones autenticadas usan @token (opcional); ver README.md en esta carpeta.
+
+@baseUrl = http://localhost:8000/api/v1
+@token = PEGAR_TOKEN_AQUI
+@contactoId = 1
+
+### 1. Crear contacto (público; autenticado puede omitir nombre/email/asunto)
+POST {{baseUrl}}/soporte/contactos/
+Content-Type: application/json
+
+{
+  "nombre": "Visitante Demo",
+  "email": "visitante@example.com",
+  "asunto": "Consulta sobre un pedido",
+  "mensaje": "¿Podéis confirmar el estado de mi pedido?",
+  "telefono": "3000000000"
+}
+
+### 2. Solicitud de información comercial (pública)
+POST {{baseUrl}}/soporte/mayor-informacion/
+Content-Type: application/json
+
+{
+  "nombre": "Cliente Demo",
+  "email": "cliente@example.com",
+  "telefono": "3000000000"
+}
+
+### 3. Listar contactos (propios; administración/soporte ve todos)
+GET {{baseUrl}}/soporte/contactos/?page=1&page_size=5
+Authorization: Token {{token}}
+
+### 4. Ver un contacto
+GET {{baseUrl}}/soporte/contactos/{{contactoId}}/
+Authorization: Token {{token}}
+
+### 5. Marcar como atendido (solo administración/soporte)
+PATCH {{baseUrl}}/soporte/contactos/{{contactoId}}/
+Authorization: Token {{token}}
+Content-Type: application/json
+
+{
+  "atendido": true
+}
+
+### 6. Eliminar contacto (destructivo: propietario o administración)
+DELETE {{baseUrl}}/soporte/contactos/{{contactoId}}/
+Authorization: Token {{token}}

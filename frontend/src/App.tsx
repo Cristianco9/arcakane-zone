@@ -1,28 +1,28 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 import { lazy, Suspense } from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
+import { AnimatedRoutes } from "./app/AnimatedRoutes";
 import { LoadingFallback } from "./app/LoadingFallback";
-import { NotFoundPage } from "./app/NotFoundPage";
-import { routes } from "./app/routes";
 import { PageLayout } from "./components/layout/PageLayout";
+import { AuthProvider } from "./features/auth/AuthContext";
+import { CartProvider } from "./features/cart";
+import { ThemeProvider } from "./features/theme/ThemeContext";
 
-const HomePage = lazy(() =>
-  import("./features/catalog/pages/HomePage").then((module) => ({ default: module.HomePage })),
+const AdminLayout = lazy(() =>
+  import("./features/admin/layout/AdminLayout").then((m) => ({ default: m.AdminLayout })),
 );
-const ProductsPage = lazy(() =>
-  import("./features/catalog/pages/ProductsPage").then((module) => ({
-    default: module.ProductsPage,
-  })),
+const AdminDashboardPage = lazy(() =>
+  import("./features/admin/pages/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })),
 );
-const CatalogPage = lazy(() =>
-  import("./features/catalog/pages/CatalogPage").then((module) => ({
-    default: module.CatalogPage,
-  })),
+const AdminVentasPage = lazy(() =>
+  import("./features/admin/pages/AdminVentasPage").then((m) => ({ default: m.AdminVentasPage })),
 );
-const ProductDetailPage = lazy(() =>
-  import("./features/catalog/pages/ProductDetailPage").then((module) => ({
-    default: module.ProductDetailPage,
-  })),
+const AdminInventarioPage = lazy(() =>
+  import("./features/admin/pages/AdminInventarioPage").then((m) => ({ default: m.AdminInventarioPage })),
+);
+const AdminVideojuegosPage = lazy(() =>
+  import("./features/admin/pages/AdminVideojuegosPage").then((m) => ({ default: m.AdminVideojuegosPage })),
 );
 
 const queryClient = new QueryClient({
@@ -34,22 +34,34 @@ const queryClient = new QueryClient({
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <HashRouter>
-        <PageLayout>
-          <Suspense fallback={<LoadingFallback />}>
-            <Routes>
-              <Route path={routes.home} element={<HomePage />} />
-              <Route path={routes.products} element={<ProductsPage />} />
-              <Route path={routes.catalog} element={<CatalogPage />} />
-              <Route
-                path={`${routes.products}/:productId`}
-                element={<ProductDetailPage />}
-              />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </PageLayout>
-      </HashRouter>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider>
+          <AuthProvider>
+            <CartProvider>
+              <HashRouter>
+                <Suspense fallback={<LoadingFallback />}>
+                  <Routes>
+                    <Route path="/admin/*" element={<AdminLayout />}>
+                      <Route index element={<AdminDashboardPage />} />
+                      <Route path="ventas" element={<AdminVentasPage />} />
+                      <Route path="inventario" element={<AdminInventarioPage />} />
+                      <Route path="videojuegos" element={<AdminVideojuegosPage />} />
+                    </Route>
+                    <Route
+                      path="*"
+                      element={
+                        <PageLayout>
+                          <AnimatedRoutes />
+                        </PageLayout>
+                      }
+                    />
+                  </Routes>
+                </Suspense>
+              </HashRouter>
+            </CartProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </MotionConfig>
     </QueryClientProvider>
   );
 }

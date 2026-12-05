@@ -4,19 +4,19 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from .rbac import (
     AUTENTICADO,
+    PUBLICO,
     ROLES_GESTION_CATALOGO,
     ROLES_GESTION_CONTACTO,
     ROLES_GESTION_INVENTARIO,
     ROLES_LECTURA_CONTACTO,
     ROL_ADMIN,
-    PUBLICO,
     regla_de_accion,
 )
 from .utils import es_administrador
 
 
 class EsAdministrador(BasePermission):
-    """Exige staff de Django o el rol de negocio ``administrador``."""
+    """Exige staff de Django o el rol de negocio administrador."""
 
     message = "Se requiere rol de administrador."
 
@@ -48,15 +48,18 @@ class TieneRol(BasePermission):
 
     def _regla_para(self, request, view):
         reglas = self.roles_permitidos
-        if not isinstance(reglas, dict):
+
+        if isinstance(reglas, str):
             return reglas
 
-        regla = regla_de_accion(
-            reglas, getattr(view, "action", None), request.method
-        )
-        if regla is not None:
-            return regla
-        return reglas.get(request.method.upper(), reglas.get("*"))
+        if isinstance(reglas, dict):
+            accion = getattr(view, "action", None)
+            regla_accion = regla_de_accion(reglas, accion, request.method)
+            if regla_accion is not None:
+                return regla_accion
+            return reglas.get(request.method.upper(), reglas.get("*", ()))
+
+        return reglas
 
     def has_permission(self, request, view):
         regla = self._regla_para(request, view)
@@ -139,7 +142,9 @@ class EsPropietarioOAdministrador(BasePermission):
     def has_object_permission(self, request, view, obj):
         if es_administrador(request.user):
             return True
+
         propietario_id = getattr(obj, "cliente_id", None)
+
         if propietario_id is None:
             propietario_id = getattr(obj, "usuario_id", None)
         return propietario_id == request.user.id

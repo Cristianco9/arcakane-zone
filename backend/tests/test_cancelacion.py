@@ -4,9 +4,8 @@ Pruebas de cancelación de pedidos:
   - Un pedido pagado NO puede cancelarse
   - Un pedido ya cancelado NO puede cancelarse de nuevo
 """
-from unittest.mock import patch
-
 import pytest
+from django.test import override_settings
 
 from pagos.services import procesar_pago_simulado
 from pedidos.models import Pedido
@@ -24,7 +23,7 @@ def test_cancelar_pedido_pendiente(pedido_con_item):
 
 @pytest.mark.django_db
 def test_no_cancelar_pedido_pagado(pedido_con_item):
-    with patch("pagos.services.random.random", return_value=0.0):
+    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
         procesar_pago_simulado(pedido_con_item)
 
     pedido_con_item.refresh_from_db()

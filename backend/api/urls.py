@@ -21,6 +21,7 @@ from .views.auth import (
 )
 from .views.base import ApiNotFoundView, ApiRootView, HealthReadyView, HealthView
 from .views.carrito import CarritoItemDetalleView, CarritoItemsView, CarritoView
+from .views.documentacion import SchemaView, SwaggerView
 from .views.catalogo import (
     CategoriaViewSet,
     GeneroViewSet,
@@ -29,8 +30,9 @@ from .views.catalogo import (
     VideojuegoViewSet,
 )
 from .views.inventario import AjusteInventarioView, MovimientoInventarioViewSet
-from .views.pagos import PagoViewSet, VentaViewSet
-from .views.pedidos import PedidoViewSet
+from .views.merchandising import MerchandisingView
+from .views.pagos import PagoViewSet, PagoWebhookView, VentaViewSet
+from .views.pedidos import PedidoTransicionView, PedidoViewSet
 from .views.reportes import (
     DashboardView,
     ReporteInventarioView,
@@ -60,6 +62,15 @@ router.register("roles", RolViewSet, basename="rol")
 
 urlpatterns = [
     path("", ApiRootView.as_view(), name="api-root"),
+    # Motor comercial público: se alimenta de ventas e inventario reales.
+    path(
+        "catalogo/merchandising/",
+        MerchandisingView.as_view(),
+        name="catalogo-merchandising",
+    ),
+    # Documentación interactiva (acceso gobernado por API_DOCS_HABILITADA/DEBUG).
+    path("schema/", SchemaView.as_view(), name="api-schema"),
+    path("docs/", SwaggerView.as_view(), name="api-docs"),
     path("health/", HealthView.as_view(), name="api-health"),
     path("health/ready/", HealthReadyView.as_view(), name="api-health-ready"),
     # Autenticación y perfil
@@ -75,6 +86,8 @@ urlpatterns = [
         name="auth-cambiar-password",
     ),
     path("auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
+    # Webhook de pagos: pública, protegida por firma HMAC (va antes del router).
+    path("pagos/webhook/", PagoWebhookView.as_view(), name="pago-webhook"),
     # Carrito
     path("carrito/", CarritoView.as_view(), name="carrito"),
     path("carrito/items/", CarritoItemsView.as_view(), name="carrito-items"),
@@ -88,6 +101,12 @@ urlpatterns = [
         "inventario/ajustes/",
         AjusteInventarioView.as_view(),
         name="inventario-ajuste",
+    ),
+    # Pedidos: transición administrativa (antes del router, con permisos propios).
+    path(
+        "pedidos/<int:pk>/transicion/",
+        PedidoTransicionView.as_view(),
+        name="pedido-transicion",
     ),
     # Reportes (solo staff)
     path("reportes/dashboard/", DashboardView.as_view(), name="reporte-dashboard"),

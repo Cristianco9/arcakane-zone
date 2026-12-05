@@ -137,6 +137,11 @@ def test_reversion_aborta_si_hay_desarrolladoras_vinculadas():
     assert "1 filas" in mensaje
     assert "Reversión de catalogo.0014 abortada" in mensaje
 
+    # El intento de reversión ya desaplicó las migraciones posteriores a 0013
+    # (incluida la tabla de decisiones de merchandising). Restauramos el
+    # esquema vigente antes de limpiar con el ORM actual.
+    _migrate()
+
     # Limpieza: la migración sigue aplicada porque el reverso abortó.
     VideojuegoDesarrolladora.objects.all().delete()
     desarrolladora.delete()
@@ -161,6 +166,10 @@ def test_reversion_aborta_si_hay_clasificacion_asignada():
     mensaje = str(excinfo.value)
     assert "catalogo_videojuego.clasificacion_edad" in mensaje
     assert "1 filas" in mensaje
+
+    # Igual que en la prueba anterior: el reverso fallido dejó desaplicadas
+    # las migraciones posteriores a 0013; hay que restaurarlas para limpiar.
+    _migrate()
 
     videojuego.delete()
     _migrate()

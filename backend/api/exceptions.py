@@ -38,6 +38,88 @@ class ErrorDeNegocio(APIException):
         self.extra = extra or {}
 
 
+class PedidoYaPagado(ErrorDeNegocio):
+    """El pedido ya se pagó: no admite un segundo cobro."""
+
+    default_code = "pedido_ya_pagado"
+    default_detail = (
+        "El pedido ya está pagado; solo se pueden pagar pedidos pendientes."
+    )
+
+
+class PedidoNoPagable(ErrorDeNegocio):
+    """El pedido está en un estado distinto de pendiente o pagado."""
+
+    default_code = "pedido_no_pagable"
+    default_detail = (
+        "El pedido no está en un estado pagable; solo se pueden pagar pedidos pendientes."
+    )
+
+
+class PedidoNoCancelable(ErrorDeNegocio):
+    """Solo se cancelan pedidos pendientes."""
+
+    default_code = "pedido_no_cancelable"
+    default_detail = "Solo se pueden cancelar pedidos en estado pendiente."
+
+
+class TransicionNoPermitida(ErrorDeNegocio):
+    """La transición no está en la matriz o está reservada al sistema (409)."""
+
+    default_code = "transicion_no_permitida"
+    default_detail = "La transición de estado no está permitida para este pedido."
+
+    def __init__(
+        self,
+        estado_actual=None,
+        estado_solicitado=None,
+        transiciones_permitidas=None,
+        matriz=None,
+        detail=None,
+    ):
+        super().__init__(
+            detail or self.default_detail,
+            extra={
+                "estado_actual": estado_actual,
+                "estado_solicitado": estado_solicitado,
+                "transiciones_permitidas": list(transiciones_permitidas or []),
+                "matriz": list(matriz or []),
+            },
+        )
+
+
+class ClaveIdempotenciaEnUso(ErrorDeNegocio):
+    """La clave de idempotencia ya está ligada a otro pedido del usuario."""
+
+    default_code = "clave_idempotencia_en_uso"
+    default_detail = (
+        "Esa clave de idempotencia ya se usó en otro pedido; usa una clave nueva."
+    )
+
+
+class FirmaInvalida(APIException):
+    """Firma de webhook ausente, inválida o fuera de tolerancia."""
+
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_code = "firma_invalida"
+    default_detail = "La firma del evento de pago no es válida."
+
+
+class IntentoNoEncontrado(APIException):
+    """La referencia del evento no corresponde a ningún intento."""
+
+    status_code = status.HTTP_404_NOT_FOUND
+    default_code = "intento_no_encontrado"
+    default_detail = "El intento de pago referenciado no existe."
+
+
+class EventoConflictivo(ErrorDeNegocio):
+    """El evento contradice el estado final ya registrado del intento."""
+
+    default_code = "evento_conflictivo"
+    default_detail = "El evento contradice el estado actual del intento de pago."
+
+
 def respuesta_exitosa(
     data: Any = None,
     message: str | None = None,

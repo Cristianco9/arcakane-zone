@@ -82,6 +82,7 @@ class Command(BaseCommand):
             ("aprobado", "Aprobado"),
             ("rechazado", "Rechazado"),
             ("pendiente", "Pendiente"),
+            ("reembolsado", "Reembolsado"),
         ]:
             _, nuevo = EstadoIntentoPago.objects.get_or_create(
                 codigo=codigo, defaults={"nombre": nombre}

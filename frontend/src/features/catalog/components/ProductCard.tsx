@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 import { routes } from "../../../app/routes";
 import { ArrowRightIcon } from "../../../components/icons";
@@ -11,15 +12,21 @@ interface ProductCardProps {
   product: Product;
 }
 
+const MotionLink = motion.create(Link);
+
 export function ProductCard({ product }: ProductCardProps) {
   const startingPrice = getStartingPrice(product);
   const offerCount = getPublishedOffers(product).length;
+  const reduce = useReducedMotion();
 
   return (
-    <Link
+    <MotionLink
       to={routes.productDetail(product.id)}
-      aria-label={`Ver detalle de ${product.title}`}
-      className="group flex h-full flex-col rounded-3xl border border-white/10 bg-ink-900/70 p-3 transition duration-300 hover:-translate-y-1 hover:border-brand-400/50 hover:bg-ink-800/80 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      aria-label={`Ver detalles de ${product.title}`}
+      className="group flex h-full flex-col rounded-3xl border border-white/10 bg-ink-900/70 p-3 transition duration-300 hover:border-brand-400/50 hover:bg-ink-800/80 motion-reduce:transition-none"
+      whileHover={reduce ? undefined : { y: -4 }}
+      whileTap={reduce ? undefined : { scale: 0.995 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-ink-800">
         <img
@@ -54,11 +61,11 @@ export function ProductCard({ product }: ProductCardProps) {
             </p>
           </div>
           <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-300 group-hover:text-brand-200">
-            Ver detalle
+            Ver detalles
             <ArrowRightIcon className="h-4 w-4" />
           </span>
         </div>
       </div>
-    </Link>
+    </MotionLink>
   );
 }

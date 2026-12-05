@@ -1,0 +1,130 @@
+# Flujo de cliente de /api/v1/ — valores de ejemplo, sin secretos reales.
+# Tras login, copia data.token en @token. Tras GET /carrito/, copia data.id en
+# @pedidoId y data.detalles[0].id en @itemId. Ver README.md en esta carpeta.
+
+@baseUrl = http://localhost:8000/api/v1
+@username = cliente
+@password = cambia-esto
+@token = PEGAR_TOKEN_AQUI
+@ofertaId = 1
+@pedidoId = 1
+@itemId = 1
+@firma = PEGAR_FIRMA_HMAC_AQUI
+@marca = PEGAR_TIMESTAMP_AQUI
+
+### 0. Salud (pública)
+GET {{baseUrl}}/health/
+Accept: application/json
+
+### 1. Registro (opcional: si el usuario ya existe responde 400)
+POST {{baseUrl}}/auth/registro/
+Content-Type: application/json
+
+{
+  "username": "cliente-demo",
+  "email": "cliente-demo@example.com",
+  "password": "DemoPassw0rd!54321",
+  "password_confirm": "DemoPassw0rd!54321"
+}
+
+### 2. Login: copia data.token a @token
+POST {{baseUrl}}/auth/login/
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### 3. Perfil autenticado
+GET {{baseUrl}}/auth/me/
+Authorization: Token {{token}}
+
+### 4. Catálogo público (paginado)
+GET {{baseUrl}}/catalogo/videojuegos/?q=zelda&page=1&page_size=5
+Accept: application/json
+
+### 5. Ofertas disponibles (elige aquí @ofertaId)
+GET {{baseUrl}}/catalogo/ofertas/?disponible=true&page=1&page_size=5
+Accept: application/json
+
+### 6. Carrito: data.id es el pedido; data.detalles[0].id es la línea
+GET {{baseUrl}}/carrito/
+Authorization: Token {{token}}
+
+### 7. Agregar una oferta al carrito
+POST {{baseUrl}}/carrito/items/
+Authorization: Token {{token}}
+Content-Type: application/json
+
+{
+  "oferta": {{ofertaId}},
+  "cantidad": 1
+}
+
+### 8. Ver la línea añadida (tras actualizar @itemId)
+GET {{baseUrl}}/carrito/items/{{itemId}}/
+Authorization: Token {{token}}
+
+### 9. Cambiar cantidad (0 elimina la línea)
+PATCH {{baseUrl}}/carrito/items/{{itemId}}/
+Authorization: Token {{token}}
+Content-Type: application/json
+
+{
+  "cantidad": 2
+}
+
+### 10. Pagar el pedido: 201 aprobado, 202 diferido, 402 rechazado
+POST {{baseUrl}}/pagos/
+Authorization: Token {{token}}
+Content-Type: application/json
+Idempotency-Key: demo-pago-{{pedidoId}}-1
+
+{
+  "pedido": {{pedidoId}}
+}
+
+### 11. Repetir la misma clave y pedido: devuelve la respuesta original
+# La respuesta incluye Idempotent-Replayed: true y no aplica un segundo cargo.
+POST {{baseUrl}}/pagos/
+Authorization: Token {{token}}
+Content-Type: application/json
+Idempotency-Key: demo-pago-{{pedidoId}}-1
+
+{
+  "pedido": {{pedidoId}}
+}
+
+### 12. Detalle del pedido
+GET {{baseUrl}}/pedidos/{{pedidoId}}/
+Authorization: Token {{token}}
+
+### 13. Historial de estados
+GET {{baseUrl}}/pedidos/{{pedidoId}}/historial/
+Authorization: Token {{token}}
+
+### 14. Listado paginado de pedidos
+GET {{baseUrl}}/pedidos/?page=1&page_size=5
+Authorization: Token {{token}}
+
+### 15. Webhook de pago (opcional; firma HMAC, sin token)
+# Calcula @firma y @marca con el script de docs/api/API.md y PAGOS_WEBHOOK_SECRETO.
+POST {{baseUrl}}/pagos/webhook/
+Content-Type: application/json
+X-Firma-Timestamp: {{marca}}
+X-Firma-Pago: {{firma}}
+
+{
+  "id_evento": "evt-demo-1",
+  "tipo": "pago.aprobado",
+  "referencia": "SIM-1234567890ABCDEF"
+}
+
+### 16. Rotar el token (opcional: la clave anterior deja de valer)
+POST {{baseUrl}}/auth/token/refresh/
+Authorization: Token {{token}}
+
+### 17. Cerrar la sesión actual (opcional: revoca el token usado)
+POST {{baseUrl}}/auth/logout/
+Authorization: Token {{token}}

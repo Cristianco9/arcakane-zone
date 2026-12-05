@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "rest_framework.authtoken",
+    "drf_spectacular",
     "api",
     # Apps del proyecto
     "cuentas",
@@ -199,6 +200,8 @@ LOGOUT_REDIRECT_URL = "/cuentas/login/"
 # En producción cambiar por smtp.EmailBackend y configurar SMTP.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = "Arcakane Zone <noreply@arkanezone.co>"
+# Notificaciones opcionales de cambios de estado del pedido (AZ-S2-BE-13).
+PEDIDOS_NOTIFICAR_CAMBIOS = env.bool("PEDIDOS_NOTIFICAR_CAMBIOS", default=False)
 
 # CSRF: permite peticiones desde el dominio de Render en producción.
 CSRF_TRUSTED_ORIGINS = env.list(
@@ -252,6 +255,86 @@ CARRITO_MAX_CANTIDAD_POR_LINEA = max(
     1, env.int("CARRITO_MAX_CANTIDAD_POR_LINEA", default=20)
 )
 
+# ── Pasarela de pagos (AZ-S2-BE-12) ──────────────────────────────────────────
+# El proveedor se elige por nombre; un valor desconocido lo detecta el check
+# de configuración de pagos (pagos.E001) al arrancar.
+PAGOS_PROVEEDOR = env("PAGOS_PROVEEDOR", default="simulado").strip().lower()
+PAGOS_SIMULADO_MODO = env("PAGOS_SIMULADO_MODO", default="tasa").strip().lower()
+if PAGOS_SIMULADO_MODO not in {"tasa", "aprobar", "rechazar"}:
+    raise ImproperlyConfigured(
+        "PAGOS_SIMULADO_MODO debe ser 'tasa', 'aprobar' o 'rechazar'; "
+        f"se recibió '{PAGOS_SIMULADO_MODO}'."
+    )
+
+PAGOS_TASA_APROBACION = env.float("PAGOS_TASA_APROBACION", default=0.9)
+if not 0.0 <= PAGOS_TASA_APROBACION <= 1.0:
+    raise ImproperlyConfigured(
+        "PAGOS_TASA_APROBACION debe estar entre 0 y 1; "
+        f"se recibió {PAGOS_TASA_APROBACION}."
+    )
+
+PAGOS_SIMULADO_SEMILLA = env(
+    "PAGOS_SIMULADO_SEMILLA", default="arkane-zone-v1"
+).strip()
+if not PAGOS_SIMULADO_SEMILLA:
+    raise ImproperlyConfigured("PAGOS_SIMULADO_SEMILLA no puede estar vacía.")
+
+PAGOS_SIMULADO_DIFERIDO = env.bool("PAGOS_SIMULADO_DIFERIDO", default=False)
+# Sin secreto no hay firma posible: el webhook rechaza todo (fail closed).
+PAGOS_WEBHOOK_SECRETO = env("PAGOS_WEBHOOK_SECRETO", default="")
+PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS = max(
+    0, env.int("PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS", default=300)
+)
+
+# ── Merchandising dinámico (AZ-S3-BE-01) ─────────────────────────────────────
+# El motor usa ventas consolidadas y stock real. Los pesos se normalizan en
+# tiempo de ejecución; un valor en cero desactiva ese componente. El periodo
+# se expresa en días y la rotación usa un contador de caché (o una ventana
+# temporal si la caché no está disponible).
+MERCHANDISING_PERIODO_DIAS = max(1, env.int("MERCHANDISING_PERIODO_DIAS", default=30))
+MERCHANDISING_PERIODO_DIAS_MAX = max(
+    MERCHANDISING_PERIODO_DIAS,
+    env.int("MERCHANDISING_PERIODO_DIAS_MAX", default=365),
+)
+MERCHANDISING_PESOS = {
+    "unidades": max(0.0, env.float("MERCHANDISING_PESO_UNIDADES", default=0.35)),
+    "ingresos": max(0.0, env.float("MERCHANDISING_PESO_INGRESOS", default=0.30)),
+    "disponibilidad": max(
+        0.0, env.float("MERCHANDISING_PESO_DISPONIBILIDAD", default=0.15)
+    ),
+    "rendimiento": max(
+        0.0, env.float("MERCHANDISING_PESO_RENDIMIENTO", default=0.20)
+    ),
+}
+MERCHANDISING_MAX_DESTACADOS = max(
+    0, env.int("MERCHANDISING_MAX_DESTACADOS", default=8)
+)
+MERCHANDISING_MAX_OFERTAS = max(0, env.int("MERCHANDISING_MAX_OFERTAS", default=8))
+MERCHANDISING_TOPE_SELECCION = max(
+    1, env.int("MERCHANDISING_TOPE_SELECCION", default=50)
+)
+MERCHANDISING_FACTOR_POOL = max(
+    1, env.int("MERCHANDISING_FACTOR_POOL", default=3)
+)
+MERCHANDISING_DESCUENTO_BASE = min(
+    100.0, max(0.0, env.float("MERCHANDISING_DESCUENTO_BASE", default=10.0))
+)
+MERCHANDISING_DESCUENTO_MAXIMO = min(
+    100.0, max(0.0, env.float("MERCHANDISING_DESCUENTO_MAXIMO", default=40.0))
+)
+MERCHANDISING_PRECIO_MINIMO = max(
+    0.0, env.float("MERCHANDISING_PRECIO_MINIMO", default=10000.0)
+)
+MERCHANDISING_PRECIO_MINIMO_PORCENTAJE = min(
+    1.0, max(0.0, env.float("MERCHANDISING_PRECIO_MINIMO_PORCENTAJE", default=0.5))
+)
+MERCHANDISING_ROTACION_SEGUNDOS = max(
+    1, env.int("MERCHANDISING_ROTACION_SEGUNDOS", default=300)
+)
+MERCHANDISING_REGISTRAR_DECISIONES = env.bool(
+    "MERCHANDISING_REGISTRAR_DECISIONES", default=True
+)
+
 # ── API REST ─────────────────────────────────────────────────────────────────
 # Autenticación por token propio (clientes desacoplados) y por sesión/cookie
 # (misma sesión que usa el sitio y el admin de Django).
@@ -261,6 +344,10 @@ def ttl_token_desde_entorno() -> int:
 
 
 API_TOKEN_TTL_DAYS = ttl_token_desde_entorno()
+
+# Documentación interactiva: abierta en desarrollo por defecto y cerrada en
+# producción salvo que se force con la variable de entorno.
+API_DOCS_HABILITADA = env.bool("API_DOCS_HABILITADA", default=DEBUG)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -275,6 +362,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "api.renderers.EnvelopeJSONRenderer",
     ],
+    "DEFAULT_SCHEMA_CLASS": "api.schema.ApiAutoSchema",
     "DEFAULT_PAGINATION_CLASS": "api.pagination.StandardResultsSetPagination",
     "PAGE_SIZE": 20,
     "EXCEPTION_HANDLER": "api.exceptions.api_exception_handler",
@@ -296,6 +384,41 @@ REST_FRAMEWORK = {
     "COMPACT_JSON": False,
     # Los importes viajan como cadenas decimales para no perder precisión.
     "COERCE_DECIMAL_TO_STRING": True,
+}
+
+# OpenAPI: la generación se hace siempre con `arkane_zone.settings_test`, que
+# fija los `SERVERS` y desactiva el throttling para que el YAML sea determinista.
+_servidor_render = env("RENDER_EXTERNAL_HOSTNAME", default="")
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Arcakane Zone API",
+    "DESCRIPTION": (
+        "API REST v1 de Arcakane Zone. Todas las respuestas exitosas usan el "
+        "sobre `{success: true, data: ...}` y los listados añaden "
+        "`pagination`. Los errores usan `{success: false, error: {code, message}}`. "
+        "La autenticación es `Authorization: Token <clave>` o sesión/cookie."
+    ),
+    "VERSION": "1.0.0",
+    "SCHEMA_PATH_PREFIX": r"/api/v[0-9]",
+    "SERVERS": (
+        [{"url": f"https://{_servidor_render}", "description": "Producción (Render)"}]
+        if _servidor_render
+        else []
+    )
+    + [{"url": "http://localhost:8000", "description": "Desarrollo local"}],
+    # Separa los campos de entrada de los de respuesta (ids/fechas de solo lectura).
+    "COMPONENT_SPLIT_REQUEST": True,
+    # La documentación es herramienta, no un recurso de negocio: se sirve en
+    # /schema/ y /docs/ pero no se incluye en el esquema generado.
+    "SERVE_INCLUDE_SCHEMA": False,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "api.schema.envolver_respuestas",
+    ],
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": True,
+        "tryItOutEnabled": True,
+    },
 }
 
 # CORS: el frontend puede vivir en otro origen (por ejemplo, un dominio
@@ -390,17 +513,17 @@ UNFOLD = {
     "SITE_URL": "/",
     "COLORS": {
         "primary": {
-            "50":  "224 242 254",
-            "100": "186 230 253",
-            "200": "125 211 252",
-            "300": "56  189 248",
-            "400": "14  165 233",
-            "500": "2   132 199",   # acento principal admin (#0284C7)
-            "600": "3   105 161",
-            "700": "7   89  133",
-            "800": "12  74  110",
-            "900": "8   47  73",
-            "950": "5   25  50",
+            "50":  "230 244 255",
+            "100": "204 233 255",
+            "200": "153 211 255",
+            "300": "102 192 244",  # #66C0F4
+            "400": "74  180 245",
+            "500": "26  159 255",  # #1A9FFF acento principal
+            "600": "20  133 214",
+            "700": "21  96  144",
+            "800": "31  79  115",
+            "900": "23  59  87",
+            "950": "16  42  64",
         },
     },
 }

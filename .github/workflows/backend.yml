@@ -38,6 +38,9 @@ jobs:
       - name: Pruebas
         run: .venv/bin/python -m pytest -q
 
+      - name: Contrato OpenAPI sincronizado
+        run: .venv/bin/python scripts/generar_openapi.py --check
+
       - name: Endurecimiento de producción
         env:
           SECRET_KEY: ci-only-secret-key-with-at-least-fifty-characters-and-enough-entropy-1234567890

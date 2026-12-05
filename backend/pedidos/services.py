@@ -1,15 +1,30 @@
 from django.conf import settings
 from django.db import transaction
 
+from api.exceptions import TransicionNoPermitida
 from catalogo.models import OfertaVideojuego
 
-from .models import DetallePedido, Pedido
+from .models import DetallePedido, HistorialEstadoPedido, Pedido
+from .transiciones import (
+    MANUAL,
+    codigos_permitidos_desde,
+    matriz_como_datos,
+    transicion_para,
+)
 
 
 def get_or_create_carrito(usuario) -> Pedido:
-    pedido, _ = Pedido.objects.get_or_create(
+    pedido, creado = Pedido.objects.get_or_create(
         cliente=usuario, estado_id="pendiente"
     )
+    if creado:
+        # La fila inicial es parte del contrato del historial (AZ-S2-BE-13).
+        HistorialEstadoPedido.objects.create(
+            pedido=pedido,
+            estado_id="pendiente",
+            actor=None,
+            observacion="Estado inicial del pedido.",
+        )
     return pedido
 
 
@@ -222,11 +237,157 @@ def quitar_item(usuario, detalle_id: int) -> tuple[bool, str]:
         return False, "Ítem no encontrado."
 
 
+def _reembolsar_y_reponer(pedido: Pedido, actor, observacion: str) -> None:
+    """Efectos de ``pagado -> cancelado``: reposición y reembolso simulado.
+
+    Cada detalle se repone con una ENTRADA compensatoria: ``detalle_pedido=None``
+    y ``movimiento_compensado`` apuntando a la SALIDA original, porque el libro
+    mayor permite un solo movimiento por detalle. La clave determinista y el
+    bloqueo de la fila del pedido evitan reponer dos veces. La ``Venta`` no se
+    toca: sigue siendo el registro contable del cobro original.
+    """
+    from api.inventario_service import registrar_movimiento
+    from inventario.models import MovimientoInventarioOfertaVideojuego
+    from pagos.models import IntentoPago, Venta
+
+    detalles = list(pedido.detalles.select_related("oferta").order_by("pk"))
+    ofertas_ids = sorted({detalle.oferta_id for detalle in detalles})
+    # Pedido ya bloqueado por el servicio; ahora las ofertas, siempre por pk.
+    ofertas = {
+        oferta.pk: oferta
+        for oferta in OfertaVideojuego.objects.select_for_update()
+        .filter(pk__in=ofertas_ids)
+        .order_by("pk")
+    }
+    salidas = {
+        movimiento.detalle_pedido_id: movimiento
+        for movimiento in MovimientoInventarioOfertaVideojuego.objects.filter(
+            detalle_pedido_id__in=[detalle.pk for detalle in detalles],
+            tipo_movimiento__codigo="SALIDA",
+        )
+    }
+    nota = observacion or f"Reposición por cancelación del pedido #{pedido.pk}"
+    for detalle in detalles:
+        registrar_movimiento(
+            oferta=ofertas[detalle.oferta_id],
+            cantidad=detalle.cantidad,
+            tipo_codigo="ENTRADA",
+            motivo_codigo="DEVOLUCION",
+            usuario=actor,
+            detalle_pedido=None,
+            clave_idempotencia=f"devolucion-detalle-{detalle.pk}",
+            observacion=nota,
+            movimiento_compensado=salidas.get(detalle.pk),
+        )
+
+    venta = Venta.objects.filter(pedido_id=pedido.pk).first()
+    importe = venta.total if venta is not None else pedido.total
+    # Nunca se modifica el intento aprobado: el reembolso es una fila nueva.
+    IntentoPago.objects.get_or_create(
+        pedido=pedido,
+        importe=importe,
+        estado_id="reembolsado",
+        referencia=f"RMB-{pedido.pk}",
+        clave_idempotencia=f"reembolso-pedido-{pedido.pk}",
+    )
+
+
+def _mensaje_transicion(actual, solicitado, transicion, origen, solo_desde) -> str:
+    if transicion is None:
+        return (
+            f'La transición de "{actual}" a "{solicitado}" no está en la matriz '
+            "documentada."
+        )
+    if transicion.tipo != origen:
+        return (
+            f'La transición de "{actual}" a "{solicitado}" está reservada al sistema.'
+        )
+    if solo_desde is not None and actual not in solo_desde:
+        return (
+            "La operación solo está permitida desde: "
+            + ", ".join(solo_desde)
+            + "."
+        )
+    return f'La transición de "{actual}" a "{solicitado}" no está permitida.'
+
+
+@transaction.atomic
+def cambiar_estado_pedido(
+    pedido_id,
+    estado_nuevo,
+    *,
+    actor=None,
+    observacion="",
+    origen=MANUAL,
+    solo_desde=None,
+) -> Pedido:
+    """Único punto de cambio de estado del pedido.
+
+    Bloquea el pedido, revalida el estado leído, comprueba la matriz, aplica los
+    efectos de la transición, actualiza la fila y escribe el historial. Toda la
+    secuencia comparte la transacción; el correo, si está activo, se agenda con
+    ``on_commit`` y nunca hace fallar la transición.
+    """
+    if not estado_nuevo:
+        raise TransicionNoPermitida(
+            estado_solicitado=estado_nuevo,
+            detail="El estado solicitado no puede estar vacío.",
+        )
+    bloqueado = (
+        Pedido.objects.select_for_update().select_related("cliente").get(pk=pedido_id)
+    )
+    actual = bloqueado.estado_id
+    transicion = transicion_para(actual, estado_nuevo)
+    permitido = (
+        transicion is not None
+        and transicion.tipo == origen
+        and (solo_desde is None or actual in solo_desde)
+    )
+    if not permitido:
+        raise TransicionNoPermitida(
+            estado_actual=actual,
+            estado_solicitado=estado_nuevo,
+            transiciones_permitidas=codigos_permitidos_desde(actual),
+            matriz=matriz_como_datos(),
+            detail=_mensaje_transicion(actual, estado_nuevo, transicion, origen, solo_desde),
+        )
+
+    if transicion.reembolsar_y_reponer:
+        _reembolsar_y_reponer(bloqueado, actor, observacion)
+
+    bloqueado.estado_id = estado_nuevo
+    bloqueado.save(update_fields=["estado"])
+    HistorialEstadoPedido.objects.create(
+        pedido=bloqueado,
+        estado_id=estado_nuevo,
+        actor=actor,
+        observacion=observacion or "",
+    )
+    from .notificaciones import notificar_cambio_estado
+
+    transaction.on_commit(
+        lambda: notificar_cambio_estado(bloqueado.pk, estado_nuevo)
+    )
+    return bloqueado
+
+
 @transaction.atomic
 def cancelar_pedido(pedido: Pedido) -> tuple[bool, str]:
-    """Cancela un pedido pendiente. Solo opera sobre el propio pedido del usuario."""
-    if pedido.estado_id != "pendiente":
-        return False, "Solo se pueden cancelar pedidos en estado pendiente."
-    pedido.estado_id = "cancelado"
-    pedido.save(update_fields=["estado"])
-    return True, f"Pedido #{pedido.pk} cancelado correctamente."
+    """Contrato histórico de la cancelación del cliente: solo pedidos pendientes."""
+    if Pedido.objects.filter(pk=pedido.pk, estado_id="pendiente").exists():
+        try:
+            cambiar_estado_pedido(
+                pedido.pk,
+                "cancelado",
+                actor=pedido.cliente,
+                observacion="Cancelación del cliente.",
+                origen=MANUAL,
+                solo_desde=("pendiente",),
+            )
+        except TransicionNoPermitida:
+            # Otra transacción ganó la carrera; se conserva el contrato histórico.
+            pass
+        else:
+            pedido.estado_id = "cancelado"
+            return True, f"Pedido #{pedido.pk} cancelado correctamente."
+    return False, "Solo se pueden cancelar pedidos en estado pendiente."

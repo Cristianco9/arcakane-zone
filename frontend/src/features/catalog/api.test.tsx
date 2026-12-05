@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
-import { paginado, videojuegosApi } from "../../test/handlers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { handlers, paginado, videojuegosApi } from "../../test/handlers";
 import { server } from "../../test/server";
 import { useCatalogCategories, useCatalogProducts } from "./api";
 
@@ -15,6 +15,9 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("catalog API", () => {
+  beforeEach(() => {
+    server.resetHandlers(...handlers);
+  });
   it("carga y transforma las respuestas paginadas del catálogo", async () => {
     const { result } = renderHook(
       () => ({

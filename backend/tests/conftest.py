@@ -54,6 +54,7 @@ ESTADOS_INTENTO_PAGO = [
     ("aprobado", "Aprobado"),
     ("rechazado", "Rechazado"),
     ("pendiente", "Pendiente"),
+    ("reembolsado", "Reembolsado"),
 ]
 ESTADOS_PUBLICACION = [
     ("borrador", "Borrador"),

@@ -10,6 +10,8 @@ from django.conf import settings
 from django.contrib.auth import password_validation
 from django.core.exceptions import ObjectDoesNotExist, ValidationError as DjangoValidationError
 from django.db import transaction
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from catalogo.models import (
@@ -24,7 +26,7 @@ from catalogo.models import (
 from cuentas.models import AuditoriaCuenta, Rol, Usuario
 from inventario.models import MotivoMovimientoInventario, MovimientoInventarioOfertaVideojuego
 from pagos.models import IntentoPago, Venta
-from pedidos.models import DetallePedido, EstadoPedido, Pedido
+from pedidos.models import DetallePedido, EstadoPedido, HistorialEstadoPedido, Pedido
 from pedidos.services import motivo_indisponibilidad
 from soporte.models import Contacto
 
@@ -44,6 +46,7 @@ def codigos_estado_pedido():
     return list(EstadoPedido.objects.values_list("codigo", flat=True))
 
 
+@extend_schema_field(OpenApiTypes.INT)
 class _PrimerRelacionadoField(serializers.Field):
     """Campo de compatibilidad: un único id, el primero por nombre.
 
@@ -70,6 +73,7 @@ class _PrimerRelacionadoField(serializers.Field):
             raise serializers.ValidationError("Valor inválido.") from exc
 
 
+@extend_schema_field({"type": "array", "items": {"type": "integer"}})
 class _RelacionadosField(serializers.Field):
     """Lista aditiva de ids, ordenada por nombre de forma determinista."""
 
@@ -296,14 +300,17 @@ class VideojuegoSerializer(serializers.ModelSerializer):
             attrs["generos"] = [genero]
         return attrs
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_categoria_nombre(self, obj):
         primero = _primero_por_nombre(obj.categorias)
         return primero.nombre if primero is not None else None
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_genero_nombre(self, obj):
         primero = _primero_por_nombre(obj.generos)
         return primero.nombre if primero is not None else None
 
+    @extend_schema_field(OpenApiTypes.BOOL)
     def get_disponible(self, obj):
         # Calculado sobre las ofertas precargadas para evitar una consulta por
         # videojuego al serializar el listado.
@@ -366,10 +373,12 @@ class VideojuegoResumenSerializer(serializers.ModelSerializer):
             "activo",
         ]
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_categoria_nombre(self, obj):
         primero = _primero_por_nombre(obj.categorias)
         return primero.nombre if primero is not None else None
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_genero_nombre(self, obj):
         primero = _primero_por_nombre(obj.generos)
         return primero.nombre if primero is not None else None
@@ -419,6 +428,7 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
             "plataforma_snapshot",
         ]
 
+    @extend_schema_field(OfertaEnDetalleSerializer)
     def get_oferta_detalle(self, obj):
         return OfertaEnDetalleSerializer(obj.oferta, context=self.context).data
 
@@ -432,9 +442,11 @@ class CarritoDetalleSerializer(DetallePedidoSerializer):
     class Meta(DetallePedidoSerializer.Meta):
         fields = [*DetallePedidoSerializer.Meta.fields, "disponible", "motivo_no_disponible"]
 
+    @extend_schema_field(OpenApiTypes.BOOL)
     def get_disponible(self, obj):
         return motivo_indisponibilidad(obj) is None
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_motivo_no_disponible(self, obj):
         return motivo_indisponibilidad(obj)
 
@@ -477,6 +489,7 @@ class CarritoSerializer(serializers.ModelSerializer):
             "actualizado_en",
         ]
 
+    @extend_schema_field(OpenApiTypes.INT)
     def get_total_items(self, obj):
         return sum(detalle.cantidad for detalle in obj.detalles.all())
 
@@ -526,6 +539,7 @@ class PedidoSerializer(serializers.ModelSerializer):
             "actualizado_en",
         ]
 
+    @extend_schema_field(PagoResumenSerializer)
     def get_pago(self, obj):
         # El viewset precarga el intento aprobado; fuera de él se usa la
         # propiedad de compatibilidad ``Pedido.pago``.
@@ -538,6 +552,7 @@ class PedidoSerializer(serializers.ModelSerializer):
             return None
         return PagoResumenSerializer(pago, context=self.context).data
 
+    @extend_schema_field(VentaResumenSerializer)
     def get_venta(self, obj):
         venta = getattr(obj, "venta", None)
         if venta is None:
@@ -558,6 +573,63 @@ class PedidoEstadoSerializer(serializers.Serializer):
                 "La única transición permitida por este endpoint es 'cancelado'."
             )
         return value
+
+
+class TransicionPedidoSerializer(serializers.Serializer):
+    """Cuerpo de ``POST /pedidos/{id}/transicion/`` (solo administradores)."""
+
+    estado = serializers.CharField(required=True, allow_blank=False)
+    observacion = serializers.CharField(
+        required=False, allow_blank=True, default=""
+    )
+
+    def validate_estado(self, value):
+        if value not in codigos_estado_pedido():
+            raise serializers.ValidationError(f'"{value}" no es un estado válido.')
+        return value
+
+
+class HistorialEstadoPedidoSerializer(serializers.ModelSerializer):
+    """Fila del historial; ``desde`` se calcula al ordenar el queryset."""
+
+    desde = serializers.SerializerMethodField()
+    hacia = serializers.CharField(source="estado_id", read_only=True)
+    actor = serializers.SerializerMethodField()
+
+    class Meta:
+        model = HistorialEstadoPedido
+        fields = ["desde", "hacia", "fecha", "observacion", "actor"]
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_desde(self, obj):
+        return getattr(obj, "_estado_anterior", None)
+
+    @extend_schema_field(
+        {
+            "type": "object",
+            "properties": {
+                "tipo": {"type": "string", "enum": ["sistema", "cliente", "administracion"]},
+                "id": {"type": "integer"},
+                "usuario": {"type": "string", "nullable": True},
+            },
+        }
+    )
+    def get_actor(self, obj):
+        if obj.actor_id is None:
+            return {"tipo": "sistema", "usuario": None}
+        roles = getattr(obj.actor, "_roles_cargados", None)
+        if roles is None:
+            roles = list(obj.actor.roles.values_list("codigo", flat=True))
+        es_gestion = (
+            obj.actor.is_staff
+            or getattr(obj.actor, "es_administrador", False)
+            or "administrador" in roles
+            or "soporte" in roles
+        )
+        tipo = "administracion" if es_gestion else "cliente"
+        if self.context.get("actor_enmascarado"):
+            return {"tipo": tipo, "usuario": None}
+        return {"tipo": tipo, "id": obj.actor_id, "usuario": obj.actor.username}
 
 
 # ── Pagos y ventas ───────────────────────────────────────────────────────────
@@ -618,6 +690,7 @@ class RolSerializer(serializers.ModelSerializer):
         model = Rol
         fields = ["id", "codigo", "nombre", "descripcion", "activo"]
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_nombre(self, obj):
         return obj.codigo or obj.nombre
 
@@ -652,6 +725,7 @@ class UsuarioSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_rol_nombre(self, obj):
         primero = _primero_por_nombre(obj.roles)
         return primero.codigo if primero is not None else None
@@ -892,6 +966,7 @@ class PerfilSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "username", "rol", "rol_nombre", "roles", "date_joined"]
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_rol_nombre(self, obj):
         primero = _primero_por_nombre(obj.roles)
         return primero.codigo if primero is not None else None
@@ -1054,6 +1129,132 @@ class SolicitudInformacionSerializer(serializers.Serializer):
 
 # ── Inventario (AZ-S2-BE-03) ─────────────────────────────────────────────────
 
+# ── Merchandising dinámico (AZ-S3-BE-01) ─────────────────────────────────────
+
+
+class MerchandisingPeriodoSerializer(serializers.Serializer):
+    dias = serializers.IntegerField()
+    desde = serializers.DateField()
+    hasta = serializers.DateField()
+
+
+class MerchandisingPesosSerializer(serializers.Serializer):
+    unidades = serializers.FloatField()
+    ingresos = serializers.FloatField()
+    disponibilidad = serializers.FloatField()
+    rendimiento = serializers.FloatField()
+
+
+class MerchandisingRotacionSerializer(serializers.Serializer):
+    semilla = serializers.IntegerField()
+    ventana_segundos = serializers.IntegerField()
+
+
+class MerchandisingVideojuegoSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    titulo = serializers.CharField()
+    imagen_url = serializers.CharField(allow_blank=True)
+    portada = serializers.CharField(allow_null=True, required=False)
+
+
+class MerchandisingOfertaInfoSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    plataforma = serializers.IntegerField()
+    plataforma_nombre = serializers.CharField()
+    sku = serializers.CharField()
+    precio_base = serializers.DecimalField(max_digits=10, decimal_places=2)
+    stock = serializers.IntegerField()
+
+
+class MerchandisingComponentesSerializer(serializers.Serializer):
+    unidades = serializers.FloatField()
+    ingresos = serializers.FloatField()
+    disponibilidad = serializers.FloatField()
+    rendimiento = serializers.FloatField()
+
+
+class MerchandisingMetricaOfertaSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    plataforma = serializers.IntegerField()
+    plataforma_nombre = serializers.CharField()
+    unidades_vendidas = serializers.IntegerField()
+    ingresos = serializers.DecimalField(max_digits=12, decimal_places=2)
+    stock = serializers.IntegerField()
+
+
+class MerchandisingMetricasSerializer(serializers.Serializer):
+    unidades_vendidas = serializers.IntegerField()
+    ingresos = serializers.DecimalField(max_digits=12, decimal_places=2)
+    stock_total = serializers.IntegerField()
+    ofertas_disponibles = serializers.IntegerField()
+    ofertas = MerchandisingMetricaOfertaSerializer(many=True)
+
+
+class MerchandisingPromocionSerializer(serializers.Serializer):
+    precio_base = serializers.DecimalField(max_digits=10, decimal_places=2)
+    descuento_porcentaje = serializers.DecimalField(max_digits=5, decimal_places=2)
+    precio_promocional = serializers.DecimalField(max_digits=10, decimal_places=2)
+
+
+class MerchandisingItemSerializer(serializers.Serializer):
+    tipo = serializers.ChoiceField(choices=["destacado", "oferta"])
+    videojuego = MerchandisingVideojuegoSerializer()
+    oferta = MerchandisingOfertaInfoSerializer()
+    puntuacion = serializers.FloatField()
+    componentes = MerchandisingComponentesSerializer()
+    metricas = MerchandisingMetricasSerializer()
+    promocion = MerchandisingPromocionSerializer(allow_null=True, required=False)
+    motivo = serializers.CharField()
+
+
+class MerchandisingSeleccionSerializer(serializers.Serializer):
+    periodo = MerchandisingPeriodoSerializer()
+    pesos = MerchandisingPesosSerializer()
+    rotacion = MerchandisingRotacionSerializer()
+    total_candidatos = serializers.IntegerField()
+    destacados = MerchandisingItemSerializer(many=True)
+    ofertas = MerchandisingItemSerializer(many=True)
+
+
+class MerchandisingQuerySerializer(serializers.Serializer):
+    """Parámetros públicos del motor; se acotan a la configuración vigente."""
+
+    rotacion = serializers.CharField(
+        required=False,
+        allow_blank=False,
+        max_length=100,
+        help_text="Semilla para reproducir una selección concreta.",
+    )
+    periodo_dias = serializers.IntegerField(required=False, min_value=1)
+    limite_destacados = serializers.IntegerField(required=False, min_value=0)
+    limite_ofertas = serializers.IntegerField(required=False, min_value=0)
+
+    def validate(self, attrs):
+        from catalogo.merchandising import ConfiguracionMerchandising
+
+        config = ConfiguracionMerchandising.desde_settings()
+        if (
+            attrs.get("periodo_dias") is not None
+            and attrs["periodo_dias"] > config.periodo_dias_max
+        ):
+            raise serializers.ValidationError(
+                {
+                    "periodo_dias": (
+                        f"El periodo máximo es {config.periodo_dias_max} días."
+                    )
+                }
+            )
+        for campo in ("limite_destacados", "limite_ofertas"):
+            if (
+                attrs.get(campo) is not None
+                and attrs[campo] > config.tope_seleccion
+            ):
+                raise serializers.ValidationError(
+                    {campo: f"El máximo es {config.tope_seleccion}."}
+                )
+        return attrs
+
+
 class MovimientoInventarioSerializer(serializers.ModelSerializer):
     """Movimiento del libro mayor; nunca se escribe desde la API."""
 
@@ -1085,12 +1286,15 @@ class MovimientoInventarioSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_motivo(self, obj):
         return obj.motivo.codigo if obj.motivo_id else None
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_usuario(self, obj):
         return obj.usuario_responsable.username if obj.usuario_responsable_id else None
 
+    @extend_schema_field(OpenApiTypes.INT)
     def get_pedido(self, obj):
         return obj.detalle_pedido.pedido_id if obj.detalle_pedido_id else None
 

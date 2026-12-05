@@ -83,8 +83,28 @@ def _simple(nombre, ruta, regla, nota=""):
     return _entrada(nombre, ruta, {"*": regla}, nota=nota)
 
 
+# En desarrollo (DEBUG=True) la documentación es pública; fuera de DEBUG exige
+# administrador y ``API_DOCS_HABILITADA=False`` la cierra (403) en cualquier
+# entorno. La matriz declara el caso restrictivo: la comprobación automática se
+# ejecuta con DEBUG=False, y la excepción de desarrollo se cubre en
+# ``tests/test_api_openapi.py``. Calcular la regla con settings.DEBUG aquí sería
+# inconsistente: pytest fija DEBUG=False después de importar este módulo.
+_REGLA_DOCUMENTACION = ROL_ADMIN
+
 MATRIZ = [
     _simple("api-root", "", PUBLICO),
+    _simple(
+        "api-schema",
+        "schema/",
+        _REGLA_DOCUMENTACION,
+        nota="Público con DEBUG=True; OpenAPI YAML/JSON; API_DOCS_HABILITADA",
+    ),
+    _simple(
+        "api-docs",
+        "docs/",
+        _REGLA_DOCUMENTACION,
+        nota="Público con DEBUG=True; Swagger UI; API_DOCS_HABILITADA",
+    ),
     _simple("api-health", "health/", PUBLICO),
     _simple("api-health-ready", "health/ready/", PUBLICO),
     _simple("api-not-found", "{ruta}", PUBLICO, nota="JSON 404"),
@@ -182,6 +202,12 @@ MATRIZ = [
         nota="acción `movimientos`",
     ),
     _simple(
+        "catalogo-merchandising",
+        "catalogo/merchandising/",
+        PUBLICO,
+        nota="motor comercial calculado con ventas e inventario",
+    ),
+    _simple(
         "movimiento-inventario-list",
         "inventario/movimientos/",
         ROLES_GESTION_INVENTARIO,
@@ -199,8 +225,26 @@ MATRIZ = [
         AUTENTICADO,
         nota="propietario",
     ),
+    _simple(
+        "pedido-transicion",
+        "pedidos/{pk}/transicion/",
+        ROL_ADMIN,
+        nota="acción `transicion`",
+    ),
+    _simple(
+        "pedido-historial",
+        "pedidos/{pk}/historial/",
+        AUTENTICADO,
+        nota="acción `historial`; admin/soporte o propietario",
+    ),
     _simple("pago-list", "pagos/", AUTENTICADO, nota="propietario"),
     _simple("pago-detail", "pagos/{pk}/", AUTENTICADO, nota="propietario"),
+    _simple(
+        "pago-webhook",
+        "pagos/webhook/",
+        PUBLICO,
+        nota="firma HMAC; sin usuario",
+    ),
     _simple("venta-list", "ventas/", ROL_ADMIN),
     _simple("venta-detail", "ventas/{pk}/", ROL_ADMIN),
     _entrada(

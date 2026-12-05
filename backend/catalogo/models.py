@@ -596,3 +596,119 @@ class OfertaVideojuego(models.Model):
     def disponible(self) -> bool:
         """La oferta es vendible: está publicada y tiene stock."""
         return self.esta_publicada and self.stock > 0
+
+
+class TipoDecisionMerchandising(models.TextChoices):
+    """Sección comercial en la que participó un título (AZ-S3-BE-01)."""
+
+    DESTACADO = "destacado", "Destacado"
+    OFERTA = "oferta", "Oferta"
+
+
+class DecisionMerchandising(models.Model):
+    """Registro auditable de una decisión del motor de merchandising.
+
+    Cada vez que el motor selecciona un título para ``destacados`` u
+    ``ofertas`` deja una fila con la puntuación, sus componentes, el periodo
+    analizado y, cuando aplica, la promoción calculada. El precio base se
+    copia como snapshot: la decisión nunca modifica ``OfertaVideojuego``.
+    """
+
+    creado_en = models.DateTimeField(auto_now_add=True)
+    tipo = models.CharField(max_length=20, choices=TipoDecisionMerchandising.choices)
+    videojuego = models.ForeignKey(
+        Videojuego,
+        on_delete=models.PROTECT,
+        related_name="decisiones_merchandising",
+    )
+    oferta = models.ForeignKey(
+        OfertaVideojuego,
+        on_delete=models.PROTECT,
+        related_name="decisiones_merchandising",
+    )
+    puntuacion = models.DecimalField(max_digits=8, decimal_places=4)
+    componentes = models.JSONField(default=dict)
+    unidades_vendidas = models.PositiveIntegerField(default=0)
+    ingresos = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    stock_total = models.PositiveIntegerField(default=0)
+    precio_base = models.DecimalField(max_digits=10, decimal_places=2)
+    descuento_porcentaje = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0
+    )
+    precio_promocional = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
+    periodo_dias = models.PositiveIntegerField()
+    periodo_desde = models.DateField()
+    periodo_hasta = models.DateField()
+    pesos = models.JSONField(default=dict)
+    semilla = models.BigIntegerField(null=True, blank=True)
+    motivo = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "Decisión de merchandising"
+        verbose_name_plural = "Decisiones de merchandising"
+        ordering = ["-creado_en", "-pk"]
+        indexes = [
+            models.Index(
+                fields=["tipo", "-creado_en"],
+                name="catalogo_dec_tipo_fecha_idx",
+            ),
+            models.Index(
+                fields=["videojuego", "-creado_en"],
+                name="catalogo_dec_vj_fecha_idx",
+            ),
+            models.Index(
+                fields=["oferta", "-creado_en"],
+                name="catalogo_dec_oferta_fecha_idx",
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(puntuacion__gte=0),
+                name="catalogo_dec_puntuacion_nn",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(descuento_porcentaje__gte=0)
+                    & models.Q(descuento_porcentaje__lte=100)
+                ),
+                name="catalogo_dec_descuento_rango",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(precio_base__gte=0),
+                name="catalogo_dec_precio_base_nn",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(precio_promocional__isnull=True)
+                    | models.Q(precio_promocional__gte=0)
+                ),
+                name="catalogo_dec_precio_promo_nn",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(precio_promocional__isnull=True)
+                    | models.Q(precio_promocional__lte=models.F("precio_base"))
+                ),
+                name="catalogo_dec_promo_no_mayor",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(unidades_vendidas__gte=0),
+                name="catalogo_dec_unidades_nn",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(ingresos__gte=0),
+                name="catalogo_dec_ingresos_nn",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(stock_total__gte=0),
+                name="catalogo_dec_stock_nn",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.get_tipo_display()}: {self.videojuego.titulo} "
+            f"({self.puntuacion:.4f})"
+        )

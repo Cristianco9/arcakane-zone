@@ -20,6 +20,50 @@ y se conservaron todos los existentes. Los campos históricos marcados como
 son la forma preferida. El sobre de respuesta y los códigos HTTP de esta guía
 no cambian.
 
+## Documentación interactiva (OpenAPI)
+
+El contrato también se publica como esquema OpenAPI 3.0.3 y Swagger UI. Son
+herramientas que leen las mismas vistas y serializers: no añaden endpoints ni
+cambian el comportamiento de la API.
+
+| Herramienta | Ruta | Uso |
+|---|---|---|
+| Esquema | `GET /api/v1/schema/` | YAML por defecto; `?format=json` para JSON |
+| Swagger UI | `GET /api/v1/docs/` | Pruebas interactivas desde el navegador |
+
+Ambas son públicas con `DEBUG=True`. Con `DEBUG=False` exigen un usuario
+administrador, y `API_DOCS_HABILITADA=False` las cierra con `403` en cualquier
+entorno (el valor por defecto sigue a `DEBUG`). `/schema/` y `/docs/` no se
+incluyen en el esquema generado porque son herramientas, no recursos de negocio.
+La interfaz usa el CDN de `swagger-ui-dist`; no se añade otra dependencia.
+
+El archivo versionado es [`openapi.yaml`](./openapi.yaml): cubre las 92
+operaciones de los 54 recursos de `/api/v1/`, con el sobre `{success, data,
+error}`, la paginación real, la idempotencia, las cabeceras HMAC del webhook y
+ejemplos de petición/respuesta. **No se edita a mano**; se regenera desde
+`backend/`:
+
+```bash
+python scripts/generar_openapi.py          # reescribe docs/api/openapi.yaml
+python scripts/generar_openapi.py --check  # solo comprueba que esté al día
+```
+
+La generación fuerza `DJANGO_SETTINGS_MODULE=arkane_zone.settings_test` (nunca
+lee `backend/.env`), fija los servidores `http://localhost:8000` y
+`https://arkanezone.co`, y falla si drf-spectacular emite errores o advertencias,
+si el esquema no valida o si el YAML desactualizado. Dos generaciones
+consecutivas producen el mismo hash. En CI, `.github/workflows/backend.yml`
+ejecuta `--check` y pide regenerar el archivo si hay diferencias.
+
+- **Postman:** File → Import → selecciona `docs/api/openapi.yaml` (o arrástralo).
+  Se crea una colección con operaciones y ejemplos; define la variable `token` y
+  usa `Authorization: Token {{token}}`. La colección histórica
+  [`Arcakane_Zone.postman_collection.json`](./Arcakane_Zone.postman_collection.json)
+  sigue disponible.
+- **Insomnia:** Create → Import file → `docs/api/openapi.yaml`.
+- **REST Client / IntelliJ HTTP Client:** la colección [`http/`](./http/README.md)
+  incluye un flujo con variables y valores de ejemplo, sin credenciales reales.
+
 ## Salud y trazabilidad
 
 | Ruta | Uso | Respuesta correcta | Respuesta con fallo |
@@ -93,6 +137,8 @@ abajo. Las reglas efectivas por ruta y método son:
 | Ruta | GET | POST | PUT/PATCH | DELETE | Nota |
 |---|---|---|---|---|---|
 | `/api/v1/` | público | público | público | público |  |
+| `/api/v1/schema/` | administrador | administrador | administrador | administrador | Público con DEBUG=True; OpenAPI YAML/JSON; API_DOCS_HABILITADA |
+| `/api/v1/docs/` | administrador | administrador | administrador | administrador | Público con DEBUG=True; Swagger UI; API_DOCS_HABILITADA |
 | `/api/v1/health/` | público | público | público | público |  |
 | `/api/v1/health/ready/` | público | público | público | público |  |
 | `/api/v1/{ruta}` | público | público | público | público | JSON 404 |
@@ -125,13 +171,17 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/catalogo/ofertas/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | acción `movimientos` |
+| `/api/v1/catalogo/merchandising/` | público | público | público | público | motor comercial calculado con ventas e inventario |
 | `/api/v1/inventario/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/inventario/movimientos/{pk}/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/pedidos/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pedidos/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pedidos/{pk}/cancelar/` | autenticado | autenticado | autenticado | autenticado | propietario |
+| `/api/v1/pedidos/{pk}/transicion/` | administrador | administrador | administrador | administrador | acción `transicion` |
+| `/api/v1/pedidos/{pk}/historial/` | autenticado | autenticado | autenticado | autenticado | acción `historial`; admin/soporte o propietario |
 | `/api/v1/pagos/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pagos/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
+| `/api/v1/pagos/webhook/` | público | público | público | público | firma HMAC; sin usuario |
 | `/api/v1/ventas/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/ventas/{pk}/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/soporte/contactos/` | administrador, soporte, cliente | público | administrador, soporte | administrador, soporte | propietario |
@@ -360,6 +410,75 @@ rellena el desarrollador, y `catalogo.0019_fichas_catalogo_real` actualiza las
 descripciones en español y los géneros del fixture. El frontend
 usa `imagen_url` como `cover` y cae a una portada local si la URL no responde.
 
+### Merchandising dinámico
+
+`GET /api/v1/catalogo/merchandising/` devuelve dos secciones calculadas con
+ventas consolidadas e inventario real: `destacados` (mejor rendimiento) y
+`ofertas` (bajo movimiento, con una promoción calculada). Es público y admite
+`rotacion` (semilla para reproducir una selección), `periodo_dias` y
+`limite_destacados`/`limite_ofertas`; los topes efectivos los fija el servidor.
+
+La selección es ponderada dentro de un *pool* acotado: rota entre peticiones sin
+perder relevancia comercial y un mismo título nunca aparece en ambas secciones.
+Solo se consideran ofertas publicadas, con stock y de títulos activos. La
+promoción parte siempre de `precio_vigente` y respeta el descuento máximo y el
+precio mínimo configurados; **nunca modifica el precio base ni se acumula**.
+Cada decisión queda auditada en `DecisionMerchandising` (visible en el admin
+como bitácora de solo lectura) con la puntuación, sus componentes y el periodo.
+
+Ejemplo abreviado de respuesta:
+
+```json
+{
+  "success": true,
+  "data": {
+    "periodo": { "dias": 30, "desde": "2026-11-03", "hasta": "2026-12-03" },
+    "pesos": {
+      "unidades": 0.35,
+      "ingresos": 0.3,
+      "disponibilidad": 0.15,
+      "rendimiento": 0.2
+    },
+    "rotacion": { "semilla": 1, "ventana_segundos": 300 },
+    "total_candidatos": 42,
+    "destacados": [
+      {
+        "tipo": "destacado",
+        "videojuego": { "id": 1, "titulo": "ELDEN RING" },
+        "puntuacion": 0.9123,
+        "componentes": {
+          "unidades": 1.0,
+          "ingresos": 0.87,
+          "disponibilidad": 0.4,
+          "rendimiento": 0.95
+        },
+        "promocion": null
+      }
+    ],
+    "ofertas": [
+      {
+        "tipo": "oferta",
+        "videojuego": { "id": 7, "titulo": "Juego de bajo movimiento" },
+        "oferta": { "id": 9, "precio_base": "100000.00", "stock": 12 },
+        "puntuacion": 0.0412,
+        "promocion": {
+          "precio_base": "100000.00",
+          "descuento_porcentaje": "35.00",
+          "precio_promocional": "65000.00"
+        }
+      }
+    ]
+  }
+}
+```
+
+La configuración se define con `MERCHANDISING_PERIODO_DIAS`,
+`MERCHANDISING_PESOS` (o una variable por peso), `MERCHANDISING_MAX_DESTACADOS`,
+`MERCHANDISING_MAX_OFERTAS`, `MERCHANDISING_DESCUENTO_BASE`,
+`MERCHANDISING_DESCUENTO_MAXIMO`, `MERCHANDISING_PRECIO_MINIMO`,
+`MERCHANDISING_PRECIO_MINIMO_PORCENTAJE`, `MERCHANDISING_FACTOR_POOL`,
+`MERCHANDISING_ROTACION_SEGUNDOS` y `MERCHANDISING_REGISTRAR_DECISIONES`.
+
 ### Carrito
 
 | Método | Ruta | Cuerpo |
@@ -402,31 +521,177 @@ transición devuelve `409 Conflict`. Los textos de `estado` (`pendiente`,
 estados. El detalle incluye `pago` —el intento aprobado, o `null` si no lo
 hay— y la lista aditiva `intentos_pago` con todos los intentos.
 
+#### Ciclo de vida y transiciones administrativas (AZ-S2-BE-13)
+
+Matriz única (`backend/pedidos/transiciones.py`, espejo del ADR AZ-S1-17):
+
+| Desde | Hacia | Quién | Efecto |
+|---|---|---|---|
+| `pendiente` | `pagado` | sistema (pago aprobado) | descuenta stock y crea `Venta` |
+| `pendiente` | `cancelado` | manual (`PATCH`/`cancelar/`) | sin efectos de stock |
+| `pagado` | `cancelado` | administrador | reembolso + reposición; `cancelado` es terminal |
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| `POST` | `/api/v1/pedidos/{id}/transicion/` | solo `administrador` |
+| `GET` | `/api/v1/pedidos/{id}/historial/` | admin/soporte (cualquiera) o cliente propietario |
+
+Cuerpo de la transición: `{ "estado": "cancelado", "observacion": "Devolución" }`.
+Responde `200` con el mismo `PedidoSerializer` de `GET /pedidos/{id}/`.
+Errores: `400 datos_invalidos` si falta el estado o no está en el catálogo;
+`401`/`403` por RBAC; `404 no_encontrado` si el pedido no existe; y `409
+transicion_no_permitida` si la fila no está en la matriz o es reservada al
+sistema (por ejemplo intentar `pendiente → pagado` desde esta ruta). En ese
+`409`, `error.details` incluye `estado_actual`, `estado_solicitado`,
+`transiciones_permitidas` (destinos del estado actual) y `matriz` (matriz
+completa). Cancelar dos veces —o en carrera— devuelve `409` sin repetir efectos.
+
+Cancelar un pedido `pagado` repone el stock con una `ENTRADA` del libro mayor por
+cada detalle, con motivo `DEVOLUCION`, usuario responsable y clave
+`devolucion-detalle-<id>`; la entrada referencia la `SALIDA` original mediante
+`movimiento_compensado` y no apunta al detalle (el ledger solo admite un
+movimiento por detalle). El reembolso simulado crea un `IntentoPago` NUEVO con
+estado `reembolsado`, referencia `RMB-<pedido>` y el mismo importe que la venta;
+el intento `aprobado` y la `Venta` se conservan. Dashboard y reportes de ventas
+excluyen los pedidos cancelados.
+
+El historial se ordena por `fecha` y expone `desde` (`null` en la fila inicial),
+`hacia`, `fecha`, `observacion` y `actor` (`{tipo, id, usuario}`). Administrador
+y soporte ven el usuario; el cliente propietario solo ve `{tipo, usuario: null}`
+con `tipo` en `cliente`, `sistema` o `administracion`. Otro cliente recibe `404`.
+
+El correo es opcional: con `PEDIDOS_NOTIFICAR_CAMBIOS=True` se envía texto y
+HTML en español en cada transición usando la configuración `EMAIL_*`; se agenda
+con `on_commit` y un fallo de envío solo se registra en el log, sin revertir la
+transición. Las plantillas no incluyen datos sensibles de pago.
+
 ### Pagos y ventas
 
 | Método | Ruta | Notas |
 |---|---|---|
 | `GET` | `/api/v1/pagos/` | Pagos propios; admin ve todos |
 | `GET` | `/api/v1/pagos/{id}/` | Detalle |
-| `POST` | `/api/v1/pagos/` | `{ "pedido": 1 }`; procesa el pago simulado |
+| `POST` | `/api/v1/pagos/` | `{ "pedido": 1 }`; cabecera opcional `Idempotency-Key` |
 | `GET` | `/api/v1/ventas/` | Solo administrador; filtros `desde`, `hasta`, `cliente` |
 
-Antes de cobrar se revalida el carrito **sin modificarlo**. Si el precio, el
-stock, la publicación o el estado activo del título cambiaron desde la última
-consulta de `/carrito/`, la respuesta es `409 Conflict` con
-`error.details.ajustes` (misma forma que las `advertencias` del carrito) y
-`error.details.errores` con los mensajes legibles. No se crea ningún
-`IntentoPago`: el cliente debe volver a `GET /carrito/` para ver los precios
-sincronizados y reintentar el pago.
+`POST /pagos/` responde `201 Created` cuando el cobro se aprueba (descuenta el
+stock y escribe su movimiento) y `402 Payment Required` con
+`error.code = pago_rechazado` cuando la pasarela simulada lo deniega: el pedido
+sigue pendiente, no hay descuento de stock y el intento se devuelve en
+`error.details`. Antes de cobrar se revalida el carrito **sin modificarlo**
+dentro de la misma transacción; si el precio, el stock, la publicación o el
+estado activo del título cambiaron desde la última consulta de `/carrito/`, la
+respuesta es `409 Conflict` con `error.details.ajustes` (misma forma que las
+`advertencias` del carrito) y `error.details.errores` con los mensajes legibles,
+sin crear `IntentoPago`. El cliente debe volver a `GET /carrito/` para ver los
+precios sincronizados y reintentar.
 
-Un pago rechazado devuelve `402 Payment Required` con el registro del intento en
-`error.details`. El pedido permanece pendiente y el pago puede reintentarse; un
-rechazo ya no bloquea los intentos posteriores. Con varios intentos para el
-mismo pedido, `POST /pagos/` devuelve el último (el aprobado cuando el pago se
-completó): `monto` conserva su nombre histórico y se mapea desde
-`IntentoPago.importe`, mientras el pedido expone el aprobado en `pago` y todos
-en `intentos_pago`. Los textos de `estado` (`aprobado`, `rechazado`,
-`pendiente`) también provienen del `codigo` del catálogo.
+El `POST` de pagos no devuelve `200` (el `200` queda para transiciones como la
+cancelación de pedidos): responde `201`, `402`, `409` o `400` según el caso.
+Otros `409` del cobro usan códigos estables: `pedido_ya_pagado` (ya cobrado),
+`pedido_no_pagable` (cancelado u otro estado), `clave_idempotencia_en_uso`
+(clave usada en otro pedido) y `conflicto` (sin unidades, mensaje «Sin stock
+suficiente…»). Las entradas inválidas, incluida una `Idempotency-Key` vacía o
+demasiado larga, responden `400` con `error.code = datos_invalidos`.
+
+**`Idempotency-Key` (opcional).** Cadena no vacía de hasta 200 caracteres
+contando el prefijo `u<id>:` que la liga al usuario autenticado; la misma clave
+solo vale para un pedido. Repetir clave y pedido devuelve la respuesta
+**original** (mismo código y mismo cuerpo, reconstruidos desde el
+`IntentoPago`) sin crear intento, venta ni movimiento, y añade la cabecera
+`Idempotent-Replayed: true`. Repetir la clave en otro pedido da el `409`
+`clave_idempotencia_en_uso`. La clave se consume con el resultado: para
+reintentar tras un `402`, envía una clave nueva u omítela; cada reintento crea
+un `IntentoPago` NUEVO con referencia única y un intento aprobado nunca se
+modifica. Sin clave no hay repetición: un pedido ya pagado responde el `409`
+`pedido_ya_pagado`.
+
+Con varios intentos para el mismo pedido, `POST /pagos/` devuelve el último (el
+aprobado cuando el pago se completó): `monto` conserva su nombre histórico y se
+mapea desde `IntentoPago.importe`, mientras el pedido expone el aprobado en
+`pago` y todos en `intentos_pago`. Los textos de `estado` (`aprobado`,
+`rechazado`, `pendiente`) también provienen del `codigo` del catálogo. El cobro
+y la cancelación toman el bloqueo de la fila del pedido: si llegan a la vez,
+gana el primero y el otro recibe `409` sin efectos. Intento, venta, estado,
+stock y movimientos se escriben en una sola transacción. Las pruebas de
+concurrencia requieren PostgreSQL: `select_for_update` no bloquea en SQLite y
+se omiten explícitamente en otros motores.
+
+#### Pasarela de pago
+
+El servicio de pagos solo habla con la interfaz `pagos.pasarelas.PasarelaPago`
+(`crear_cobro`, `consultar`, `verificar_firma`). El proveedor se elige por
+configuración; añadir uno nuevo no requiere cambiar la lógica de pedidos.
+
+| Variable | Defecto | Significado |
+|---|---|---|
+| `PAGOS_PROVEEDOR` | `simulado` | Nombre del proveedor registrado; desconocido ⇒ error `pagos.E001` en `manage.py check`. |
+| `PAGOS_SIMULADO_MODO` | `tasa` | `tasa`, `aprobar` (siempre aprueba) o `rechazar` (siempre rechaza). |
+| `PAGOS_TASA_APROBACION` | `0.9` | Probabilidad de aprobación en modo `tasa`; debe estar entre 0 y 1. |
+| `PAGOS_SIMULADO_SEMILLA` | `arkane-zone-v1` | Semilla del hash estable; no puede estar vacía. |
+| `PAGOS_SIMULADO_DIFERIDO` | `False` | El cobro queda `pendiente` y se resuelve en el webhook. |
+| `PAGOS_WEBHOOK_SECRETO` | *(vacío)* | Secreto HMAC; sin él el webhook rechaza todo (falla cerrado). |
+| `PAGOS_WEBHOOK_TOLERANCIA_SEGUNDOS` | `300` | Desviación máxima aceptada en `X-Firma-Timestamp`. |
+
+El proveedor simulado no usa aleatoriedad: calcula
+`SHA256(f"{semilla}|{pedido_id}|{numero_intento}")`, compara los primeros 16
+hexadecimales (como entero sobre 2^64) con `PAGOS_TASA_APROBACION` y usa
+`SIM-<16 hex en mayúsculas>` como referencia. La misma semilla, pedido e intento
+dan siempre el mismo resultado, reproducible en demos.
+
+#### Webhook de pagos
+
+`POST /api/v1/pagos/webhook/` es público (sin usuario, sin CSRF) y aplica los
+throttles globales. Su única autenticación es la firma: HMAC-SHA256 en hexadecimal
+de `<timestamp>.<cuerpo crudo>`, con `PAGOS_WEBHOOK_SECRETO`, enviada en
+`X-Firma-Pago` y `X-Firma-Timestamp`; se compara con `hmac.compare_digest`. Fuera
+de tolerancia, ausente o con secreto sin configurar ⇒ `401 firma_invalida`.
+
+Cuerpo JSON: `id_evento` (cadena), `tipo` (`pago.aprobado` o `pago.rechazado`),
+`referencia` (la del `IntentoPago`) y datos opcionales. Solo un intento
+`pendiente` cambia de estado; el evento repetido responde `200` con
+`ya_procesado: true` y `Idempotent-Replayed: true`, y uno contradictorio sobre
+un estado final responde `409` sin modificar nada.
+
+Firma reproducible (el cuerpo enviado debe ser **exactamente** el que se firma):
+
+```python
+import hashlib, hmac, json, time
+
+cuerpo = json.dumps(
+    {"id_evento": "evt-1", "tipo": "pago.aprobado", "referencia": "SIM-1234567890ABCDEF"},
+    separators=(",", ":"),
+).encode()
+marca = str(int(time.time()))
+firma = hmac.new(
+    b"reemplaza-por-el-secreto-real", marca.encode() + b"." + cuerpo, hashlib.sha256
+).hexdigest()
+print(marca, firma, cuerpo.decode())
+```
+
+```bash
+curl -i -X POST http://localhost:8000/api/v1/pagos/webhook/ \
+  -H 'Content-Type: application/json' \
+  -H "X-Firma-Timestamp: $MARCA" -H "X-Firma-Pago: $FIRMA" \
+  --data-binary "$CUERPO"
+```
+
+| Código | `error.code` / respuesta | Ejemplo |
+|---|---|---|
+| `200` | `data.ya_procesado` | `{"success": true, "data": {"id_evento": "evt-1", "ya_procesado": false}}` |
+| `400` | `datos_invalidos` | `{"success": false, "error": {"code": "datos_invalidos", "message": "Datos de entrada inválidos."}}` |
+| `401` | `firma_invalida` | `{"success": false, "error": {"code": "firma_invalida", "message": "La firma del evento de pago no es válida."}}` |
+| `404` | `intento_no_encontrado` | `{"success": false, "error": {"code": "intento_no_encontrado", "message": "El intento de pago referenciado no existe."}}` |
+| `409` | `evento_conflictivo` | `{"success": false, "error": {"code": "evento_conflictivo", "message": "El evento contradice el estado actual del intento de pago."}}` |
+
+#### Modo diferido
+
+Con `PAGOS_SIMULADO_DIFERIDO=True`, `POST /api/v1/pagos/` responde `202 Accepted`
+con el intento `pendiente`; el pedido sigue pendiente y no hay descuento de stock,
+movimiento ni venta hasta que llega el webhook. Para demostrarlo: configura la
+variable y un secreto, reinicia el backend, paga un pedido, copia la
+`referencia` de la respuesta, firma un evento `pago.aprobado` con el script
+anterior y envíalo al webhook; la venta y el movimiento se crean una sola vez.
 
 ### Inventario (solo administrador)
 
@@ -611,6 +876,7 @@ Las pruebas específicas de la API están en:
 - `tests/test_api_reportes_soporte.py`
 - `tests/test_api_usuarios_ventas.py`
 - `tests/test_api_contrato_modelo_normalizado.py`
+- `tests/test_api_openapi.py` (esquema, YAML versionado, acceso a `/docs/` y sobre)
 
 ## Compatibilidad con el sitio HTML
 
