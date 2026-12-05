@@ -11,6 +11,8 @@ const navItems = [
   { label: "Ventas", to: routes.adminVentas, end: true },
   { label: "Inventario", to: routes.adminInventario, end: true },
   { label: "Videojuegos", to: routes.adminVideojuegos, end: true },
+  { label: "Usuarios", to: routes.adminUsers, end: true },
+  { label: "Roles", to: routes.adminRoles, end: true },
 ];
 
 export function AdminLayout() {
@@ -38,7 +40,7 @@ export function AdminLayout() {
               </NavLink>
             </div>
 
-            <nav aria-label="Navegación administrativa" className="hidden items-center gap-1 md:flex">
+            <nav aria-label="Navegación administrativa" className="hidden items-center gap-1 lg:flex">
               {navItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -79,7 +81,7 @@ export function AdminLayout() {
               </button>
             </div>
           </div>
-          <nav aria-label="Navegación administrativa móvil" className="flex gap-1 overflow-x-auto px-4 pb-3 md:hidden">
+          <nav aria-label="Navegación administrativa móvil" className="flex gap-1 overflow-x-auto px-4 pb-3 lg:hidden">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}

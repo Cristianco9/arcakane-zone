@@ -7,6 +7,7 @@ import { useAuth } from "../../auth/AuthContext";
 
 const destinations: readonly string[] = [
   routes.adminDashboard, routes.adminVentas, routes.adminInventario, routes.adminVideojuegos,
+  routes.adminUsers, routes.adminRoles,
 ];
 
 function returnPath(from: unknown) {

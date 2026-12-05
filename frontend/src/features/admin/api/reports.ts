@@ -6,35 +6,12 @@ import type {
   VideojuegosResponse,
 } from "../types";
 
-const API_BASE = "/api/v1";
-export interface ReportRequest {
-  token: string;
-  signal: AbortSignal;
-}
+import { requestAdmin, type AdminRequest } from "./client";
 
-async function fetchAdmin<T>({ token, signal }: ReportRequest, path: string, params?: Record<string, string | undefined>): Promise<T> {
-  const url = new URL(`${API_BASE}${path}`, window.location.origin);
-  if (params) {
-    for (const [key, value] of Object.entries(params)) {
-      if (value) url.searchParams.set(key, value);
-    }
-  }
+export type ReportRequest = AdminRequest;
 
-  const headers: Record<string, string> = { Accept: "application/json" };
-  headers.Authorization = `Token ${token}`;
-
-  const res = await fetch(url.toString(), { headers, credentials: "omit", cache: "no-store", signal });
-  const body = (await res.json().catch(() => null)) as ApiEnvelope<T> | null;
-
-  if (!res.ok || !body?.success) {
-    const message =
-      (body && typeof body === "object" && "error" in body
-        ? String((body as { error?: { message?: string } }).error?.message ?? "")
-        : "") || `Error al cargar ${path} (HTTP ${res.status}).`;
-    const error = new Error(message) as Error & { status?: number };
-    error.status = res.status;
-    throw error;
-  }
+async function fetchAdmin<T>(request: ReportRequest, path: string, params?: Record<string, string | undefined>): Promise<T> {
+  const body = await requestAdmin(request, path, { params }) as ApiEnvelope<T>;
 
   if (body.pagination) {
     return { ...body.data, pagination: body.pagination } as T;

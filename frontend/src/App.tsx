@@ -11,6 +11,8 @@ import { AuthProvider } from "./features/auth/AuthContext";
 import { CartProvider } from "./features/cart";
 import { ThemeProvider } from "./features/theme/ThemeContext";
 
+const AdminUsersPage = lazy(() => import("./features/admin/pages/AdminUsersPage").then(m => ({ default: m.AdminUsersPage })));
+const AdminRolesPage = lazy(() => import("./features/admin/pages/AdminRolesPage").then(m => ({ default: m.AdminRolesPage })));
 const AdminLayout = lazy(() =>
   import("./features/admin/layout/AdminLayout").then((m) => ({ default: m.AdminLayout })),
 );
@@ -45,6 +47,8 @@ export function App() {
                   <Route path={routes.adminLogin} element={<AdminLoginPage />} />
                   <Route path="/admin/*" element={<AdminLayout />}>
                     <Route index element={<AdminDashboardPage />} />
+                    <Route path="usuarios" element={<AdminUsersPage />} />
+                    <Route path="roles" element={<AdminRolesPage />} />
                     <Route path="ventas" element={<AdminVentasPage />} />
                     <Route path="inventario" element={<AdminInventarioPage />} />
                     <Route path="videojuegos" element={<AdminVideojuegosPage />} />

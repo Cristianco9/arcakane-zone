@@ -304,6 +304,11 @@ def test_no_se_elimina_un_rol_en_uso_ni_un_rol_base(
     usuario_cliente.roles.add(en_uso)
     cliente = _auth(usuario_admin)
 
+    listado = {rol["id"]: rol for rol in cliente.get(ROLES_URL).json()["data"]}
+    assert listado[en_uso.pk]["etiqueta"] == "En uso"
+    assert listado[en_uso.pk]["tiene_usuarios"] is True
+    assert listado[rol_cliente.pk]["es_base"] is True
+
     respuesta_en_uso = cliente.delete(f"{ROLES_URL}{en_uso.pk}/")
     respuesta_base = cliente.delete(f"{ROLES_URL}{rol_cliente.pk}/")
 

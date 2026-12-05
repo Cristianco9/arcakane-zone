@@ -685,10 +685,18 @@ class RolSerializer(serializers.ModelSerializer):
     """
 
     nombre = serializers.SerializerMethodField()
+    etiqueta = serializers.CharField(source="nombre", read_only=True)
+    es_base = serializers.SerializerMethodField()
+    tiene_usuarios = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Rol
-        fields = ["id", "codigo", "nombre", "descripcion", "activo"]
+        fields = ["id", "codigo", "nombre", "etiqueta", "descripcion", "activo", "es_base", "tiene_usuarios"]
+
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_es_base(self, obj):
+        from .cuentas_service import ROLES_BASE
+        return obj.codigo in ROLES_BASE
 
     @extend_schema_field(OpenApiTypes.STR)
     def get_nombre(self, obj):
