@@ -135,6 +135,7 @@ MATRIZ = [
     ),
     _simple("reporte-videojuegos", "reportes/videojuegos/", ROL_ADMIN),
     _simple("reporte-comercial", "reportes/comercial/", ROL_ADMIN),
+    _simple("reporte-comportamiento", "reportes/comportamiento/", ROL_ADMIN, nota="metricas anonimas de navegacion"),
     _simple("soporte-mayor-informacion", "soporte/mayor-informacion/", PUBLICO),
     _entrada(
         "categoria-list",
@@ -214,6 +215,12 @@ MATRIZ = [
         "catalogo/escaparate/",
         PUBLICO,
         nota="escaparate dinamico de portada (destacados/ofertas/novedades)",
+    ),
+    _simple(
+        "analitica-eventos",
+        "analitica/eventos/",
+        PUBLICO,
+        nota="ingesta anonima de eventos con consentimiento",
     ),
     _simple(
         "movimiento-inventario-list",

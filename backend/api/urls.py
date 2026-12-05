@@ -31,6 +31,7 @@ from .views.catalogo import (
 )
 from .views.inventario import AjusteInventarioView, MovimientoInventarioViewSet
 from .views.merchandising import EscaparateView, MerchandisingView
+from .views.analitica import RegistrarEventosNavegacionView, ReporteComportamientoView
 from .views.pagos import PagoViewSet, PagoWebhookView, VentaViewSet
 from .views.pedidos import PedidoTransicionView, PedidoViewSet
 from .views.reportes import (
@@ -73,6 +74,11 @@ urlpatterns = [
         "catalogo/escaparate/",
         EscaparateView.as_view(),
         name="catalogo-escaparate",
+    ),
+    path(
+        "analitica/eventos/",
+        RegistrarEventosNavegacionView.as_view(),
+        name="analitica-eventos",
     ),
     # Documentación interactiva (acceso gobernado por API_DOCS_HABILITADA/DEBUG).
     path("schema/", SchemaView.as_view(), name="api-schema"),
@@ -130,6 +136,11 @@ urlpatterns = [
         "reportes/comercial/",
         ReporteComercialView.as_view(),
         name="reporte-comercial",
+    ),
+    path(
+        "reportes/comportamiento/",
+        ReporteComportamientoView.as_view(),
+        name="reporte-comportamiento",
     ),
     # Soporte
     path(
