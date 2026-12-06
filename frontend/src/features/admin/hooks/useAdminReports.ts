@@ -26,8 +26,9 @@ function useReport<T>(key: string[], load: (request: ReportRequest) => Promise<T
   });
 }
 
-export function useDashboardReport() {
-  return useReport(["dashboard"], fetchDashboard);
+export function useDashboardReport(params: { desde?: string; hasta?: string } = {}) {
+  return useReport(["dashboard", params.desde ?? "", params.hasta ?? ""],
+    (request) => fetchDashboard(request, params));
 }
 
 export function useVentasReport(params: { desde?: string; hasta?: string }) {

@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatPrice } from "./format";
+import { formatDate, formatNumber, formatPrice } from "./format";
 
 describe("formatPrice", () => {
   it("formats a price as Colombian pesos with thousands separators", () => {
     expect(formatPrice(89000)).toBe("$89.000");
+  });
+});
+
+describe("formatNumber", () => {
+  it("formats a count with Colombian thousands separators", () => {
+    expect(formatNumber(1234567)).toBe("1.234.567");
   });
 });
 
