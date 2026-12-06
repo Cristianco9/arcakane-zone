@@ -170,6 +170,18 @@ MATRIZ = [
         {"GET": PUBLICO, "*": ROLES_GESTION_CATALOGO},
     ),
     _entrada(
+        "estado-publicacion-list",
+        "catalogo/estados-publicacion/",
+        {"GET": PUBLICO, "*": ROLES_GESTION_CATALOGO},
+        nota="catálogo de estados editoriales, solo lectura",
+    ),
+    _entrada(
+        "estado-publicacion-detail",
+        "catalogo/estados-publicacion/{pk}/",
+        {"GET": PUBLICO, "*": ROLES_GESTION_CATALOGO},
+        nota="catálogo de estados editoriales, solo lectura",
+    ),
+    _entrada(
         "videojuego-list",
         "catalogo/videojuegos/",
         {"GET": PUBLICO, "*": ROLES_GESTION_CATALOGO},
@@ -189,6 +201,15 @@ MATRIZ = [
         },
         nota="acción `ofertas` (GET público)",
         accion="ofertas",
+    ),
+    _simple(
+        "videojuego-registro-integral",
+        "catalogo/videojuegos/registro-integral/",
+        ROL_ADMIN,
+        nota=(
+            "acción `registro_integral` (solo POST); alta atómica solo admin "
+            "(AZ-S3-BE-10)"
+        ),
     ),
     _entrada(
         "oferta-list",

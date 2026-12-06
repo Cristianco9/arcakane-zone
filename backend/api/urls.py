@@ -26,6 +26,7 @@ from .views.carrito import CarritoConfirmarView, CarritoItemDetalleView, Carrito
 from .views.documentacion import SchemaView, SwaggerView
 from .views.catalogo import (
     CategoriaViewSet,
+    EstadoPublicacionViewSet,
     GeneroViewSet,
     OfertaVideojuegoViewSet,
     PlataformaViewSet,
@@ -50,6 +51,11 @@ router = SimpleRouter(trailing_slash=True)
 router.register("catalogo/categorias", CategoriaViewSet, basename="categoria")
 router.register("catalogo/plataformas", PlataformaViewSet, basename="plataforma")
 router.register("catalogo/generos", GeneroViewSet, basename="genero")
+router.register(
+    "catalogo/estados-publicacion",
+    EstadoPublicacionViewSet,
+    basename="estado-publicacion",
+)
 router.register("catalogo/videojuegos", VideojuegoViewSet, basename="videojuego")
 router.register("catalogo/ofertas", OfertaVideojuegoViewSet, basename="oferta")
 router.register(
