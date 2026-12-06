@@ -85,6 +85,10 @@ def test_migracion_backfill_referencias_vacias_y_historial_inicial(usuario_clien
         assert h.first().actor_id is None
         assert "Estado vigente al migrar (AZ-S1-19)" in h.first().observacion
 
+    # Deja el esquema en la última migración para que el teardown de
+    # PostgreSQL pueda truncar todas las tablas sin romper por FKs históricas.
+    _migrate()
+
 
 @pytest.mark.django_db(transaction=True)
 def test_migracion_aborta_con_referencias_duplicadas_no_vacias(usuario_cliente):
