@@ -7,6 +7,8 @@ const moneyFormatter = new Intl.NumberFormat("es-CO", {
   maximumFractionDigits: 2,
 });
 
+const countFormatter = new Intl.NumberFormat("es-CO");
+
 const dateFormatter = new Intl.DateTimeFormat("es-CO", {
   day: "numeric",
   month: "long",
@@ -22,6 +24,10 @@ export function formatPrice(price: number): string {
 export function formatMoney(value: number | string): string {
   const numero = typeof value === "number" ? value : Number(value);
   return `$${moneyFormatter.format(Number.isFinite(numero) ? numero : 0)}`;
+}
+
+export function formatNumber(value: number): string {
+  return countFormatter.format(value);
 }
 
 export function formatDate(date: string): string {

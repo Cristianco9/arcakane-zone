@@ -11,7 +11,7 @@
 @rolId = 2
 
 ### 1. Login de administrador: copia data.token a @adminToken
-POST {{baseUrl}}/auth/login/
+POST {{baseUrl}}/auth/admin/login/
 Content-Type: application/json
 
 {

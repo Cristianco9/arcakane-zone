@@ -14,6 +14,7 @@ import { HomePage } from "./HomePage";
 
 describe("HomePage", () => {
   beforeEach(() => {
+    localStorage.clear();
     server.use(videojuegosHandler(), emptyCartHandler(), addToCartHandler());
   });
 
@@ -40,6 +41,14 @@ describe("HomePage", () => {
 
   it("Agregar desde una tarjeta actualiza el contador del carrito en la cabecera", async () => {
     const user = userEvent.setup();
+    // El carrito exige sesión en el backend: simulamos un usuario autenticado.
+    localStorage.setItem(
+      "arkanezone.auth.session",
+      JSON.stringify({
+        token: "token-de-prueba",
+        usuario: { id: 1, username: "cliente", email: "cliente@example.com" },
+      }),
+    );
     renderHome(
       <>
         <SiteHeader />

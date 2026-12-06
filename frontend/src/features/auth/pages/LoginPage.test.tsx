@@ -72,7 +72,7 @@ describe("LoginPage (WF-05)", () => {
     expect(iniciarSesionMock).not.toHaveBeenCalled();
   });
 
-  it("envía credenciales, guarda sesión y redirige al perfil por defecto", async () => {
+  it("envía credenciales, guarda sesión y redirige al catálogo por defecto", async () => {
     const user = userEvent.setup();
     iniciarSesionMock.mockResolvedValue({
       token: "tok-1",
@@ -92,7 +92,7 @@ describe("LoginPage (WF-05)", () => {
       }),
     );
     await waitFor(() => expect(setSessionMock).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText("Perfil destino")).toBeInTheDocument();
+    expect(await screen.findByText("Catalogo destino")).toBeInTheDocument();
   });
 
   it("redirige a la ruta protegida solicitada cuando el login es exitoso", async () => {
@@ -163,7 +163,7 @@ describe("LoginPage (WF-05)", () => {
     authUser = { id: 1, username: "ana", email: "a@b.c", first_name: "Ana", last_name: "G" };
     renderPagina();
 
-    expect(screen.getByText("Perfil destino")).toBeInTheDocument();
+    expect(screen.getByText("Catalogo destino")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Usuario o correo/i)).not.toBeInTheDocument();
   });
 });

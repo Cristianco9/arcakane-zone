@@ -167,3 +167,6 @@ class BloqueoLoginThrottle(BaseThrottle):
         if restante:
             raise BloqueoLogin(wait=restante)
         return True
+
+class AnaliticaEventosRateThrottle(ScopeFijoRateThrottle):
+    scope = "analitica_eventos"

@@ -72,7 +72,7 @@ export function LoginPage() {
   const [enviando, setEnviando] = useState(false);
 
   if (user) {
-    return <Navigate to={state.from || routes.perfil} replace />;
+    return <Navigate to={state.from || routes.catalog} replace />;
   }
 
   function setCampo<K extends keyof FormState>(campo: K, valor: FormState[K]) {
@@ -98,7 +98,7 @@ export function LoginPage() {
         password: form.password,
       });
       setSession(sesion);
-      navigate(state.from || routes.perfil, { replace: true });
+      navigate(state.from || routes.catalog, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         const detalles = normalizarDetalles(err.details);

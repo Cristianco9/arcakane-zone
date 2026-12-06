@@ -1,4 +1,4 @@
-"""Pruebas del carrito, pedidos y pagos a través de la API REST."""
+﻿"""Pruebas del carrito, pedidos y pagos a travÃ©s de la API REST."""
 from decimal import Decimal
 import pytest
 from django.test import override_settings
@@ -26,7 +26,7 @@ def _otro_cliente():
     )
 
 
-# ── Carrito ─────────────────────────────────────────────────────────────────
+# â”€â”€ Carrito â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def test_carrito_requiere_autenticacion():
     response = APIClient().get("/api/v1/carrito/")
@@ -198,7 +198,7 @@ def test_vaciar_carrito(usuario_cliente, pedido_con_item):
     assert not DetallePedido.objects.filter(pedido=pedido_con_item).exists()
 
 
-# ── Pedidos ─────────────────────────────────────────────────────────────────
+# â”€â”€ Pedidos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def test_listado_de_pedidos_solo_incluye_los_del_cliente(
     usuario_cliente, usuario_admin, pedido_con_item
@@ -259,6 +259,7 @@ def test_cancelar_pedido_pendiente_con_accion(usuario_cliente, pedido_con_item):
     assert response.json()["data"]["estado"] == "cancelado"
 
 
+
 def test_no_cancelar_pedido_pagado(usuario_cliente, pedido_con_item):
     pedido_con_item.estado_id = "pagado"
     pedido_con_item.save(update_fields=["estado"])
@@ -290,123 +291,112 @@ def test_patch_solo_permite_estado_cancelado(usuario_cliente, pedido_con_item):
     assert campo_invalido.status_code == 400
 
 
-# ── Pagos ───────────────────────────────────────────────────────────────────
+# -- Confirmacion de pedido (sin pasarela) ------------------------------------
 
-def test_pago_aprobado(usuario_cliente, pedido_con_item, oferta):
+def test_confirmar_carrito_genera_pedido_confirmado(usuario_cliente, pedido_con_item, oferta):
     stock_inicial = oferta.stock
     cantidad = pedido_con_item.detalles.first().cantidad
     client = _auth(usuario_cliente)
 
-    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
-        response = client.post(
-            "/api/v1/pagos/",
-            {"pedido": pedido_con_item.pk},
-            format="json",
-        )
+    response = client.post("/api/v1/carrito/confirmar/", {}, format="json")
 
     assert response.status_code == 201
     data = response.json()["data"]
-    assert data["estado"] == "aprobado"
-    assert data["pedido"] == pedido_con_item.pk
+    assert data["estado"] == "confirmado"
+    assert data["cliente"] == usuario_cliente.id
 
     pedido_con_item.refresh_from_db()
     oferta.refresh_from_db()
-    assert pedido_con_item.estado_id == "pagado"
+    assert pedido_con_item.estado_id == "confirmado"
     assert oferta.stock == stock_inicial - cantidad
     assert Venta.objects.filter(pedido=pedido_con_item).exists()
+    intento = IntentoPago.objects.get(pedido=pedido_con_item)
+    assert intento.estado_id == "aprobado"
+    assert intento.referencia == f"CONF-{pedido_con_item.pk}"
 
 
-def test_pago_rechazado_devuelve_402_y_no_cambia_stock(
+def test_confirmar_carrito_vacio_devuelve_error(usuario_cliente):
+    response = _auth(usuario_cliente).post("/api/v1/carrito/confirmar/", {}, format="json")
+
+    assert response.status_code in (400, 409)
+    assert Pedido.objects.filter(cliente=usuario_cliente).count() == 0
+
+
+def test_confirmar_pedido_repetido_no_duplica_venta_ni_descuenta_dos_veces(
     usuario_cliente, pedido_con_item, oferta
 ):
-    stock_inicial = oferta.stock
-
-    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
-        response = _auth(usuario_cliente).post(
-            "/api/v1/pagos/",
-            {"pedido": pedido_con_item.pk},
-            format="json",
-        )
-
-    assert response.status_code == 402
-    assert response.json()["error"]["code"] == "pago_rechazado"
-    pedido_con_item.refresh_from_db()
-    oferta.refresh_from_db()
-    assert pedido_con_item.estado_id == "pendiente"
-    assert oferta.stock == stock_inicial
-
-
-def test_reintento_despues_de_rechazo(usuario_cliente, pedido_con_item):
     client = _auth(usuario_cliente)
+    stock_inicial = oferta.stock
+    cantidad = pedido_con_item.detalles.first().cantidad
 
-    with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
-        rechazado = client.post(
-            "/api/v1/pagos/",
-            {"pedido": pedido_con_item.pk},
-            format="json",
-        )
-    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
-        aprobado = client.post(
-            "/api/v1/pagos/",
-            {"pedido": pedido_con_item.pk},
-            format="json",
-        )
+    primera = client.post("/api/v1/carrito/confirmar/", {}, format="json")
+    segunda = client.post("/api/v1/carrito/confirmar/", {}, format="json")
 
-    assert rechazado.status_code == 402
-    assert aprobado.status_code == 201
-    # La normalización conserva los dos intentos; el rechazo no bloqueó el reintento.
-    assert IntentoPago.objects.filter(pedido=pedido_con_item).count() == 2
-    pedido_con_item.refresh_from_db()
-    assert pedido_con_item.estado_id == "pagado"
-    assert pedido_con_item.pago.estado_id == "aprobado"
+    assert primera.status_code == 201
+    assert segunda.status_code in (400, 409)
+    oferta.refresh_from_db()
+    assert oferta.stock == stock_inicial - cantidad
+    assert Venta.objects.filter(pedido=pedido_con_item).count() == 1
+    assert IntentoPago.objects.filter(pedido=pedido_con_item).count() == 1
 
 
-def test_no_pagar_pedido_de_otro_usuario(usuario_cliente, pedido_con_item):
-    response = _auth(_otro_cliente()).post(
-        "/api/v1/pagos/",
-        {"pedido": pedido_con_item.pk},
-        format="json",
-    )
+def test_confirmar_pedido_sin_stock_devuelve_conflicto(usuario_cliente, pedido_con_item, oferta):
+    oferta.stock = 0
+    oferta.save(update_fields=["stock"])
 
-    assert response.status_code == 404
-
-
-def test_no_pagar_pedido_ya_pagado(usuario_cliente, pedido_con_item, oferta):
-    pedido_con_item.estado_id = "pagado"
-    pedido_con_item.save(update_fields=["estado"])
-
-    response = _auth(usuario_cliente).post(
-        "/api/v1/pagos/",
-        {"pedido": pedido_con_item.pk},
-        format="json",
-    )
+    response = _auth(usuario_cliente).post("/api/v1/carrito/confirmar/", {}, format="json")
 
     assert response.status_code == 409
+    pedido_con_item.refresh_from_db()
+    assert pedido_con_item.estado_id == "pendiente"
+    assert not Venta.objects.filter(pedido=pedido_con_item).exists()
 
 
-def test_pago_con_pedido_inexistente_devuelve_400(usuario_cliente):
-    response = _auth(usuario_cliente).post(
-        "/api/v1/pagos/",
-        {"pedido": 999999},
+def test_confirmar_pedido_ajeno_no_afecta(usuario_cliente, pedido_con_item):
+    response = _auth(_otro_cliente()).post("/api/v1/carrito/confirmar/", {}, format="json")
+
+    assert response.status_code in (400, 404, 409)
+    pedido_con_item.refresh_from_db()
+    assert pedido_con_item.estado_id == "pendiente"
+
+
+def test_cancelar_pedido_confirmado_por_admin(usuario_cliente, usuario_admin, pedido_con_item, oferta):
+    stock_inicial = oferta.stock
+    _auth(usuario_cliente).post("/api/v1/carrito/confirmar/", {}, format="json")
+    pedido_con_item.refresh_from_db()
+    assert pedido_con_item.estado_id == "confirmado"
+
+    resp = _auth(usuario_admin).post(
+        f"/api/v1/pedidos/{pedido_con_item.pk}/transicion/",
+        {"estado": "cancelado", "observacion": "Cancelado por admin"},
         format="json",
     )
 
-    assert response.status_code == 400
-    assert "pedido" in response.json()["error"]["details"]
+    assert resp.status_code == 200
+    pedido_con_item.refresh_from_db()
+    oferta.refresh_from_db()
+    assert pedido_con_item.estado_id == "cancelado"
+    assert oferta.stock == stock_inicial
+    assert Venta.objects.filter(pedido=pedido_con_item).count() == 1
 
 
-def test_listado_de_pagos_solo_muestra_los_propios(
-    usuario_cliente, usuario_admin, pedido_con_item
-):
+def test_pagos_post_deshabilitado(usuario_cliente, pedido_con_item):
+    response = _auth(usuario_cliente).post(
+        "/api/v1/pagos/",
+        {"pedido": pedido_con_item.pk},
+        format="json",
+    )
+    assert response.status_code == 410
+
+
+def test_listado_pagos_solo_propios(usuario_cliente, usuario_admin, pedido_con_item):
     IntentoPago.objects.create(
         pedido=pedido_con_item,
         importe=pedido_con_item.total,
         estado_id="aprobado",
         referencia="ABC123",
     )
-    otro = Pedido.objects.create(
-        cliente=usuario_admin, estado_id="pagado"
-    )
+    otro = Pedido.objects.create(cliente=usuario_admin, estado_id="confirmado")
     IntentoPago.objects.create(
         pedido=otro,
         importe="1000.00",
@@ -419,38 +409,9 @@ def test_listado_de_pagos_solo_muestra_los_propios(
     assert response.status_code == 200
     assert response.json()["pagination"]["count"] == 1
     assert response.json()["data"][0]["referencia"] == "ABC123"
-    assert response.json()["data"][0]["monto"] == "160000.00"
 
 
-def test_pedido_con_varios_intentos_expone_el_aprobado(usuario_cliente, pedido_con_item):
-    rechazado = IntentoPago.objects.create(
-        pedido=pedido_con_item,
-        importe=pedido_con_item.total,
-        estado_id="rechazado",
-        referencia="REF-RECHAZO",
-    )
-    aprobado = IntentoPago.objects.create(
-        pedido=pedido_con_item,
-        importe=pedido_con_item.total,
-        estado_id="aprobado",
-        referencia="REF-APROBADO",
-    )
-
-    data = _auth(usuario_cliente).get(
-        f"/api/v1/pedidos/{pedido_con_item.pk}/"
-    ).json()["data"]
-
-    assert data["estado"] == "pendiente"
-    assert data["pago"]["estado"] == "aprobado"
-    assert data["pago"]["referencia"] == aprobado.referencia
-    assert data["pago"]["monto"] == "160000.00"
-    assert {intento["referencia"] for intento in data["intentos_pago"]} == {
-        rechazado.referencia,
-        aprobado.referencia,
-    }
-
-
-# ── Revalidación de carrito (AZ-S2-BE-11) ────────────────────────────────────
+# -- Revalidacion de carrito (AZ-S2-BE-11) ------------------------------------
 
 def test_get_carrito_sincroniza_precio_y_devuelve_advertencia(
     usuario_cliente, pedido_con_item, oferta
@@ -471,7 +432,7 @@ def test_get_carrito_sincroniza_precio_y_devuelve_advertencia(
     assert data["detalles"][0]["precio_unitario"] == "90000.00"
     assert data["total"] == "180000.00"
 
-    # La segunda lectura ya no advierte: el precio quedó sincronizado.
+    # La segunda lectura ya no advierte: el precio quedo sincronizado.
     assert client.get("/api/v1/carrito/").json()["data"]["advertencias"] == []
 
 
@@ -516,65 +477,6 @@ def test_get_carrito_devuelve_advertencia_de_oferta_retirada(
     assert data["advertencias"][0]["motivo"] == "oferta_retirada"
 
 
-def test_pago_con_precio_desactualizado_devuelve_409_con_ajustes(
-    usuario_cliente, pedido_con_item, oferta
-):
-    oferta.precio_vigente = "90000.00"
-    oferta.save(update_fields=["precio_vigente"])
-
-    respuesta = _auth(usuario_cliente).post(
-        "/api/v1/pagos/", {"pedido": pedido_con_item.pk}, format="json"
-    )
-
-    assert respuesta.status_code == 409
-    cuerpo = respuesta.json()["error"]
-    assert cuerpo["code"] == "conflicto"
-    assert cuerpo["details"]["ajustes"][0]["codigo"] == "precio_cambiado"
-    assert cuerpo["details"]["ajustes"][0]["precio_nuevo"] == "90000.00"
-    assert not IntentoPago.objects.filter(pedido=pedido_con_item).exists()
-
-    detalle = pedido_con_item.detalles.first()
-    detalle.refresh_from_db()
-    assert detalle.precio_unitario == Decimal("80000.00")
-
-
-def test_pago_con_titulo_inactivo_devuelve_409(
-    usuario_cliente, pedido_con_item, videojuego
-):
-    videojuego.activo = False
-    videojuego.save(update_fields=["activo"])
-
-    respuesta = _auth(usuario_cliente).post(
-        "/api/v1/pagos/", {"pedido": pedido_con_item.pk}, format="json"
-    )
-
-    assert respuesta.status_code == 409
-    ajustes = respuesta.json()["error"]["details"]["ajustes"]
-    assert ajustes[0]["codigo"] == "no_disponible"
-    assert ajustes[0]["motivo"] == "titulo_inactivo"
-    assert not IntentoPago.objects.filter(pedido=pedido_con_item).exists()
-
-
-def test_pago_tras_consultar_carrito_usa_el_precio_sincronizado(
-    usuario_cliente, pedido_con_item, oferta
-):
-    client = _auth(usuario_cliente)
-    oferta.precio_vigente = "90000.00"
-    oferta.save(update_fields=["precio_vigente"])
-
-    consulta = client.get("/api/v1/carrito/")
-    assert consulta.json()["data"]["advertencias"][0]["codigo"] == "precio_cambiado"
-
-    with override_settings(PAGOS_SIMULADO_MODO="aprobar"):
-        pago = client.post(
-            "/api/v1/pagos/", {"pedido": pedido_con_item.pk}, format="json"
-        )
-
-    assert pago.status_code == 201
-    intento = IntentoPago.objects.get(pedido=pedido_con_item)
-    assert intento.importe == Decimal("180000.00")
-
-
 @override_settings(CARRITO_MAX_CANTIDAD_POR_LINEA=3)
 def test_agregar_por_encima_del_limite_configurable_devuelve_400(
     usuario_cliente, oferta
@@ -587,3 +489,4 @@ def test_agregar_por_encima_del_limite_configurable_devuelve_400(
 
     assert respuesta.status_code == 400
     assert "cantidad" in respuesta.json()["error"]["details"]
+

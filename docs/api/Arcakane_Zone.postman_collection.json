@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "eb694e4b-30c0-422f-b140-14d6b6b9cc50",
     "name": "Arcakane Zone · API v1",
-    "description": "# Arcakane Zone · API v1\n\nColección para probar **todos los endpoints** REST de Arcakane Zone.\n\n## Uso rápido\n1. Importa este archivo en Postman.\n2. Verifica la variable `base_url` (por defecto `http://localhost:8000/api/v1`).\n3. Ejecuta la colección completa con **Run collection**: el orden de las carpetas deja el token de administrador listo para las carpetas 03 y 07-09.\n4. Para probar una request suelta, ejecuta primero **01 · Autenticación y perfil → Login (admin_demo)**.\n5. Las variables de IDs se guardan automáticamente.\n\n## Credenciales demo\n- Cliente: `cliente_demo` / `Arcakane2026!Dev`\n- Admin: `admin_demo` / `Arcakane2026!Admin`\n\n> El encabezado correcto es `Authorization: Token <token>` (NO `Bearer`). La colección ya lo configura.\n\n## Flujo de compras\n1. `04 · Carrito` deja un pedido pendiente con un ítem y guarda `pedido_id`.\n2. `05 · Pagos y ventas → Procesar pago` cobra ese pedido (90% de aprobación; si responde 402, reintenta).\n3. `06 · Pedidos` lista el pedido pagado y crea pedidos nuevos para probar las dos formas de cancelar.\n\n## Notas\n- Todas las rutas requieren barra final.\n- Los listados usan `page` y `page_size` (máximo 100).\n- Las escrituras del catálogo, los reportes, usuarios y roles requieren token de administrador.\n- `Cambiar contraseña` modifica a `cliente_demo`; `Restaurar contraseña` la deja como estaba.\n- `10 · Cierre de sesión` es opcional y debe ejecutarse al final: borra el token.",
+    "description": "# Arcakane Zone API v1\n\nColeccion de peticiones para desarrollo local. No contiene cuentas ni contrasenas predeterminadas.\n\n1. Configura `base_url` y las variables `username`, `password`, `admin_username` y `admin_password` con cuentas locales que ya existan.\n2. Ejecuta el login de cliente o el login administrativo dedicado para obtener `token`.\n3. Las rutas de pago externo y webhook responden `410 pago_no_disponible`; para completar una compra usa `POST /api/v1/carrito/confirmar/`.\n\nTodas las rutas llevan barra final. Las escrituras administrativas requieren una cuenta con privilegios reales de administrador.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -23,22 +23,22 @@
     },
     {
       "key": "username",
-      "value": "cliente_demo",
+      "value": "",
       "type": "string"
     },
     {
       "key": "password",
-      "value": "Arcakane2026!Dev",
+      "value": "",
       "type": "string"
     },
     {
       "key": "admin_username",
-      "value": "admin_demo",
+      "value": "",
       "type": "string"
     },
     {
       "key": "admin_password",
-      "value": "Arcakane2026!Admin",
+      "value": "",
       "type": "string"
     },
     {
@@ -140,6 +140,16 @@
       "key": "rol_id",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "temporary_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "restore_password",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -214,7 +224,7 @@
     },
     {
       "name": "01 · Autenticación y perfil",
-      "description": "Registro, login, perfil y cambio de contraseña. Termina con el token de admin_demo.",
+      "description": "Registro, login, perfil y cambio de contraseña. Termina con el token de admin configurado.",
       "item": [
         {
           "name": "Obtener CSRF",
@@ -330,7 +340,7 @@
           ]
         },
         {
-          "name": "Login (cliente_demo)",
+          "name": "Login (cliente configurado)",
           "request": {
             "method": "POST",
             "header": [
@@ -508,7 +518,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"cliente_demo@arcakane-zone.com\",\n  \"first_name\": \"Cliente\",\n  \"last_name\": \"Demo\",\n  \"telefono\": \"3001112233\",\n  \"direccion\": \"Calle 10 # 20-30, Zarzal\"\n}",
+              "raw": "{\n  \"email\": \"cuenta_configurada@arcakane-zone.com\",\n  \"first_name\": \"Cliente\",\n  \"last_name\": \"Demo\",\n  \"telefono\": \"3001112233\",\n  \"direccion\": \"Calle 10 # 20-30, Zarzal\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -556,14 +566,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"old_password\": \"{{password}}\",\n  \"new_password\": \"NuevaClave2026!\",\n  \"new_password_confirm\": \"NuevaClave2026!\"\n}",
+              "raw": "{\n  \"old_password\": \"{{password}}\",\n  \"new_password\": \"{{temporary_password}}\",\n  \"new_password_confirm\": \"{{temporary_password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Cambia la contraseña de `cliente_demo` y actualiza la variable `password`. Ejecuta después **Restaurar contraseña** para dejar el usuario demo como estaba."
+            "description": "Cambia la contraseña de `cuenta_configurada` y actualiza la variable `password`. Ejecuta después **Restaurar contraseña** para volver al valor configurado en `restore_password`."
           },
           "response": [],
           "event": [
@@ -577,8 +587,8 @@
                   "});",
                   "const body = pm.response.json();",
                   "if (body && body.success) {",
-                  "  pm.collectionVariables.set('password', 'NuevaClave2026!');",
-                  "  console.log('Variable password actualizada a NuevaClave2026!');",
+                  "  pm.collectionVariables.set('password', pm.collectionVariables.get('temporary_password'));",
+                  "  console.log('Variable password actualizada.');",
                   "}"
                 ]
               }
@@ -610,14 +620,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"old_password\": \"NuevaClave2026!\",\n  \"new_password\": \"Arcakane2026!Dev\",\n  \"new_password_confirm\": \"Arcakane2026!Dev\"\n}",
+              "raw": "{\n  \"old_password\": \"{{temporary_password}}\",\n  \"new_password\": \"{{restore_password}}\",\n  \"new_password_confirm\": \"{{restore_password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Devuelve la contraseña de `cliente_demo` a su valor original. Si no cambiaste la contraseña antes, responde 400 y no modifica nada."
+            "description": "Devuelve la contraseña de `cuenta_configurada` al valor configurado en `restore_password`. Si no cambiaste la contraseña antes, responde 400 y no modifica nada."
           },
           "response": [],
           "event": [
@@ -631,16 +641,16 @@
                   "});",
                   "const body = pm.response.json();",
                   "if (body && body.success) {",
-                  "  pm.collectionVariables.set('password', 'Arcakane2026!Dev');",
+                  "  pm.collectionVariables.set('password', pm.collectionVariables.get('restore_password'));",
                   "}",
-                  "console.log('Contraseña de cliente_demo restaurada (o ya estaba en su valor original).');"
+                  "console.log('Contraseña de cuenta_configurada restaurada (o ya estaba en su valor original).');"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login (admin_demo)",
+          "name": "Login (admin configurado)",
           "request": {
             "method": "POST",
             "header": [
@@ -651,12 +661,13 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/auth/login/",
+              "raw": "{{base_url}}/auth/admin/login/",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "auth",
+                "admin",
                 "login",
                 ""
               ]
@@ -1338,7 +1349,7 @@
     },
     {
       "name": "03 · Catálogo · administración",
-      "description": "Crear, actualizar y eliminar. Requiere token de administrador (Login admin_demo).",
+      "description": "Crear, actualizar y eliminar. Requiere token de administrador (Login admin configurado).",
       "item": [
         {
           "name": "Categorías · crear",
@@ -2487,7 +2498,7 @@
                 }
               }
             },
-            "description": "Pago simulado: 90% de aprobación. Requiere un pedido pendiente con ítems (lo deja la carpeta 04). Si responde 402, vuelve a ejecutar."
+            "description": "La API no procesa pagos externos. Espera 410 pago_no_disponible y no modifica el pedido."
           },
           "response": [],
           "event": [
@@ -2496,14 +2507,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Pago aprobado (201) o rechazado (402, se puede reintentar)', function () {",
-                  "  pm.expect([201, 402]).to.include(pm.response.code);",
-                  "});",
-                  "const body = pm.response.json();",
-                  "const pago = (body && body.data) ? body.data : (body && body.error ? body.error.details : null);",
-                  "if (pago && pago.id) {",
-                  "  pm.collectionVariables.set('pago_id', pago.id);",
-                  "}"
+                  "pm.test('Pago externo deshabilitado (410)', function () {",
+                  "  pm.expect(pm.response.code).to.eql(410);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('pago_no_disponible');",
+                  "});"
                 ]
               }
             }
@@ -2525,7 +2532,7 @@
                 ""
               ]
             },
-            "description": "Usa el id guardado por Procesar pago."
+            "description": "Solo habilita esta consulta si ya existe un intento de pago."
           },
           "response": [],
           "event": [
@@ -2540,7 +2547,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "disabled": true
         },
         {
           "name": "Listar ventas (admin)",
@@ -2623,7 +2631,7 @@
                 ""
               ]
             },
-            "description": "Requiere que exista al menos una venta: se crea cuando un pago es aprobado. Si el pago salió rechazado, reintenta Procesar pago."
+            "description": "Requiere una venta registrada; las ventas nuevas se generan al confirmar el pedido desde el carrito."
           },
           "response": [],
           "event": [

@@ -127,9 +127,8 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
   `POST /api/v1/auth/logout-all/` para cerrar todas las sesiones.
 - Contrato completo: [`docs/api/API.md`](docs/api/API.md).
 - `GET /api/v1/carrito/` revalida precios y disponibilidad: sincroniza el
-  `precio_unitario` y devuelve `advertencias`. Si el catálogo cambia después,
-  `POST /api/v1/pagos/` responde `409` con `error.details.ajustes` hasta que el
-  cliente vuelva a consultar el carrito.
+  `precio_unitario` y devuelve `advertencias`. Los pagos externos estan
+  deshabilitados; `POST /api/v1/carrito/confirmar/` completa la compra.
 - El frontend consulta `/api/v1/health/` para mostrar el estado de la API.
 - Ciclo de vida del pedido: `POST /api/v1/pedidos/{id}/transicion/` (solo
   administrador, `409 transicion_no_permitida` si sale de la matriz) y
@@ -156,22 +155,19 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
   solo comprueba que esté al día: es lo que ejecuta CI en
   `.github/workflows/backend.yml`.
 - **Importar:** File → Import en Postman o Create → Import file en Insomnia,
-  seleccionando `docs/api/openapi.yaml`; para las rutas protegidas define una
-  variable y envía `Authorization: Token {{token}}`. También hay peticiones
+  seleccionando `docs/api/openapi.yaml`; las colecciones no incluyen cuentas ni
+  credenciales predeterminadas. Para rutas protegidas define una variable y
+  envía `Authorization: Token {{token}}`. También hay peticiones
   listas para VS Code REST Client o IntelliJ HTTP Client en
   [`docs/api/http/`](docs/api/http/README.md), sin credenciales reales.
 
 ### Pasarela de pago
 
-`POST /api/v1/pagos/` delega la decisión en `pagos.pasarelas.PasarelaPago`; el
-proveedor `simulado` es determinista (hash de semilla, pedido e intento) y se
-configura con `PAGOS_*`. El webhook público `POST /api/v1/pagos/webhook/` solo
-acepta eventos con firma HMAC válida; sin `PAGOS_WEBHOOK_SECRETO` rechaza todo.
-Con `PAGOS_SIMULADO_DIFERIDO=True` el pago responde `202` y queda `pendiente`
-hasta el webhook. Para añadir un proveedor, implementa `PasarelaPago`
-(`crear_cobro`, `consultar`, `verificar_firma`), regístralo en
-`pagos/pasarelas/registro.py` y define `PAGOS_PROVEEDOR`; no hace falta tocar
-`pagos/services.py`. Contrato y ejemplo de firma en [`docs/api/API.md`](docs/api/API.md).
+Los endpoints `POST /api/v1/pagos/` y `POST /api/v1/pagos/webhook/` estan
+deshabilitados y responden `410 Gone` con `pago_no_disponible`. Para terminar
+una compra usa `POST /api/v1/carrito/confirmar/`. La configuracion de pasarela
+no habilita las rutas desactivadas. El contrato completo esta en
+[`docs/api/API.md`](docs/api/API.md).
 
 El acceso por rol (RBAC) se rige por `Rol.codigo` (`administrador`,
 `gestor_inventario`, `soporte`, `cliente`), asignado con `UsuarioRol` o
@@ -540,7 +536,7 @@ Comprobado en un entorno limpio con Docker Compose:
 
 - No subir `.env`, credenciales, tokens ni claves. Usa [`.env.example`](.env.example) como plantilla.
 - Cambia todos los valores de ejemplo antes de ejecutar en cualquier entorno compartido.
-- Las imágenes usan versiones explícitas (`postgres:16.4-alpine`, `node:22.14.0-alpine`, `python:3.12.9-slim`, `dpage/pgadmin4:8.14`, `nginx:1.27-alpine`).
+- Las imágenes usan versiones explícitas (`postgres:16.4-alpine`, `node:22.22.2-alpine`, `python:3.12.9-slim`, `dpage/pgadmin4:8.14`, `nginx:1.27-alpine`).
 - Backend y frontend (Vite) se ejecutan con usuarios no privilegiados; en Nginx los *workers* no privilegiados manejan las peticiones.
 - Los cambios de infraestructura, modelo de datos o configuración de producción deben revisarse con el equipo.
 

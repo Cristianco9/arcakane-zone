@@ -4,7 +4,6 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { LoadingFallback } from "./LoadingFallback";
 import { NotFoundPage } from "./NotFoundPage";
 import { routes } from "./routes";
-import { CuentaLayout } from "../features/auth/layout/CuentaLayout";
 import { RegistroPage } from "../features/auth/pages/RegistroPage";
 import { RequireAuth } from "../features/auth/RequireAuth";
 import { pageVariants } from "../lib/motion";
@@ -34,16 +33,6 @@ const LoginPage = lazy(() =>
 const PerfilPage = lazy(() =>
   import("../features/auth/pages/PerfilPage").then((module) => ({ default: module.PerfilPage })),
 );
-const CambiarPasswordPage = lazy(() =>
-  import("../features/auth/pages/CambiarPasswordPage").then((module) => ({
-    default: module.CambiarPasswordPage,
-  })),
-);
-const PedidosPage = lazy(() =>
-  import("../features/orders/pages/PedidosPage").then((module) => ({
-    default: module.PedidosPage,
-  })),
-);
 const CarritoPage = lazy(() =>
   import("../features/cart/pages/CarritoPage").then((module) => ({ default: module.CarritoPage })),
 );
@@ -58,32 +47,26 @@ function PageTransition({ children }: { children: React.ReactNode }) {
   );
 }
 
-const appRoutes = (
-  <>
-    <Route path={routes.home} element={<PageTransition><HomePage /></PageTransition>} />
-    <Route path={routes.products} element={<PageTransition><ProductsPage /></PageTransition>} />
-    <Route path={routes.catalog} element={<PageTransition><CatalogPage /></PageTransition>} />
+function AppRouteElements() {
+  return [
+    <Route key="home" path={routes.home} element={<PageTransition><HomePage /></PageTransition>} />,
+    <Route key="products" path={routes.products} element={<PageTransition><ProductsPage /></PageTransition>} />,
+    <Route key="catalog" path={routes.catalog} element={<PageTransition><CatalogPage /></PageTransition>} />,
     <Route
+      key="product-detail"
       path={`${routes.products}/:id`}
       element={<PageTransition><ProductDetailPage /></PageTransition>}
-    />
-    <Route path={routes.resetPassword} element={<PageTransition><ResetPasswordPage /></PageTransition>} />
-    <Route path={routes.registro} element={<PageTransition><RegistroPage /></PageTransition>} />
-    <Route path={routes.login} element={<PageTransition><LoginPage /></PageTransition>} />
-    <Route element={<RequireAuth />}>
+    />,
+    <Route key="reset-password" path={routes.resetPassword} element={<PageTransition><ResetPasswordPage /></PageTransition>} />,
+    <Route key="registro" path={routes.registro} element={<PageTransition><RegistroPage /></PageTransition>} />,
+    <Route key="perfil" path={routes.perfil} element={<PageTransition><PerfilPage /></PageTransition>} />,
+    <Route key="login" path={routes.login} element={<PageTransition><LoginPage /></PageTransition>} />,
+    <Route key="cart" element={<RequireAuth />}>
       <Route path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />
-      <Route element={<CuentaLayout />}>
-        <Route path={routes.perfil} element={<PageTransition><PerfilPage /></PageTransition>} />
-        <Route path={routes.pedidos} element={<PageTransition><PedidosPage /></PageTransition>} />
-        <Route
-          path={routes.cambiarContrasena}
-          element={<PageTransition><CambiarPasswordPage /></PageTransition>}
-        />
-      </Route>
-    </Route>
-    <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
-  </>
-);
+    </Route>,
+    <Route key="not-found" path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />,
+  ];
+}
 
 export function AnimatedRoutes() {
   const location = useLocation();
@@ -92,13 +75,11 @@ export function AnimatedRoutes() {
   return (
     <Suspense fallback={<LoadingFallback />}>
       {reduce ? (
-        <Routes location={location}>
-          {appRoutes}
-        </Routes>
+        <Routes location={location}>{AppRouteElements()}</Routes>
       ) : (
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
-            {appRoutes}
+            {AppRouteElements()}
           </Routes>
         </AnimatePresence>
       )}

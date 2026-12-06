@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# Versión fija de Node compatible con Vite 8 (requiere Node >= 20.19).
-FROM node:22.14.0-alpine AS base
+# jsdom 31 requiere Node >= 22.22.2 en la rama LTS 22.
+FROM node:22.22.2-alpine AS base
 
 WORKDIR /app
 

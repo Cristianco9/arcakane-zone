@@ -16,6 +16,7 @@ from rest_framework import serializers
 
 from catalogo.models import (
     Categoria,
+    EstadoPublicacion,
     Genero,
     OfertaVideojuego,
     Plataforma,
@@ -129,6 +130,15 @@ class GeneroSerializer(serializers.ModelSerializer):
 
     def validate_nombre(self, value):
         return value.strip()
+
+
+class EstadoPublicacionSerializer(serializers.ModelSerializer):
+    """Catálogo de estados editoriales admitidos por una oferta."""
+
+    class Meta:
+        model = EstadoPublicacion
+        fields = ["codigo", "nombre", "descripcion"]
+        read_only_fields = ["codigo", "nombre", "descripcion"]
 
 
 class OfertaResumenSerializer(serializers.ModelSerializer):
@@ -340,6 +350,106 @@ class VideojuegoSerializer(serializers.ModelSerializer):
             instancia = super().update(instance, validated_data)
             self._sincronizar(VideojuegoCategoria, "categoria", instancia, categorias)
             self._sincronizar(VideojuegoGenero, "genero", instancia, generos)
+        return instancia
+
+
+class RegistroOfertaSerializer(serializers.ModelSerializer):
+    """Oferta anidada del registro integral (AZ-S3-BE-10).
+
+    Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
+    plataforma y los datos comerciales lleguen dentro del mismo documento que
+    la ficha del videojuego. El estado de publicación debe existir en el
+    catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
+    """
+
+    plataforma_nombre = serializers.CharField(source="plataforma.nombre", read_only=True)
+    disponible = serializers.BooleanField(read_only=True)
+    estado_publicacion = serializers.SlugRelatedField(
+        slug_field="codigo",
+        queryset=EstadoPublicacion.objects.all(),
+        required=False,
+        error_messages={
+            "does_not_exist": "Estado de publicación inválido.",
+            "invalid": "Estado de publicación inválido.",
+        },
+    )
+
+    class Meta:
+        model = OfertaVideojuego
+        fields = [
+            "id",
+            "plataforma",
+            "plataforma_nombre",
+            "sku",
+            "precio_vigente",
+            "stock",
+            "estado_publicacion",
+            "disponible",
+        ]
+        read_only_fields = ["id", "plataforma_nombre", "disponible"]
+        validators = []
+
+    def validate_precio_vigente(self, value):
+        if value < 0:
+            raise serializers.ValidationError("El precio no puede ser negativo.")
+        return value
+
+    def validate_stock(self, value):
+        if value < 0:
+            raise serializers.ValidationError("El stock no puede ser negativo.")
+        return value
+
+    def validate_sku(self, value):
+        sku = value.strip().upper()
+        if OfertaVideojuego.objects.filter(sku__iexact=sku).exists():
+            raise serializers.ValidationError("Ya existe una oferta con ese SKU.")
+        return sku
+
+
+class RegistroIntegralVideojuegoSerializer(VideojuegoSerializer):
+    """Alta atómica de un título con sus ofertas por plataforma.
+
+    Reutiliza la validación y la sincronización de categorías/géneros de
+    ``VideojuegoSerializer``. La lista ``ofertas`` es opcional: un título puede
+    registrarse sin presentaciones comerciales. Toda la escritura ocurre dentro
+    de una única transacción; si una oferta falla no queda la ficha parcial.
+    """
+
+    ofertas = RegistroOfertaSerializer(many=True, required=False, default=list)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        ofertas = attrs.get("ofertas") or []
+
+        plataformas = [oferta["plataforma"].pk for oferta in ofertas]
+        if len(plataformas) != len(set(plataformas)):
+            raise serializers.ValidationError(
+                {
+                    "ofertas": [
+                        "No se puede repetir la misma plataforma en dos ofertas."
+                    ]
+                }
+            )
+
+        skus = [oferta["sku"] for oferta in ofertas]
+        if len(skus) != len(set(skus)):
+            raise serializers.ValidationError(
+                {"ofertas": ["El SKU debe ser único entre las ofertas del registro."]}
+            )
+
+        return attrs
+
+    def create(self, validated_data):
+        ofertas = validated_data.pop("ofertas", [])
+        with transaction.atomic():
+            instancia = super().create(validated_data)
+            for datos in ofertas:
+                estado = datos.pop("estado_publicacion", None)
+                OfertaVideojuego.objects.create(
+                    videojuego=instancia,
+                    estado_publicacion_id=estado.codigo if estado else "publicado",
+                    **datos,
+                )
         return instancia
 
 
@@ -685,10 +795,18 @@ class RolSerializer(serializers.ModelSerializer):
     """
 
     nombre = serializers.SerializerMethodField()
+    etiqueta = serializers.CharField(source="nombre", read_only=True)
+    es_base = serializers.SerializerMethodField()
+    tiene_usuarios = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Rol
-        fields = ["id", "codigo", "nombre", "descripcion", "activo"]
+        fields = ["id", "codigo", "nombre", "etiqueta", "descripcion", "activo", "es_base", "tiene_usuarios"]
+
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_es_base(self, obj):
+        from .cuentas_service import ROLES_BASE
+        return obj.codigo in ROLES_BASE
 
     @extend_schema_field(OpenApiTypes.STR)
     def get_nombre(self, obj):
@@ -1217,13 +1335,13 @@ class MerchandisingSeleccionSerializer(serializers.Serializer):
 
 
 class MerchandisingQuerySerializer(serializers.Serializer):
-    """Parámetros públicos del motor; se acotan a la configuración vigente."""
+    """Parametros publicos del motor; se acotan a la configuracion vigente."""
 
     rotacion = serializers.CharField(
         required=False,
         allow_blank=False,
         max_length=100,
-        help_text="Semilla para reproducir una selección concreta.",
+        help_text="Semilla para reproducir una seleccion concreta.",
     )
     periodo_dias = serializers.IntegerField(required=False, min_value=1)
     limite_destacados = serializers.IntegerField(required=False, min_value=0)
@@ -1240,7 +1358,7 @@ class MerchandisingQuerySerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {
                     "periodo_dias": (
-                        f"El periodo máximo es {config.periodo_dias_max} días."
+                        f"El periodo maximo es {config.periodo_dias_max} dias."
                     )
                 }
             )
@@ -1250,10 +1368,65 @@ class MerchandisingQuerySerializer(serializers.Serializer):
                 and attrs[campo] > config.tope_seleccion
             ):
                 raise serializers.ValidationError(
-                    {campo: f"El máximo es {config.tope_seleccion}."}
+                    {campo: f"El maximo es {config.tope_seleccion}."}
                 )
         return attrs
 
+
+class EscaparateQuerySerializer(MerchandisingQuerySerializer):
+    """Parametros del escaparate; hereda limites del motor de merchandising."""
+
+    limite_novedades = serializers.IntegerField(
+        required=False,
+        min_value=0,
+        help_text="Cantidad maxima de novedades a devolver (maximo 20).",
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if (
+            attrs.get("limite_novedades") is not None
+            and attrs["limite_novedades"] > 20
+        ):
+            raise serializers.ValidationError(
+                {"limite_novedades": "El maximo es 20."}
+            )
+        return attrs
+
+
+class EscaparateCriteriosNovedadesSerializer(serializers.Serializer):
+    orden = serializers.ListField(child=serializers.CharField())
+    filtros = serializers.ListField(child=serializers.CharField())
+
+
+class EscaparateCacheSerializer(serializers.Serializer):
+    clave = serializers.CharField()
+    ttl_segundos = serializers.IntegerField()
+    estrategia = serializers.CharField()
+
+
+class EscaparateMetaSerializer(serializers.Serializer):
+    periodo = MerchandisingPeriodoSerializer()
+    rotacion = MerchandisingRotacionSerializer()
+    total_candidatos = serializers.IntegerField()
+    criterios_novedades = EscaparateCriteriosNovedadesSerializer()
+    cache = EscaparateCacheSerializer()
+
+
+class EscaparateRespuestaSerializer(serializers.Serializer):
+    destacados = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="Videojuegos destacados (misma forma que /catalogo/videojuegos/).",
+    )
+    ofertas = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="Videojuegos en promocion (misma forma que /catalogo/videojuegos/).",
+    )
+    novedades = serializers.ListField(
+        child=serializers.DictField(),
+        help_text="Novedades recientes publicadas con stock.",
+    )
+    meta = EscaparateMetaSerializer()
 
 class MovimientoInventarioSerializer(serializers.ModelSerializer):
     """Movimiento del libro mayor; nunca se escribe desde la API."""

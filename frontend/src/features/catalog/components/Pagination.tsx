@@ -1,6 +1,7 @@
 import { cn } from "../../../lib/cn";
 
 interface PaginationProps {
+  label?: string;
   current: number;
   total: number;
   onChange: (page: number) => void;
@@ -18,12 +19,12 @@ function buildPages(current: number, total: number): Array<number | "…"> {
   return pages;
 }
 
-export function Pagination({ current, total, onChange }: PaginationProps) {
+export function Pagination({ current, total, onChange, label = "Paginación del catálogo" }: PaginationProps) {
   if (total <= 1) return null;
   const pages = buildPages(current, total);
 
   return (
-    <nav aria-label="Paginación del catálogo" className="mt-8 flex justify-center">
+    <nav aria-label={label} className="mt-8 flex justify-center">
       <ul className="flex flex-wrap items-center gap-1">
         <li>
           <button
