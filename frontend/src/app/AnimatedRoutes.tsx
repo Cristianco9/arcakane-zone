@@ -58,34 +58,32 @@ function PageTransition({ children }: { children: React.ReactNode }) {
   );
 }
 
-function AppRouteElements() {
-  return (
-    <>
-      <Route path={routes.home} element={<PageTransition><HomePage /></PageTransition>} />
-      <Route path={routes.products} element={<PageTransition><ProductsPage /></PageTransition>} />
-      <Route path={routes.catalog} element={<PageTransition><CatalogPage /></PageTransition>} />
-      <Route
-        path={`${routes.products}/:id`}
-        element={<PageTransition><ProductDetailPage /></PageTransition>}
-      />
-      <Route path={routes.resetPassword} element={<PageTransition><ResetPasswordPage /></PageTransition>} />
-      <Route path={routes.registro} element={<PageTransition><RegistroPage /></PageTransition>} />
-      <Route path={routes.login} element={<PageTransition><LoginPage /></PageTransition>} />
-      <Route element={<RequireAuth />}>
-        <Route element={<CuentaLayout />}>
-          <Route path={routes.perfil} element={<PageTransition><PerfilPage /></PageTransition>} />
-          <Route path={routes.pedidos} element={<PageTransition><PedidosPage /></PageTransition>} />
-          <Route
-            path={routes.cambiarContrasena}
-            element={<PageTransition><CambiarPasswordPage /></PageTransition>}
-          />
-        </Route>
-      </Route>
+const appRoutes = (
+  <>
+    <Route path={routes.home} element={<PageTransition><HomePage /></PageTransition>} />
+    <Route path={routes.products} element={<PageTransition><ProductsPage /></PageTransition>} />
+    <Route path={routes.catalog} element={<PageTransition><CatalogPage /></PageTransition>} />
+    <Route
+      path={`${routes.products}/:id`}
+      element={<PageTransition><ProductDetailPage /></PageTransition>}
+    />
+    <Route path={routes.resetPassword} element={<PageTransition><ResetPasswordPage /></PageTransition>} />
+    <Route path={routes.registro} element={<PageTransition><RegistroPage /></PageTransition>} />
+    <Route path={routes.login} element={<PageTransition><LoginPage /></PageTransition>} />
+    <Route element={<RequireAuth />}>
       <Route path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />
-      <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
-    </>
-  );
-}
+      <Route element={<CuentaLayout />}>
+        <Route path={routes.perfil} element={<PageTransition><PerfilPage /></PageTransition>} />
+        <Route path={routes.pedidos} element={<PageTransition><PedidosPage /></PageTransition>} />
+        <Route
+          path={routes.cambiarContrasena}
+          element={<PageTransition><CambiarPasswordPage /></PageTransition>}
+        />
+      </Route>
+    </Route>
+    <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
+  </>
+);
 
 export function AnimatedRoutes() {
   const location = useLocation();
@@ -95,12 +93,12 @@ export function AnimatedRoutes() {
     <Suspense fallback={<LoadingFallback />}>
       {reduce ? (
         <Routes location={location}>
-          <AppRouteElements />
+          {appRoutes}
         </Routes>
       ) : (
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
-            <AppRouteElements />
+            {appRoutes}
           </Routes>
         </AnimatePresence>
       )}

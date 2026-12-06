@@ -2,6 +2,11 @@ const priceFormatter = new Intl.NumberFormat("es-CO", {
   maximumFractionDigits: 0,
 });
 
+const moneyFormatter = new Intl.NumberFormat("es-CO", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 const dateFormatter = new Intl.DateTimeFormat("es-CO", {
   day: "numeric",
   month: "long",
@@ -11,6 +16,12 @@ const dateFormatter = new Intl.DateTimeFormat("es-CO", {
 
 export function formatPrice(price: number): string {
   return `$${priceFormatter.format(price)}`;
+}
+
+/** Importes con dos decimales, tal como los devuelve la API. */
+export function formatMoney(value: number | string): string {
+  const numero = typeof value === "number" ? value : Number(value);
+  return `$${moneyFormatter.format(Number.isFinite(numero) ? numero : 0)}`;
 }
 
 export function formatDate(date: string): string {
