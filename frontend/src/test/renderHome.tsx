@@ -5,8 +5,12 @@ import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { CartProvider } from "../features/cart";
 import { ThemeProvider } from "../features/theme/ThemeContext";
+import { WishlistProvider } from "../features/wishlist/WishlistContext";
 
-export function renderHome(ui: ReactElement): RenderResult {
+export function renderHome(
+  ui: ReactElement,
+  initialEntries: string[] = ["/"],
+): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -15,7 +19,9 @@ export function renderHome(ui: ReactElement): RenderResult {
       <ThemeProvider>
         <AuthProvider>
           <CartProvider>
-            <MemoryRouter>{ui}</MemoryRouter>
+            <WishlistProvider>
+              <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
+            </WishlistProvider>
           </CartProvider>
         </AuthProvider>
       </ThemeProvider>

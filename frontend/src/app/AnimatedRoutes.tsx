@@ -35,6 +35,11 @@ const PerfilPage = lazy(() =>
 const CarritoPage = lazy(() =>
   import("../features/cart/pages/CarritoPage").then((module) => ({ default: module.CarritoPage })),
 );
+const WishlistPage = lazy(() =>
+  import("../features/wishlist/pages/WishlistPage").then((module) => ({
+    default: module.WishlistPage,
+  })),
+);
 
 function PageTransition({ children }: { children: React.ReactNode }) {
   const reduce = useReducedMotion();
@@ -61,6 +66,7 @@ function AppRouteElements() {
     <Route key="perfil" path={routes.perfil} element={<PageTransition><PerfilPage /></PageTransition>} />,
     <Route key="login" path={routes.login} element={<PageTransition><LoginPage /></PageTransition>} />,
     <Route key="cart" path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />,
+    <Route key="wishlist" path={routes.wishlist} element={<PageTransition><WishlistPage /></PageTransition>} />,
     <Route key="not-found" path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />,
   ];
 }

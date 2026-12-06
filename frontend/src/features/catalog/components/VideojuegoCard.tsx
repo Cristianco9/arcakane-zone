@@ -8,6 +8,7 @@ import { useCart } from "../../cart";
 import { getPublishedOffers, getStartingPrice } from "../catalog";
 import { alFallarPortada } from "../cover";
 import type { Product } from "../types";
+import { WishlistButton } from "../../wishlist/components/WishlistButton";
 
 interface VideojuegoCardProps {
   product: Product;
@@ -89,16 +90,19 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
         </div>
       </Link>
 
-      <motion.button
-        type="button"
-        onClick={handleAdd}
-        disabled={!primaryOffer || agregando}
-        whileTap={reduce || !primaryOffer || agregando ? undefined : { scale: 0.98 }}
-        aria-label={`Agregar ${product.title} al carrito`}
-        className="mt-3 w-full rounded-lg bg-brand-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
-      >
-        {agregando ? "Agregando…" : "Agregar"}
-      </motion.button>
+      <div className="mt-3 flex items-center gap-2">
+        <motion.button
+          type="button"
+          onClick={handleAdd}
+          disabled={!primaryOffer || agregando}
+          whileTap={reduce || !primaryOffer || agregando ? undefined : { scale: 0.98 }}
+          aria-label={`Agregar ${product.title} al carrito`}
+          className="w-full flex-1 rounded-lg bg-brand-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+        >
+          {agregando ? "Agregando…" : "Agregar"}
+        </motion.button>
+        <WishlistButton productId={product.id} productTitle={product.title} />
+      </div>
       <AnimatePresence>
         {feedback ? (
           <motion.p
