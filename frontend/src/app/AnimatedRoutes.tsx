@@ -5,6 +5,7 @@ import { LoadingFallback } from "./LoadingFallback";
 import { NotFoundPage } from "./NotFoundPage";
 import { routes } from "./routes";
 import { RegistroPage } from "../features/auth/pages/RegistroPage";
+import { RequireAuth } from "../features/auth/RequireAuth";
 import { pageVariants } from "../lib/motion";
 
 const HomePage = lazy(() =>
@@ -60,7 +61,9 @@ function AppRouteElements() {
     <Route key="registro" path={routes.registro} element={<PageTransition><RegistroPage /></PageTransition>} />,
     <Route key="perfil" path={routes.perfil} element={<PageTransition><PerfilPage /></PageTransition>} />,
     <Route key="login" path={routes.login} element={<PageTransition><LoginPage /></PageTransition>} />,
-    <Route key="cart" path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />,
+    <Route key="cart" element={<RequireAuth />}>
+      <Route path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />
+    </Route>,
     <Route key="not-found" path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />,
   ];
 }
