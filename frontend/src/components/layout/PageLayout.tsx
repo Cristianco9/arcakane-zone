@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ConsentBanner, NavigationTracker } from "../../features/preferences";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -15,10 +16,12 @@ export function PageLayout({ children }: PageLayoutProps) {
       >
         Saltar al contenido
       </a>
+      <NavigationTracker />
       <SiteHeader />
       <main id="main-content" className="flex-1">
         {children}
       </main>
+      <ConsentBanner />
       <SiteFooter />
     </>
   );

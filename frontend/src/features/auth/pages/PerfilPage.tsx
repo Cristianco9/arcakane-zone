@@ -1,9 +1,11 @@
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { routes } from "@/app/routes";
+import { usePreferences } from "@/features/preferences";
 import { useAuth } from "../AuthContext";
 
 export function PerfilPage() {
   const { user, logout } = useAuth();
+  const { consent, decidirConsentimiento, limpiarContexto } = usePreferences();
   const navigate = useNavigate();
 
   if (!user) {
@@ -52,6 +54,50 @@ export function PerfilPage() {
             className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-white/10"
           >
             Cerrar sesión
+          </button>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="privacidad-heading"
+        className="mt-6 rounded-2xl border border-white/10 bg-ink-900/70 p-6"
+      >
+        <h2 id="privacidad-heading" className="text-lg font-bold text-white">
+          Privacidad
+        </h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Métricas de comportamiento:{" "}
+          {consent === "granted"
+            ? "aceptadas"
+            : consent === "denied"
+              ? "rechazadas"
+              : "sin decidir"}
+          .
+          {consent === "granted"
+            ? " Se usa un identificador anónimo; no se guardan datos personales."
+            : ""}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => decidirConsentimiento("granted")}
+            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-white/10"
+          >
+            Permitir métricas
+          </button>
+          <button
+            type="button"
+            onClick={() => decidirConsentimiento("denied")}
+            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-white/10"
+          >
+            Rechazar métricas
+          </button>
+          <button
+            type="button"
+            onClick={limpiarContexto}
+            className="rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5"
+          >
+            Borrar contexto guardado
           </button>
         </div>
       </section>

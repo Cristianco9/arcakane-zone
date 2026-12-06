@@ -4,9 +4,13 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { CartProvider } from "../features/cart";
+import { PreferencesProvider } from "../features/preferences";
 import { ThemeProvider } from "../features/theme/ThemeContext";
 
-export function renderHome(ui: ReactElement): RenderResult {
+export function renderHome(
+  ui: ReactElement,
+  initialEntries: string[] = ["/"],
+): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -14,9 +18,11 @@ export function renderHome(ui: ReactElement): RenderResult {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <CartProvider>
-            <MemoryRouter>{ui}</MemoryRouter>
-          </CartProvider>
+          <PreferencesProvider>
+            <CartProvider>
+              <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
+            </CartProvider>
+          </PreferencesProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>,

@@ -9,6 +9,7 @@ import { LoadingFallback } from "./app/LoadingFallback";
 import { PageLayout } from "./components/layout/PageLayout";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { CartProvider } from "./features/cart";
+import { PreferencesProvider } from "./features/preferences";
 import { ThemeProvider } from "./features/theme/ThemeContext";
 
 const AdminUsersPage = lazy(() => import("./features/admin/pages/AdminUsersPage").then(m => ({ default: m.AdminUsersPage })));
@@ -43,7 +44,8 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <ThemeProvider>
           <AuthProvider>
-            <HashRouter>
+            <PreferencesProvider>
+              <HashRouter>
               <Suspense fallback={<LoadingFallback />}>
                 <Routes>
                   <Route path={routes.adminLogin} element={<AdminLoginPage />} />
@@ -69,7 +71,8 @@ export function App() {
                   />
                 </Routes>
               </Suspense>
-            </HashRouter>
+              </HashRouter>
+            </PreferencesProvider>
           </AuthProvider>
         </ThemeProvider>
       </MotionConfig>
