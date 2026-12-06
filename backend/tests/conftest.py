@@ -49,6 +49,9 @@ ESTADOS_PEDIDO = [
     ("pendiente", "Pendiente"),
     ("pagado", "Pagado"),
     ("cancelado", "Cancelado"),
+    # Debe reflejar el catálogo sembrado por las migraciones (pedidos.0011):
+    # tras un flush, esta fixture es la única que lo repone.
+    ("confirmado", "Confirmado"),
 ]
 ESTADOS_INTENTO_PAGO = [
     ("aprobado", "Aprobado"),
