@@ -21,6 +21,11 @@ const ProductDetailPage = lazy(() =>
     default: module.ProductDetailPage,
   })),
 );
+const UpcomingReleasesPage = lazy(() =>
+  import("../features/releases/pages/UpcomingReleasesPage").then((module) => ({
+    default: module.UpcomingReleasesPage,
+  })),
+);
 const ResetPasswordPage = lazy(() =>
   import("../features/auth/pages/ResetPasswordPage").then((module) => ({
     default: module.ResetPasswordPage,
@@ -51,6 +56,7 @@ function AppRouteElements() {
     <Route key="home" path={routes.home} element={<PageTransition><HomePage /></PageTransition>} />,
     <Route key="products" path={routes.products} element={<PageTransition><ProductsPage /></PageTransition>} />,
     <Route key="catalog" path={routes.catalog} element={<PageTransition><CatalogPage /></PageTransition>} />,
+    <Route key="upcoming" path={routes.upcoming} element={<PageTransition><UpcomingReleasesPage /></PageTransition>} />,
     <Route
       key="product-detail"
       path={`${routes.products}/:id`}

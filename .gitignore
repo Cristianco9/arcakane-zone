@@ -33,6 +33,8 @@ eggs/
 .eggs/
 lib/
 !frontend/src/lib/
+!frontend/src/features/admin/lib/
+!frontend/src/features/admin/lib/**
 lib64/
 parts/
 sdist/

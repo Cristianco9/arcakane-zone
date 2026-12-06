@@ -13,6 +13,7 @@ const navigation = [
   { label: "Inicio", to: routes.home, end: true },
   { label: "Productos", to: routes.products, end: false },
   { label: "Catálogos", to: routes.catalog, end: false },
+  { label: "Próximos", to: routes.upcoming, end: false },
 ] as const;
 
 function navLinkClass(isActive: boolean): string {
