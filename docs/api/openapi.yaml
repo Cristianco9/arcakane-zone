@@ -8535,9 +8535,7 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         precio_unitario:
           type: string
           format: decimal
@@ -8678,9 +8676,7 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         precio_unitario:
           type: string
           format: decimal
@@ -9243,9 +9239,7 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -9277,9 +9271,7 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -9309,9 +9301,7 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -9345,9 +9335,7 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -9390,9 +9378,7 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -10205,9 +10191,7 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -10697,9 +10681,7 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Identificador estable del estado; no es la etiqueta visible.
@@ -10735,9 +10717,7 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1

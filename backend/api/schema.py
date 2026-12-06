@@ -515,6 +515,38 @@ def envolver_respuestas(result, generator=None, request=None, public=None, **kwa
     return result
 
 
+_MAXIMOS_DEL_MOTOR = {2147483647, 9223372036854775807}
+_MINIMOS_DEL_MOTOR = {-2147483648, -9223372036854775808}
+
+
+def normalizar_enteros_dependientes_del_motor(
+    result, generator=None, request=None, public=None, **kwargs
+):
+    """Quita límites de enteros que dependen del motor de base de datos.
+
+    Django calcula los validadores de ``IntegerField`` con el rango del motor
+    (32 bits en PostgreSQL, 64 en SQLite), así que el YAML cambiaría según
+    dónde se genere. Esos valores describen el almacenamiento, no el contrato
+    de la API: se eliminan para que la documentación sea reproducible en ambos.
+    """
+    def normalizar(nodo):
+        if isinstance(nodo, dict):
+            if nodo.get("type") == "integer":
+                if nodo.get("maximum") in _MAXIMOS_DEL_MOTOR:
+                    nodo.pop("maximum", None)
+                    nodo.pop("format", None)
+                if nodo.get("minimum") in _MINIMOS_DEL_MOTOR:
+                    nodo.pop("minimum", None)
+            for valor in nodo.values():
+                normalizar(valor)
+        elif isinstance(nodo, list):
+            for valor in nodo:
+                normalizar(valor)
+
+    normalizar(result)
+    return result
+
+
 __all__ = [
     "ApiAutoSchema",
     "ApiTokenScheme",
@@ -545,6 +577,7 @@ __all__ = [
     "PARAM_IDEMPOTENCY_KEY",
     "RESP_IDEMPOTENT_REPLAYED",
     "envolver_respuestas",
+    "normalizar_enteros_dependientes_del_motor",
     "envelope_reporte",
     "error_response",
     "errores",
