@@ -8,6 +8,26 @@ export function fieldError(error: unknown, name: string) {
   if (Array.isArray(value)) return value.filter((v) => typeof v === "string").join(" ");
 }
 
+/**
+ * Lee un error de campo anidado (p. ej. ``ofertas.0.plataforma``) del sobre de
+ * la API, que puede anidar diccionarios por índice de lista.
+ */
+export function nestedFieldError(
+  error: unknown,
+  path: readonly (string | number)[],
+) {
+  if (!(error instanceof ApiError)) return undefined;
+  let value: unknown = error.details;
+  for (const key of path) {
+    if (typeof value !== "object" || value === null) return undefined;
+    value = (value as Record<string, unknown>)[String(key)];
+  }
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    return value.filter((item) => typeof item === "string").join(" ");
+  }
+}
+
 export interface AdminRequest {
   token: string;
   signal?: AbortSignal;
