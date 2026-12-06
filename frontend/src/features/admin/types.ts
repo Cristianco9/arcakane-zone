@@ -1,16 +1,54 @@
 export interface DashboardResumen {
   total_ventas: string;
+  num_ventas_confirmadas: number;
+  total_ventas_periodo: string;
+  num_ventas_periodo: number;
   num_pedidos_pagados: number;
+  num_pedidos_confirmados: number;
+  total_pedidos: number;
   conteo_pendiente: number;
   conteo_pagado: number;
+  conteo_confirmado: number;
   conteo_cancelado: number;
   umbral_bajo_stock: number;
+  desde: string;
+  hasta: string;
+  zona_horaria: string;
+}
+
+export interface DashboardUsuarios {
+  total: number;
+  activos: number;
+  inactivos: number;
+  nuevos_periodo: number;
+}
+
+export interface DashboardCatalogo {
+  videojuegos_activos: number;
+  ofertas_publicadas: number;
+  ofertas_disponibles: number;
+  ofertas_agotadas: number;
+  ofertas_bajo_stock: number;
+  umbral_bajo_stock: number;
+}
+
+export interface ActividadReciente {
+  id: number;
+  actor_id: number | null;
+  accion: string;
+  tipo_recurso: string;
+  recurso_id: string;
+  fecha_hora: string;
+  resultado: "exito" | "fallo";
 }
 
 export interface OfertaReporte {
   id: number;
   stock: number;
   precio_vigente?: string | number;
+  sku?: string;
+  disponible?: boolean;
+  videojuego_titulo?: string;
   videojuego?: {
     id?: number;
     titulo?: string;
@@ -24,8 +62,11 @@ export interface OfertaReporte {
 
 export interface DashboardResponse {
   resumen: DashboardResumen;
+  usuarios: DashboardUsuarios;
+  catalogo: DashboardCatalogo;
   agotados: OfertaReporte[];
   bajo_stock: OfertaReporte[];
+  actividad_reciente: ActividadReciente[];
 }
 
 export interface VentaDetalleReporte {
