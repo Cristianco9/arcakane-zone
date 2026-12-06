@@ -2041,6 +2041,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Datos de entrada inválidos (código `datos_invalidos`).
+  /api/v1/catalogo/estados-publicacion/:
+    get:
+      operationId: catalogo_estados_publicacion_list
+      description: Estados editoriales admitidos por una oferta (`borrador`, `publicado`,
+        `retirado`). Catálogo de solo lectura para que el panel no codifique en código
+        los estados válidos (AZ-S3-FE-12).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - catálogo
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEstadoPublicacionList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin permiso para realizar la operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
+  /api/v1/catalogo/estados-publicacion/{id}/:
+    get:
+      operationId: catalogo_estados_publicacion_retrieve
+      description: Estados editoriales admitidos por una oferta (`borrador`, `publicado`,
+        `retirado`). Catálogo de solo lectura para que el panel no codifique en código
+        los estados válidos (AZ-S3-FE-12).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Estado de publicación.
+        required: true
+      tags:
+      - catálogo
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/EstadoPublicacion'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin permiso para realizar la operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
   /api/v1/catalogo/generos/:
     get:
       operationId: catalogo_generos_list
@@ -4643,6 +4755,91 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: El recurso solicitado no existe.
+  /api/v1/catalogo/videojuegos/registro-integral/:
+    post:
+      operationId: catalogo_videojuegos_registro_integral_create
+      description: 'Alta integral (AZ-S3-BE-10/AZ-S3-FE-12) de la ficha del videojuego
+        junto a sus ofertas por plataforma. Toda la escritura ocurre en una única
+        transacción: si una oferta falla no se guarda la ficha. La lista `ofertas`
+        es opcional. Exige rol de administrador.'
+      summary: Registrar videojuego y ofertas de forma atómica
+      parameters:
+      - in: query
+        name: categoria
+        schema:
+          type: integer
+        description: ID de categoría.
+      - in: query
+        name: disponible
+        schema:
+          type: boolean
+        description: true para exigir oferta publicada con stock.
+      - in: query
+        name: genero
+        schema:
+          type: integer
+        description: ID de género.
+      - in: query
+        name: plataforma
+        schema:
+          type: integer
+        description: ID de plataforma.
+      tags:
+      - catálogo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
+        required: true
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/RegistroIntegralVideojuego'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin permiso para realizar la operación.
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -8582,6 +8779,24 @@ components:
       - meta
       - novedades
       - ofertas
+    EstadoPublicacion:
+      type: object
+      description: Catálogo de estados editoriales admitidos por una oferta.
+      properties:
+        codigo:
+          type: string
+          readOnly: true
+          description: Identificador estable del estado; no es la etiqueta visible.
+        nombre:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+      required:
+      - codigo
+      - descripcion
+      - nombre
     EventoNavegacionItemRequest:
       type: object
       properties:
@@ -9290,6 +9505,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Contacto'
+        pagination:
+          type: object
+          required:
+          - count
+          - page
+          - page_size
+          - total_pages
+          - next
+          - previous
+          properties:
+            count:
+              type: integer
+              example: 42
+            page:
+              type: integer
+              example: 2
+            page_size:
+              type: integer
+              example: 20
+            total_pages:
+              type: integer
+              example: 3
+            next:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=3
+            previous:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=1
+    PaginatedEstadoPublicacionList:
+      type: object
+      required:
+      - success
+      - data
+      - pagination
+      properties:
+        success:
+          $ref: '#/components/schemas/SuccessEnum'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstadoPublicacion'
         pagination:
           type: object
           required:
@@ -10281,6 +10541,211 @@ components:
       - consentimiento
       - eventos
       - sesion_anonima
+    RegistroIntegralVideojuego:
+      type: object
+      description: |-
+        Alta atómica de un título con sus ofertas por plataforma.
+
+        Reutiliza la validación y la sincronización de categorías/géneros de
+        ``VideojuegoSerializer``. La lista ``ofertas`` es opcional: un título puede
+        registrarse sin presentaciones comerciales. Toda la escritura ocurre dentro
+        de una única transacción; si una oferta falla no queda la ficha parcial.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 200
+        desarrollador:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+        portada:
+          type: string
+          format: uri
+          nullable: true
+        imagen_url:
+          type: string
+          format: uri
+          description: URL pública de la portada cuando no se sube un archivo local.
+          maxLength: 200
+        fecha_lanzamiento:
+          type: string
+          format: date
+          nullable: true
+        categoria:
+          type: integer
+        categoria_nombre:
+          type: string
+          readOnly: true
+        categorias:
+          type: array
+          items:
+            type: integer
+        genero:
+          type: integer
+        genero_nombre:
+          type: string
+          readOnly: true
+        generos:
+          type: array
+          items:
+            type: integer
+        activo:
+          type: boolean
+        disponible:
+          type: boolean
+          readOnly: true
+        ofertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistroOferta'
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        actualizado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actualizado_en
+      - categoria_nombre
+      - creado_en
+      - disponible
+      - genero_nombre
+      - id
+      - titulo
+    RegistroIntegralVideojuegoRequest:
+      type: object
+      description: |-
+        Alta atómica de un título con sus ofertas por plataforma.
+
+        Reutiliza la validación y la sincronización de categorías/géneros de
+        ``VideojuegoSerializer``. La lista ``ofertas`` es opcional: un título puede
+        registrarse sin presentaciones comerciales. Toda la escritura ocurre dentro
+        de una única transacción; si una oferta falla no queda la ficha parcial.
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        desarrollador:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+        portada:
+          type: string
+          format: binary
+          nullable: true
+        imagen_url:
+          type: string
+          format: uri
+          description: URL pública de la portada cuando no se sube un archivo local.
+          maxLength: 200
+        fecha_lanzamiento:
+          type: string
+          format: date
+          nullable: true
+        categoria:
+          type: integer
+        categorias:
+          type: array
+          items:
+            type: integer
+        genero:
+          type: integer
+        generos:
+          type: array
+          items:
+            type: integer
+        activo:
+          type: boolean
+        ofertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistroOfertaRequest'
+      required:
+      - titulo
+    RegistroOferta:
+      type: object
+      description: |-
+        Oferta anidada del registro integral (AZ-S3-BE-10).
+
+        Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
+        plataforma y los datos comerciales lleguen dentro del mismo documento que
+        la ficha del videojuego. El estado de publicación debe existir en el
+        catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        plataforma:
+          type: integer
+        plataforma_nombre:
+          type: string
+          readOnly: true
+        sku:
+          type: string
+          maxLength: 50
+        precio_vigente:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        estado_publicacion:
+          type: string
+          description: Identificador estable del estado; no es la etiqueta visible.
+        disponible:
+          type: boolean
+          readOnly: true
+      required:
+      - disponible
+      - id
+      - plataforma
+      - plataforma_nombre
+      - precio_vigente
+      - sku
+    RegistroOfertaRequest:
+      type: object
+      description: |-
+        Oferta anidada del registro integral (AZ-S3-BE-10).
+
+        Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
+        plataforma y los datos comerciales lleguen dentro del mismo documento que
+        la ficha del videojuego. El estado de publicación debe existir en el
+        catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
+      properties:
+        plataforma:
+          type: integer
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 50
+        precio_vigente:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        estado_publicacion:
+          type: string
+          minLength: 1
+          description: Identificador estable del estado; no es la etiqueta visible.
+      required:
+      - plataforma
+      - precio_vigente
+      - sku
     RegistroRequest:
       type: object
       properties:

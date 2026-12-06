@@ -16,6 +16,7 @@ from rest_framework import serializers
 
 from catalogo.models import (
     Categoria,
+    EstadoPublicacion,
     Genero,
     OfertaVideojuego,
     Plataforma,
@@ -129,6 +130,15 @@ class GeneroSerializer(serializers.ModelSerializer):
 
     def validate_nombre(self, value):
         return value.strip()
+
+
+class EstadoPublicacionSerializer(serializers.ModelSerializer):
+    """Catálogo de estados editoriales admitidos por una oferta."""
+
+    class Meta:
+        model = EstadoPublicacion
+        fields = ["codigo", "nombre", "descripcion"]
+        read_only_fields = ["codigo", "nombre", "descripcion"]
 
 
 class OfertaResumenSerializer(serializers.ModelSerializer):
@@ -340,6 +350,106 @@ class VideojuegoSerializer(serializers.ModelSerializer):
             instancia = super().update(instance, validated_data)
             self._sincronizar(VideojuegoCategoria, "categoria", instancia, categorias)
             self._sincronizar(VideojuegoGenero, "genero", instancia, generos)
+        return instancia
+
+
+class RegistroOfertaSerializer(serializers.ModelSerializer):
+    """Oferta anidada del registro integral (AZ-S3-BE-10).
+
+    Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
+    plataforma y los datos comerciales lleguen dentro del mismo documento que
+    la ficha del videojuego. El estado de publicación debe existir en el
+    catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
+    """
+
+    plataforma_nombre = serializers.CharField(source="plataforma.nombre", read_only=True)
+    disponible = serializers.BooleanField(read_only=True)
+    estado_publicacion = serializers.SlugRelatedField(
+        slug_field="codigo",
+        queryset=EstadoPublicacion.objects.all(),
+        required=False,
+        error_messages={
+            "does_not_exist": "Estado de publicación inválido.",
+            "invalid": "Estado de publicación inválido.",
+        },
+    )
+
+    class Meta:
+        model = OfertaVideojuego
+        fields = [
+            "id",
+            "plataforma",
+            "plataforma_nombre",
+            "sku",
+            "precio_vigente",
+            "stock",
+            "estado_publicacion",
+            "disponible",
+        ]
+        read_only_fields = ["id", "plataforma_nombre", "disponible"]
+        validators = []
+
+    def validate_precio_vigente(self, value):
+        if value < 0:
+            raise serializers.ValidationError("El precio no puede ser negativo.")
+        return value
+
+    def validate_stock(self, value):
+        if value < 0:
+            raise serializers.ValidationError("El stock no puede ser negativo.")
+        return value
+
+    def validate_sku(self, value):
+        sku = value.strip().upper()
+        if OfertaVideojuego.objects.filter(sku__iexact=sku).exists():
+            raise serializers.ValidationError("Ya existe una oferta con ese SKU.")
+        return sku
+
+
+class RegistroIntegralVideojuegoSerializer(VideojuegoSerializer):
+    """Alta atómica de un título con sus ofertas por plataforma.
+
+    Reutiliza la validación y la sincronización de categorías/géneros de
+    ``VideojuegoSerializer``. La lista ``ofertas`` es opcional: un título puede
+    registrarse sin presentaciones comerciales. Toda la escritura ocurre dentro
+    de una única transacción; si una oferta falla no queda la ficha parcial.
+    """
+
+    ofertas = RegistroOfertaSerializer(many=True, required=False, default=list)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        ofertas = attrs.get("ofertas") or []
+
+        plataformas = [oferta["plataforma"].pk for oferta in ofertas]
+        if len(plataformas) != len(set(plataformas)):
+            raise serializers.ValidationError(
+                {
+                    "ofertas": [
+                        "No se puede repetir la misma plataforma en dos ofertas."
+                    ]
+                }
+            )
+
+        skus = [oferta["sku"] for oferta in ofertas]
+        if len(skus) != len(set(skus)):
+            raise serializers.ValidationError(
+                {"ofertas": ["El SKU debe ser único entre las ofertas del registro."]}
+            )
+
+        return attrs
+
+    def create(self, validated_data):
+        ofertas = validated_data.pop("ofertas", [])
+        with transaction.atomic():
+            instancia = super().create(validated_data)
+            for datos in ofertas:
+                estado = datos.pop("estado_publicacion", None)
+                OfertaVideojuego.objects.create(
+                    videojuego=instancia,
+                    estado_publicacion_id=estado.codigo if estado else "publicado",
+                    **datos,
+                )
         return instancia
 
 

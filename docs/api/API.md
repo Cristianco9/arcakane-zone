@@ -170,9 +170,12 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/catalogo/plataformas/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/generos/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/generos/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
+| `/api/v1/catalogo/estados-publicacion/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | catálogo de estados editoriales, solo lectura |
+| `/api/v1/catalogo/estados-publicacion/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | catálogo de estados editoriales, solo lectura |
 | `/api/v1/catalogo/videojuegos/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/videojuegos/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/videojuegos/{pk}/ofertas/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | acción `ofertas` (GET público) |
+| `/api/v1/catalogo/videojuegos/registro-integral/` | administrador | administrador | administrador | administrador | acción `registro_integral` (solo POST); alta atómica solo admin (AZ-S3-BE-10) |
 | `/api/v1/catalogo/ofertas/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | acción `movimientos` |
@@ -188,7 +191,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/pedidos/{pk}/historial/` | autenticado | autenticado | autenticado | autenticado | acción `historial`; admin/soporte o propietario |
 | `/api/v1/pagos/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pagos/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
-| `/api/v1/pagos/webhook/` | público | público | público | público | deshabilitado; responde `410` |
+| `/api/v1/pagos/webhook/` | público | público | público | público | firma HMAC; sin usuario |
 | `/api/v1/ventas/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/ventas/{pk}/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/soporte/contactos/` | administrador, soporte, cliente | público | administrador, soporte | administrador, soporte | propietario |

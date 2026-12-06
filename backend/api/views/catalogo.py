@@ -19,13 +19,15 @@ from inventario.models import MovimientoInventarioOfertaVideojuego
 from ..exceptions import respuesta_exitosa
 from ..filters import BusquedaFilter
 from ..schema import errores
-from ..permissions import TieneRolCatalogo, TieneRolInventario
+from ..permissions import EsAdministrador, TieneRolCatalogo, TieneRolInventario
 from ..serializers import (
     CategoriaSerializer,
+    EstadoPublicacionSerializer,
     GeneroSerializer,
     MovimientoInventarioSerializer,
     OfertaVideojuegoSerializer,
     PlataformaSerializer,
+    RegistroIntegralVideojuegoSerializer,
     VideojuegoSerializer,
 )
 from ..utils import es_administrador, parse_bool
@@ -120,6 +122,24 @@ class GeneroViewSet(_CatalogoBaseViewSet):
 @extend_schema(
     tags=["catálogo"],
     description=(
+        "Estados editoriales admitidos por una oferta (`borrador`, `publicado`, "
+        "`retirado`). Catálogo de solo lectura para que el panel no codifique en "
+        "código los estados válidos (AZ-S3-FE-12)."
+    ),
+    responses={200: EstadoPublicacionSerializer, **errores(401, 403, 404)},
+)
+class EstadoPublicacionViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = EstadoPublicacion.objects.all()
+    serializer_class = EstadoPublicacionSerializer
+    permission_classes = [TieneRolCatalogo]
+    filter_backends = [OrderingFilter]
+    ordering_fields = ["codigo", "nombre"]
+    ordering = ["codigo"]
+
+
+@extend_schema(
+    tags=["catálogo"],
+    description=(
         "Videojuegos publicados (los administradores ven también los inactivos). "
         "Admite `search`, `ordering` y los filtros `categoria`, `genero`, "
         "`plataforma` y `disponible`."
@@ -149,7 +169,21 @@ class GeneroViewSet(_CatalogoBaseViewSet):
             "incluye ofertas publicadas con precio vigente."
         ),
         responses={200: OfertaVideojuegoSerializer, **errores(404)},
-    )
+    ),
+    registro_integral=extend_schema(
+        summary="Registrar videojuego y ofertas de forma atómica",
+        description=(
+            "Alta integral (AZ-S3-BE-10/AZ-S3-FE-12) de la ficha del videojuego "
+            "junto a sus ofertas por plataforma. Toda la escritura ocurre en una "
+            "única transacción: si una oferta falla no se guarda la ficha. La "
+            "lista `ofertas` es opcional. Exige rol de administrador."
+        ),
+        request=RegistroIntegralVideojuegoSerializer,
+        responses={
+            201: RegistroIntegralVideojuegoSerializer,
+            **errores(400, 401, 403),
+        },
+    ),
 )
 class VideojuegoViewSet(_CatalogoBaseViewSet):
     serializer_class = VideojuegoSerializer
@@ -212,6 +246,20 @@ class VideojuegoViewSet(_CatalogoBaseViewSet):
             ofertas, many=True, context=self.get_serializer_context()
         )
         return respuesta_exitosa(serializer.data)
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="registro-integral",
+        permission_classes=[EsAdministrador],
+        serializer_class=RegistroIntegralVideojuegoSerializer,
+    )
+    def registro_integral(self, request):
+        """Alta atómica de un título con sus ofertas por plataforma."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return respuesta_exitosa(serializer.data, status_code=201)
 
 
 @extend_schema(
