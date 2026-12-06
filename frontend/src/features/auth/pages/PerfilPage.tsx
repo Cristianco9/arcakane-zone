@@ -41,6 +41,12 @@ export function PerfilPage() {
         </dl>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
+            to={routes.orders}
+            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-white/10"
+          >
+            Mis pedidos
+          </Link>
+          <Link
             to={routes.catalog}
             className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-400"
           >

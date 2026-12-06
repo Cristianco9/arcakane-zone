@@ -1,4 +1,10 @@
-import type { AddToCartResult, Cart, CartItem } from "./types";
+import type {
+  AddToCartResult,
+  Cart,
+  CartActionResult,
+  CartItem,
+  ConfirmOrderResult,
+} from "./types";
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? "/api/v1";
 const USE_MOCK =
@@ -92,6 +98,11 @@ export function normalizeCart(raw: unknown): Cart {
             : typeof videojuego?.imagen_url === "string"
               ? videojuego.imagen_url
               : null,
+        available: typeof it.disponible === "boolean" ? it.disponible : undefined,
+        unavailableReason:
+          typeof it.motivo_no_disponible === "string"
+            ? it.motivo_no_disponible
+            : null,
       };
     });
 
@@ -99,11 +110,21 @@ export function normalizeCart(raw: unknown): Cart {
   const subtotal = items.reduce((sum, it) => sum + it.price * it.quantity, 0);
   const totalDeclarado = Number(firstDefined(source.itemCount, source.total_items));
   const subtotalDeclarado = Number(firstDefined(source.subtotal, source.total));
+  const advertencias = Array.isArray(source.advertencias) ? source.advertencias : [];
+  const warnings = advertencias
+    .map((aviso) => {
+      if (typeof aviso === "string") return aviso;
+      const rec = asRecord(aviso);
+      const mensaje = rec?.mensaje ?? rec?.message;
+      return typeof mensaje === "string" ? mensaje : "";
+    })
+    .filter((aviso) => aviso.length > 0);
 
   return {
     items,
     itemCount: Number.isFinite(totalDeclarado) ? totalDeclarado : itemCount,
     subtotal: Number.isFinite(subtotalDeclarado) ? subtotalDeclarado : subtotal,
+    warnings,
   };
 }
 
@@ -218,6 +239,162 @@ export async function addToCart(
   // ``POST /carrito/items/`` devuelve solo la línea creada, no el carrito
   // completo. Si la respuesta no trae líneas, recargamos el carrito real.
   return { ok: true, cart: await fetchCart() };
+}
+
+/** Totales derivados de las líneas, para el modo mock. */
+function withTotals(items: CartItem[]): Cart {
+  return {
+    items,
+    itemCount: items.reduce((sum, it) => sum + it.quantity, 0),
+    subtotal: items.reduce((sum, it) => sum + it.price * it.quantity, 0),
+    warnings: [],
+  };
+}
+
+/** Mensaje legible del sobre de error de la API o de un error de validación. */
+function apiErrorMessage(body: unknown, fallback = NETWORK_MESSAGE): string {
+  const root = asRecord(body);
+  if (!root) return fallback;
+  const err = root.error;
+  if (typeof err === "string") return err;
+  const errRec = asRecord(err);
+  if (errRec) {
+    const message =
+      typeof errRec.message === "string" && errRec.message
+        ? errRec.message
+        : fallback;
+    const details = asRecord(errRec.details);
+    if (details && Array.isArray(details.errores)) {
+      const errores = details.errores.map(String).filter(Boolean);
+      if (errores.length > 0) return `${message} ${errores.join(" ")}`;
+    }
+    if (typeof errRec.details === "string" && errRec.details) {
+      return errRec.details;
+    }
+    if (details) {
+      const textos = Object.values(details).flat().map(String).filter(Boolean);
+      if (textos.length > 0) return textos.join(", ");
+    }
+    return message;
+  }
+  if (typeof root.detail === "string") return root.detail;
+  if (Array.isArray(root.detail)) return root.detail.map(String).join(", ");
+  return fallback;
+}
+
+async function mutateCartItem(
+  itemId: string | number,
+  method: "PATCH" | "DELETE",
+  body?: string,
+): Promise<CartActionResult> {
+  let res: Response;
+  try {
+    res = await fetch(
+      `${API_URL}/carrito/items/${encodeURIComponent(String(itemId))}/`,
+      {
+        method,
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body ? { body } : {}),
+      },
+    );
+  } catch {
+    return { ok: false, kind: "network", message: NETWORK_MESSAGE };
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, kind: "unauthorized" };
+  }
+
+  if (!res.ok) {
+    let errorBody: unknown = null;
+    try {
+      errorBody = await res.json();
+    } catch {
+      /* respuesta sin JSON */
+    }
+    return { ok: false, kind: "validation", errors: [apiErrorMessage(errorBody)] };
+  }
+
+  return { ok: true, cart: await fetchCart() };
+}
+
+export async function updateCartItem(
+  itemId: string | number,
+  quantity: number,
+): Promise<CartActionResult> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 100));
+    const cart = readMockCart();
+    const items = cart.items
+      .map((it) => (String(it.id) === String(itemId) ? { ...it, quantity } : it))
+      .filter((it) => it.quantity > 0);
+    const next = withTotals(items);
+    writeMockCart(next);
+    return { ok: true, cart: next };
+  }
+  return mutateCartItem(itemId, "PATCH", JSON.stringify({ cantidad: quantity }));
+}
+
+export async function removeCartItem(
+  itemId: string | number,
+): Promise<CartActionResult> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 100));
+    const cart = readMockCart();
+    const next = withTotals(cart.items.filter((it) => String(it.id) !== String(itemId)));
+    writeMockCart(next);
+    return { ok: true, cart: next };
+  }
+  return mutateCartItem(itemId, "DELETE");
+}
+
+/** Confirma el carrito como pedido; no interviene ninguna pasarela de pago. */
+export async function confirmCart(): Promise<ConfirmOrderResult> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 120));
+    const cart = readMockCart();
+    if (cart.items.length === 0) {
+      return { ok: false, kind: "conflict", message: "El carrito está vacío." };
+    }
+    writeMockCart(emptyCart());
+    return { ok: true, orderId: Date.now() };
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/carrito/confirmar/`, {
+      method: "POST",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+    });
+  } catch {
+    return { ok: false, kind: "network", message: NETWORK_MESSAGE };
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, kind: "unauthorized" };
+  }
+
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* respuesta sin JSON */
+  }
+
+  if (!res.ok) {
+    const message = apiErrorMessage(body);
+    if (res.status === 409) return { ok: false, kind: "conflict", message };
+    return { ok: false, kind: "validation", errors: [message] };
+  }
+
+  const data = asRecord(asRecord(body)?.data);
+  const id = Number(data?.id);
+  return { ok: true, orderId: Number.isFinite(id) ? id : null };
 }
 
 /** Solo para tests / modo mock. */
