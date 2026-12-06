@@ -25,7 +25,7 @@ jobs:
       run:
         working-directory: backend
     env:
-      SECRET_KEY: ci-only-test-secret-not-for-production
+      SECRET_KEY: ci-only-secret-key-with-at-least-fifty-characters-and-enough-entropy-1234567890
       DEBUG: "False"
       DATABASE_URL: sqlite:///db.sqlite3
       ALLOWED_HOSTS: localhost,127.0.0.1

@@ -80,6 +80,11 @@ def test_migracion_traslada_precio_y_stock_a_la_oferta():
     assert oferta.sku == f"AZ-{vj.pk:04d}-{plataforma.pk:03d}"
     assert oferta.esta_publicada is True
 
+    # El teardown trunca solo las tablas del registro actual: si el esquema
+    # queda en una migración intermedia, una tabla histórica (p. ej.
+    # pagos_pago) sigue referenciada por FKs y PostgreSQL rechaza el TRUNCATE.
+    _migrate()
+
 
 @pytest.mark.django_db(transaction=True)
 def test_migracion_traslada_estado_no_publicado(usuario_cliente):
@@ -106,6 +111,8 @@ def test_migracion_traslada_estado_no_publicado(usuario_cliente):
     oferta = OfertaVideojuego.objects.get(videojuego__titulo="Juego Retirado")
     assert oferta.estado_publicacion_id == "retirado"
     assert vj.pk is not None
+
+    _migrate()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -159,6 +166,8 @@ def test_migracion_reasigna_detalles_a_la_oferta(usuario_cliente):
     assert detalle.titulo_snapshot == "Juego Comprado"
     assert detalle.plataforma_snapshot == "PC"
     assert detalle.cantidad == 2
+
+    _migrate()
 
 
 @pytest.mark.django_db(transaction=True)
