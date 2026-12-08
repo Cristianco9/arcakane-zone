@@ -10,7 +10,7 @@ class StandardResultsSetPagination(PageNumberPagination):
 
     def metadatos(self) -> dict:
         """Metadatos de paginación reutilizables por vistas personalizadas."""
-        if not getattr(self, "page", None):
+        if getattr(self, "page", None) is None:
             return {}
         return {
             "count": self.page.paginator.count,

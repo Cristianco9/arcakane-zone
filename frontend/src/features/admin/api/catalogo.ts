@@ -163,12 +163,13 @@ export async function createRegistroIntegral(
   request: AdminRequest,
   body: RegistroIntegralInput,
 ): Promise<VideojuegoAdmin> {
+  const { ofertas, ...ficha } = body;
   const result = z
     .object({ data: videojuegoAdmin })
     .parse(
       await requestAdmin(request, "/catalogo/videojuegos/registro-integral/", {
         method: "POST",
-        body,
+        body: ofertas.length ? { ...ficha, ofertas } : ficha,
       }),
     );
   return result.data;
