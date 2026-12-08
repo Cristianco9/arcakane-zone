@@ -37,6 +37,13 @@ export function SiteFooter() {
                 Catálogos
               </Link>
             </li>
+            <li>
+              <Link className="hover:text-brand-300" to={routes.wishlist}>
+                Favoritos
+              <Link className="hover:text-brand-300" to={routes.help}>
+                Ayuda
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>

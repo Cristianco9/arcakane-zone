@@ -207,8 +207,7 @@ MATRIZ = [
         "catalogo/videojuegos/registro-integral/",
         ROL_ADMIN,
         nota=(
-            "acción `registro_integral` (solo POST); alta atómica solo admin "
-            "(AZ-S3-BE-10)"
+            "acción `registro_integral` (solo POST); alta atómica de ficha y ofertas (AZ-S3-BE-10)"
         ),
     ),
     _entrada(

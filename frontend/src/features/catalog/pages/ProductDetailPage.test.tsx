@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductDetailPage } from './ProductDetailPage';
 import type { VideojuegoDetalle } from '../types';
 import { PreferencesProvider } from '../../preferences';
+import { WishlistProvider } from '../../wishlist/WishlistContext';
 
 const addItemMock = vi.fn();
 vi.mock('@/features/cart/CartContext', () => ({
@@ -27,6 +28,7 @@ vi.mock('../api', () => ({
 function renderPagina(id = '7') {
   return render(
     <PreferencesProvider>
+    <WishlistProvider>
       <MemoryRouter initialEntries={[`/catalogo/${id}`]}>
         <Routes>
           <Route path="/catalogo/:id" element={<ProductDetailPage />} />
@@ -34,6 +36,7 @@ function renderPagina(id = '7') {
         </Routes>
       </MemoryRouter>
     </PreferencesProvider>,
+    </WishlistProvider>,
   );
 }
 
@@ -78,6 +81,7 @@ const DETALLE: VideojuegoDetalle = {
 };
 
 beforeEach(() => {
+  localStorage.clear();
   addItemMock.mockReset().mockResolvedValue(undefined);
   getDetalleMock.mockReset();
 });
@@ -184,5 +188,23 @@ describe('ProductDetailPage (WF-03)', () => {
     await user.click(screen.getByRole('button', { name: /Añadir al carrito/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Stock insuficiente');
+  });
+
+  it('agrega y quita el título de favoritos desde el detalle', async () => {
+    getDetalleMock.mockResolvedValue(DETALLE);
+    const user = userEvent.setup();
+    renderPagina();
+
+    await screen.findByRole('heading', { name: 'Chrono Forge' });
+    const agregar = screen.getByRole('button', {
+      name: 'Agregar Chrono Forge a favoritos',
+    });
+    expect(agregar).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(agregar);
+
+    expect(
+      screen.getByRole('button', { name: 'Quitar Chrono Forge de favoritos' }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 });

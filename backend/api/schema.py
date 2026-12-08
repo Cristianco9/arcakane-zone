@@ -6,9 +6,12 @@ repetir ese detalle en cada vista, un hook de postprocesado aplica los dos
 sobres a todas las operaciones generadas por drf-spectacular. Así el YAML
 describe exactamente lo que recibe el cliente sin tocar el comportamiento.
 """
+from django.core.exceptions import FieldDoesNotExist
+from django.db.models import PositiveIntegerField
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse
+from rest_framework import serializers
 
 # Códigos reales devueltos por api/exceptions.py y por las vistas.
 CODIGOS_ERROR = [
@@ -120,7 +123,24 @@ class ApiTokenScheme(OpenApiAuthenticationExtension):
 
 
 class ApiAutoSchema(AutoSchema):
-    """Punto de extensión único para ajustes futuros del esquema."""
+    """Mantiene el contrato de tipos estable entre motores de base de datos."""
+
+    def _insert_field_validators(self, field, schema):
+        super()._insert_field_validators(field, schema)
+        if not isinstance(field, serializers.IntegerField):
+            return
+        modelo = getattr(getattr(field.parent, "Meta", None), "model", None)
+        if modelo is None:
+            return
+        try:
+            campo = modelo._meta.get_field(field.source)
+        except FieldDoesNotExist:
+            return
+        if isinstance(campo, PositiveIntegerField):
+            # SQLite admite enteros mayores que el tipo integer de PostgreSQL.
+            limite = min(schema.get("maximum", 2_147_483_647), 2_147_483_647)
+            schema["maximum"] = limite
+            schema.pop("format", None)
 
 
 def error_response(descripcion, ejemplos=()):
@@ -515,6 +535,38 @@ def envolver_respuestas(result, generator=None, request=None, public=None, **kwa
     return result
 
 
+_MAXIMOS_DEL_MOTOR = {2147483647, 9223372036854775807}
+_MINIMOS_DEL_MOTOR = {-2147483648, -9223372036854775808}
+
+
+def normalizar_enteros_dependientes_del_motor(
+    result, generator=None, request=None, public=None, **kwargs
+):
+    """Quita límites de enteros que dependen del motor de base de datos.
+
+    Django calcula los validadores de ``IntegerField`` con el rango del motor
+    (32 bits en PostgreSQL, 64 en SQLite), así que el YAML cambiaría según
+    dónde se genere. Esos valores describen el almacenamiento, no el contrato
+    de la API: se eliminan para que la documentación sea reproducible en ambos.
+    """
+    def normalizar(nodo):
+        if isinstance(nodo, dict):
+            if nodo.get("type") == "integer":
+                if nodo.get("maximum") in _MAXIMOS_DEL_MOTOR:
+                    nodo.pop("maximum", None)
+                    nodo.pop("format", None)
+                if nodo.get("minimum") in _MINIMOS_DEL_MOTOR:
+                    nodo.pop("minimum", None)
+            for valor in nodo.values():
+                normalizar(valor)
+        elif isinstance(nodo, list):
+            for valor in nodo:
+                normalizar(valor)
+
+    normalizar(result)
+    return result
+
+
 __all__ = [
     "ApiAutoSchema",
     "ApiTokenScheme",
@@ -545,6 +597,7 @@ __all__ = [
     "PARAM_IDEMPOTENCY_KEY",
     "RESP_IDEMPOTENT_REPLAYED",
     "envolver_respuestas",
+    "normalizar_enteros_dependientes_del_motor",
     "envelope_reporte",
     "error_response",
     "errores",
