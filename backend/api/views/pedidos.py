@@ -1,5 +1,5 @@
 """Pedidos del cliente y transiciones de estado."""
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
@@ -31,7 +31,7 @@ from ..serializers import (
     TransicionPedidoSerializer,
     codigos_estado_pedido,
 )
-from ..utils import es_administrador
+from ..utils import es_administrador, parse_fecha
 
 _PARAM_ID = OpenApiParameter(
     "id",
@@ -73,6 +73,8 @@ def _pedidos_visibles(usuario):
             "administración). Los carritos sin líneas se omiten."
         ),
         parameters=[
+            OpenApiParameter("q", str, description="Identificador exacto o parte del usuario del cliente."),
+            OpenApiParameter("fecha", str, description="Fecha de creación (YYYY-MM-DD, hora de Bogotá)."),
             OpenApiParameter(
                 "estado",
                 str,
@@ -80,7 +82,7 @@ def _pedidos_visibles(usuario):
                 required=False,
                 description=(
                     "Filtra por código de estado del catálogo: pendiente, "
-                    "pagado, cancelado, en_preparacion, enviado o entregado."
+                    "confirmado, pagado o cancelado."
                 ),
             )
         ],
@@ -156,6 +158,20 @@ class PedidoViewSet(viewsets.ReadOnlyModelViewSet):
                 .exclude(num_detalles=0)
                 .order_by("-creado_en", "-id")
             )
+            params = self.request.query_params
+            termino = params.get("q", "").strip()
+            if termino:
+                criterio = Q(cliente__username__icontains=termino)
+                numero = termino.removeprefix("#")
+                if numero.isascii() and numero.isdigit() and len(numero) <= 19:
+                    criterio |= Q(pk=int(numero))
+                queryset = queryset.filter(criterio)
+            if params.get("fecha"):
+                try:
+                    fecha = parse_fecha(params["fecha"])
+                except ValueError as exc:
+                    raise ValidationError({"fecha": "Usa una fecha válida (YYYY-MM-DD)."}) from exc
+                queryset = queryset.filter(creado_en__date=fecha)
         else:
             queryset = queryset.order_by("-creado_en", "-id")
 

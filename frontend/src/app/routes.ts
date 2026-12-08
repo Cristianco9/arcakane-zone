@@ -35,6 +35,8 @@ export const routes = {
   login: "/iniciar-sesion",
   registro: "/registro",
   perfil: "/perfil",
+  pedidos: "/pedidos",
+  cambiarContrasena: "/cambiar-contrasena",
   resetPassword: "/restablecer/:uid/:token",
   forgotPassword: "/recuperar-contrasena",
   admin: "/admin",
@@ -45,6 +47,7 @@ export const routes = {
   adminActivity: "/admin/actividad",
   adminSupport: "/admin/soporte",
   adminVentas: "/admin/ventas",
+  adminPedidos: "/admin/pedidos",
   adminInventario: "/admin/inventario",
   adminVideojuegos: "/admin/videojuegos",
 } as const;

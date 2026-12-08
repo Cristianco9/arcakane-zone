@@ -24,6 +24,9 @@ const AdminDashboardPage = lazy(() =>
 const AdminVentasPage = lazy(() =>
   import("./features/admin/pages/AdminVentasPage").then((m) => ({ default: m.AdminVentasPage })),
 );
+const AdminPedidosPage = lazy(() =>
+  import("./features/admin/pages/AdminPedidosPage").then(m => ({ default: m.AdminPedidosPage })),
+);
 const AdminInventarioPage = lazy(() =>
   import("./features/admin/pages/AdminInventarioPage").then((m) => ({ default: m.AdminInventarioPage })),
 );
@@ -54,6 +57,7 @@ export function App() {
                     <Route path="actividad" element={<AdminActivityPage />} />
                     <Route path="soporte" element={<AdminSupportPage />} />
                     <Route path="ventas" element={<AdminVentasPage />} />
+                    <Route path="pedidos" element={<AdminPedidosPage />} />
                     <Route path="inventario" element={<AdminInventarioPage />} />
                     <Route path="videojuegos" element={<AdminVideojuegosPage />} />
                   </Route>
