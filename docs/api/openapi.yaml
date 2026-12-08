@@ -4761,29 +4761,18 @@ paths:
       description: 'Alta integral (AZ-S3-BE-10/AZ-S3-FE-12) de la ficha del videojuego
         junto a sus ofertas por plataforma. Toda la escritura ocurre en una única
         transacción: si una oferta falla no se guarda la ficha. La lista `ofertas`
-        es opcional. Exige rol de administrador.'
+        se omite para registrar solo la ficha. La carga inicial positiva genera un
+        movimiento de inventario. Exige rol de administrador.'
       summary: Registrar videojuego y ofertas de forma atómica
       parameters:
-      - in: query
-        name: categoria
+      - in: header
+        name: Idempotency-Key
         schema:
-          type: integer
-        description: ID de categoría.
-      - in: query
-        name: disponible
-        schema:
-          type: boolean
-        description: true para exigir oferta publicada con stock.
-      - in: query
-        name: genero
-        schema:
-          type: integer
-        description: ID de género.
-      - in: query
-        name: plataforma
-        schema:
-          type: integer
-        description: ID de plataforma.
+          type: string
+          pattern: ^[!-~]{1,128}$
+        description: Clave opcional por administrador. Reenviar el mismo contenido
+          con la misma clave devuelve el videojuego existente. Otro contenido devuelve
+          409.
       tags:
       - catálogo
       requestBody:
@@ -4791,17 +4780,46 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
+            encoding:
+              categorias:
+                contentType: application/json
+              generos:
+                contentType: application/json
+              ofertas:
+                contentType: application/json
         required: true
       security:
       - TokenAuth: []
       - cookieAuth: []
       responses:
+        '200':
+          headers:
+            Idempotent-Replayed:
+              schema:
+                type: string
+              description: '`true` al responder a un reenvío.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/Videojuego'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
         '201':
           content:
             application/json:
@@ -4816,7 +4834,7 @@ paths:
                     enum:
                     - true
                   data:
-                    $ref: '#/components/schemas/RegistroIntegralVideojuego'
+                    $ref: '#/components/schemas/Videojuego'
                   message:
                     type: string
                     description: Mensaje opcional de la operación.
@@ -4840,6 +4858,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Sin permiso para realizar la operación.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflicto de negocio o de idempotencia.
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Formato distinto de JSON o multipart/form-data.
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -8535,9 +8565,8 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         precio_unitario:
           type: string
           format: decimal
@@ -8678,9 +8707,8 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         precio_unitario:
           type: string
           format: decimal
@@ -9168,15 +9196,18 @@ components:
         cantidad:
           type: integer
           readOnly: true
+          maximum: 2147483647
         unidad:
           type: string
           readOnly: true
         saldo_anterior:
           type: integer
           readOnly: true
+          maximum: 2147483647
         saldo_posterior:
           type: integer
           readOnly: true
+          maximum: 2147483647
         fecha_hora:
           type: string
           format: date-time
@@ -9243,9 +9274,8 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -9277,9 +9307,8 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -9309,9 +9338,8 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -9345,9 +9373,8 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -9390,9 +9417,8 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -10205,9 +10231,8 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -10541,83 +10566,6 @@ components:
       - consentimiento
       - eventos
       - sesion_anonima
-    RegistroIntegralVideojuego:
-      type: object
-      description: |-
-        Alta atómica de un título con sus ofertas por plataforma.
-
-        Reutiliza la validación y la sincronización de categorías/géneros de
-        ``VideojuegoSerializer``. La lista ``ofertas`` es opcional: un título puede
-        registrarse sin presentaciones comerciales. Toda la escritura ocurre dentro
-        de una única transacción; si una oferta falla no queda la ficha parcial.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        titulo:
-          type: string
-          maxLength: 200
-        desarrollador:
-          type: string
-          maxLength: 150
-        descripcion:
-          type: string
-        portada:
-          type: string
-          format: uri
-          nullable: true
-        imagen_url:
-          type: string
-          format: uri
-          description: URL pública de la portada cuando no se sube un archivo local.
-          maxLength: 200
-        fecha_lanzamiento:
-          type: string
-          format: date
-          nullable: true
-        categoria:
-          type: integer
-        categoria_nombre:
-          type: string
-          readOnly: true
-        categorias:
-          type: array
-          items:
-            type: integer
-        genero:
-          type: integer
-        genero_nombre:
-          type: string
-          readOnly: true
-        generos:
-          type: array
-          items:
-            type: integer
-        activo:
-          type: boolean
-        disponible:
-          type: boolean
-          readOnly: true
-        ofertas:
-          type: array
-          items:
-            $ref: '#/components/schemas/RegistroOferta'
-        creado_en:
-          type: string
-          format: date-time
-          readOnly: true
-        actualizado_en:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - actualizado_en
-      - categoria_nombre
-      - creado_en
-      - disponible
-      - genero_nombre
-      - id
-      - titulo
     RegistroIntegralVideojuegoRequest:
       type: object
       description: |-
@@ -10656,72 +10604,27 @@ components:
           type: array
           items:
             type: integer
+          minItems: 1
         genero:
           type: integer
         generos:
           type: array
           items:
             type: integer
+          minItems: 1
         activo:
           type: boolean
         ofertas:
           type: array
           items:
             $ref: '#/components/schemas/RegistroOfertaRequest'
+          writeOnly: true
+          minItems: 1
       required:
       - titulo
-    RegistroOferta:
-      type: object
-      description: |-
-        Oferta anidada del registro integral (AZ-S3-BE-10).
-
-        Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
-        plataforma y los datos comerciales lleguen dentro del mismo documento que
-        la ficha del videojuego. El estado de publicación debe existir en el
-        catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        plataforma:
-          type: integer
-        plataforma_nombre:
-          type: string
-          readOnly: true
-        sku:
-          type: string
-          maxLength: 50
-        precio_vigente:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
-        stock:
-          type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
-        estado_publicacion:
-          type: string
-          description: Identificador estable del estado; no es la etiqueta visible.
-        disponible:
-          type: boolean
-          readOnly: true
-      required:
-      - disponible
-      - id
-      - plataforma
-      - plataforma_nombre
-      - precio_vigente
-      - sku
     RegistroOfertaRequest:
       type: object
-      description: |-
-        Oferta anidada del registro integral (AZ-S3-BE-10).
-
-        Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
-        plataforma y los datos comerciales lleguen dentro del mismo documento que
-        la ficha del videojuego. El estado de publicación debe existir en el
-        catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
+      description: Oferta anidada con plataforma activa y SKU único.
       properties:
         plataforma:
           type: integer
@@ -10735,9 +10638,8 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
