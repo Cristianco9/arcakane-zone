@@ -646,10 +646,13 @@ vistas HTML.
 | `PATCH` | `/api/v1/pedidos/{id}/` | `{ "estado": "cancelado" }` |
 | `POST` | `/api/v1/pedidos/{id}/cancelar/` | Alias explícito de cancelación |
 
-Solo se permite cancelar pedidos en estado `pendiente`; cualquier otra
-transición devuelve `409 Conflict`. Los textos de `estado` (`pendiente`,
-`pagado`, `cancelado`) no cambian: ahora se leen del `codigo` del catálogo de
-estados. El detalle incluye `pago` —el intento aprobado, o `null` si no lo
+El listado admite `estado`, `fecha` (día de creación en Bogotá, YYYY-MM-DD)
+y `q` (identificador exacto, con o sin #, o coincidencia parcial del nombre
+de usuario del cliente). Los filtros se combinan antes de paginar y respetan
+el alcance del usuario autenticado.
+
+Las rutas de cancelación del cliente requieren un pedido `pendiente`; en otro
+estado devuelven `409 Conflict`. El detalle incluye `pago` —el intento aprobado, o `null` si no lo
 hay— y la lista aditiva `intentos_pago` con todos los intentos.
 
 #### Ciclo de vida y transiciones administrativas (AZ-S2-BE-13)
@@ -658,8 +661,10 @@ Matriz única (`backend/pedidos/transiciones.py`, espejo del ADR AZ-S1-17):
 
 | Desde | Hacia | Quién | Efecto |
 |---|---|---|---|
-| `pendiente` | `pagado` | confirmaci?n de compra | descuenta stock y crea `Venta` |
+| `pendiente` | `confirmado` | cliente, al confirmar la compra interna | descuenta stock y crea `Venta` |
+| `pendiente` | `pagado` | sistema | pago aprobado del flujo legado |
 | `pendiente` | `cancelado` | manual (`PATCH`/`cancelar/`) | sin efectos de stock |
+| `confirmado` | `cancelado` | administrador | ajuste simulado y reposición |
 | `pagado` | `cancelado` | administrador | reembolso + reposición; `cancelado` es terminal |
 
 | Método | Ruta | Permiso |

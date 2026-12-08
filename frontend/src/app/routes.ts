@@ -44,6 +44,7 @@ export const routes = {
   adminActivity: "/admin/actividad",
   adminSupport: "/admin/soporte",
   adminVentas: "/admin/ventas",
+  adminPedidos: "/admin/pedidos",
   adminInventario: "/admin/inventario",
   adminVideojuegos: "/admin/videojuegos",
 } as const;
