@@ -3,16 +3,17 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
-import { cerrarSesionApi } from "./api/perfil";
-import { esAdministrador, type SesionAuth, type UsuarioSesion } from "./types";
+import { esAdministrador, sessionSchema, type SesionAuth, type UsuarioSesion } from "./types";
 
 const STORAGE_KEY = "arkanezone.auth.session";
 
 interface StoredSession extends SesionAuth {
   expires_at?: string;
+  portal?: "admin";
 }
 
 interface AuthContextValue {
@@ -21,6 +22,9 @@ interface AuthContextValue {
   expiresAt: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  adminSession: boolean;
+  leaveAdminSession: () => void;
+  clearSession: () => void;
   setSession: (sesion: StoredSession) => void;
   updateUser: (usuario: UsuarioSesion) => void;
   logout: () => Promise<void>;
@@ -32,16 +36,12 @@ function readStoredSession(): StoredSession | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      typeof (parsed as StoredSession).token !== "string" ||
-      !(parsed as StoredSession).usuario
-    ) {
+    const session = sessionSchema.parse(JSON.parse(raw));
+    if (session.expires_at && !(Date.parse(session.expires_at) > Date.now())) {
+      writeStoredSession(null);
       return null;
     }
-    return parsed as StoredSession;
+    return session;
   } catch {
     return null;
   }
@@ -69,28 +69,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSesion(nueva);
   }, []);
 
-  const updateUser = useCallback((usuario: UsuarioSesion) => {
-    setSesion((anterior) => {
-      if (!anterior) {
-        return anterior;
-      }
-      const siguiente = { ...anterior, usuario };
-      writeStoredSession(siguiente);
-      return siguiente;
-    });
+  const leaveAdminSession = useCallback(() => {
+    if (sesion?.portal === "admin") setSession({ ...sesion, portal: undefined });
+  }, [sesion, setSession]);
+
+  const clearSession = useCallback(() => {
+    writeStoredSession(null);
+    setSesion(null);
   }, []);
 
-  const logout = useCallback(async (): Promise<void> => {
-    const tokenActual = sesion?.token ?? null;
-    try {
-      await cerrarSesionApi(tokenActual);
-    } catch {
-      // La sesión local se limpia aunque el backend no responda.
-    } finally {
-      writeStoredSession(null);
-      setSesion(null);
+  const logout = useCallback(() => {
+    if (sesion?.token) {
+      void fetch("/api/v1/auth/logout/", {
+        method: "POST",
+        headers: { Authorization: `Token ${sesion.token}` },
+        credentials: "same-origin",
+        keepalive: true,
+      }).catch(() => undefined);
     }
-  }, [sesion?.token]);
+    clearSession();
+  }, [sesion, clearSession]);
+
+  useEffect(() => {
+    function syncStorage(event: StorageEvent) {
+      if (!event.key || event.key === STORAGE_KEY) setSesion(readStoredSession());
+    }
+    function restorePage(event: PageTransitionEvent) {
+      if (event.persisted) setSesion(readStoredSession());
+    }
+    window.addEventListener("storage", syncStorage);
+    window.addEventListener("pageshow", restorePage);
+    return () => {
+      window.removeEventListener("storage", syncStorage);
+      window.removeEventListener("pageshow", restorePage);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sesion?.expires_at) return;
+    const expires = Date.parse(sesion.expires_at);
+    let timer: ReturnType<typeof setTimeout>;
+    function schedule() {
+      const remaining = expires - Date.now();
+      if (!(remaining > 0)) clearSession();
+      else timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
+    }
+    schedule();
+    return () => clearTimeout(timer);
+  }, [sesion, clearSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -99,11 +125,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       expiresAt: sesion?.expires_at ?? null,
       isAuthenticated: Boolean(sesion?.usuario),
       isAdmin: esAdministrador(sesion?.usuario),
+      adminSession: sesion?.portal === "admin",
+      leaveAdminSession,
+      clearSession,
       setSession,
       updateUser,
       logout,
     }),
-    [sesion, setSession, updateUser, logout],
+    [sesion, setSession, logout, clearSession, leaveAdminSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

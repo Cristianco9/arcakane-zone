@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import {
   Area,
   AreaChart,
@@ -13,18 +14,28 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatPrice } from "../../../lib/format";
+import { routes } from "../../../app/routes";
+import { Badge } from "../../../components/ui/Badge";
+import { Button } from "../../../components/ui/Button";
+import { formatDate, formatNumber, formatPrice } from "../../../lib/format";
+import { fieldError } from "../api/client";
 import { ChartCard } from "../components/ChartCard";
 import { StatCard } from "../components/StatCard";
-import {
-  useDashboardReport,
-  useInventarioReport,
-  useVentasReport,
-  useVideojuegosReport,
-} from "../hooks/useAdminReports";
-import type { VentaReporte } from "../types";
+import { useDashboardReport, useVentasReport } from "../hooks/useAdminReports";
+import { formatDateTime } from "../lib/format";
+import type { OfertaReporte, VentaReporte } from "../types";
 
 const CHART_COLORS = ["#1a9fff", "#a4d007", "#66c0f4", "#f59e0b", "#ef4444", "#8b5cf6"];
+
+type Tone = "default" | "brand" | "success" | "warning" | "danger";
+
+interface Metric {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: Tone;
+  to?: string;
+}
 
 function toNumber(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -64,17 +75,183 @@ function getCategorias(detalle: { oferta?: { videojuego?: { categorias?: Array<{
     .filter((c): c is string => Boolean(c));
 }
 
+function MetricGrid({ metrics }: { metrics: Metric[] }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {metrics.map((metric) => (
+        <StatCard key={metric.label} {...metric} />
+      ))}
+    </div>
+  );
+}
+
+function ChartState({ pending, empty, message }: { pending: boolean; empty: boolean; message: string }) {
+  if (pending) return <p role="status" className="text-sm text-slate-400">Cargando datos…</p>;
+  if (empty) return <p className="text-sm text-slate-400">{message}</p>;
+  return null;
+}
+
+function AlertList({ items, emptyMessage }: { items: OfertaReporte[]; emptyMessage: string }) {
+  if (items.length === 0) return <p className="text-sm text-slate-400">{emptyMessage}</p>;
+  return (
+    <ul className="divide-y divide-white/10">
+      {items.map((oferta) => (
+        <li key={oferta.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+          <div className="min-w-0">
+            <p className="break-words font-medium text-slate-200">
+              {oferta.videojuego_titulo ?? `Oferta #${oferta.id}`}
+            </p>
+            <p className="text-xs text-slate-400">{oferta.plataforma_nombre ?? "Sin plataforma"}</p>
+          </div>
+          <Badge tone={oferta.stock === 0 ? "warning" : "neutral"}>{oferta.stock} en stock</Badge>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AdminDashboardPage() {
-  const [desde, setDesde] = useState("");
-  const [hasta, setHasta] = useState("");
+  const [draftDesde, setDraftDesde] = useState("");
+  const [draftHasta, setDraftHasta] = useState("");
+  const [range, setRange] = useState<{ desde?: string; hasta?: string }>({});
+  const [validation, setValidation] = useState("");
 
-  const dashboard = useDashboardReport();
-  const ventas = useVentasReport({ desde: desde || undefined, hasta: hasta || undefined });
-  const inventario = useInventarioReport();
-  const videojuegos = useVideojuegosReport();
+  const dashboard = useDashboardReport(range);
+  const ventas = useVentasReport(range);
 
-  const isLoading = dashboard.isLoading || ventas.isLoading || inventario.isLoading || videojuegos.isLoading;
-  const error = dashboard.error ?? ventas.error ?? inventario.error ?? videojuegos.error;
+  const resumen = dashboard.data?.resumen;
+  const usuarios = dashboard.data?.usuarios;
+  const catalogo = dashboard.data?.catalogo;
+  const actividad = dashboard.data?.actividad_reciente ?? [];
+  const isPending = dashboard.isPending;
+
+  const count = (value: number | undefined) =>
+    value === undefined ? (isPending ? "…" : "—") : formatNumber(value);
+  const money = (value: string | undefined) =>
+    value === undefined ? (isPending ? "…" : "—") : formatPrice(toNumber(value));
+  const periodHint = resumen ? `${formatDate(resumen.desde)} – ${formatDate(resumen.hasta)}` : undefined;
+
+  const usuarioMetrics: Metric[] = [
+    {
+      label: "Usuarios totales",
+      value: count(usuarios?.total),
+      hint: usuarios ? `${formatNumber(usuarios.nuevos_periodo)} nuevos en el periodo` : "Cuentas registradas",
+      tone: "brand",
+      to: routes.adminUsers,
+    },
+    {
+      label: "Usuarios activos",
+      value: count(usuarios?.activos),
+      hint: "Con acceso habilitado",
+      tone: "success",
+      to: routes.adminUsers,
+    },
+    {
+      label: "Usuarios inactivos",
+      value: count(usuarios?.inactivos),
+      hint: "Sin acceso al sistema",
+      tone: "warning",
+      to: routes.adminUsers,
+    },
+  ];
+
+  const catalogoMetrics: Metric[] = [
+    {
+      label: "Videojuegos activos",
+      value: count(catalogo?.videojuegos_activos),
+      hint: "Títulos únicos activos",
+      tone: "brand",
+      to: routes.adminVideojuegos,
+    },
+    {
+      label: "Ofertas publicadas",
+      value: count(catalogo?.ofertas_publicadas),
+      hint: "Ofertas por plataforma",
+      to: routes.adminInventario,
+    },
+    {
+      label: "Ofertas disponibles",
+      value: count(catalogo?.ofertas_disponibles),
+      hint: "Con stock y videojuego activo",
+      tone: "success",
+      to: routes.adminInventario,
+    },
+    {
+      label: "Ofertas agotadas",
+      value: count(catalogo?.ofertas_agotadas),
+      hint: "Sin stock",
+      tone: "danger",
+      to: routes.adminInventario,
+    },
+    {
+      label: "Ofertas con bajo stock",
+      value: count(catalogo?.ofertas_bajo_stock),
+      hint: catalogo ? `Umbral: ${formatNumber(catalogo.umbral_bajo_stock)} unidades` : "Cerca del agotamiento",
+      tone: "warning",
+      to: routes.adminInventario,
+    },
+  ];
+
+  const ventasMetrics: Metric[] = [
+    {
+      label: "Ventas confirmadas",
+      value: count(resumen?.num_ventas_confirmadas),
+      hint: "Pedidos pagados o confirmados",
+      tone: "brand",
+      to: routes.adminVentas,
+    },
+    {
+      label: "Ingresos acumulados",
+      value: money(resumen?.total_ventas),
+      hint: "Ventas vigentes",
+      to: routes.adminVentas,
+    },
+    {
+      label: "Ingresos del periodo",
+      value: money(resumen?.total_ventas_periodo),
+      hint: periodHint,
+      to: routes.adminVentas,
+    },
+    {
+      label: "Ventas del periodo",
+      value: count(resumen?.num_ventas_periodo),
+      hint: periodHint,
+      to: routes.adminVentas,
+    },
+    {
+      label: "Pedidos totales",
+      value: count(resumen?.total_pedidos),
+      hint: "Todos los estados",
+      to: routes.adminVentas,
+    },
+  ];
+
+  const pedidosMetrics: Metric[] = [
+    {
+      label: "Pedidos pendientes",
+      value: count(resumen?.conteo_pendiente),
+      tone: "warning",
+      to: routes.adminVentas,
+    },
+    {
+      label: "Pedidos pagados",
+      value: count(resumen?.conteo_pagado),
+      tone: "brand",
+      to: routes.adminVentas,
+    },
+    {
+      label: "Pedidos confirmados",
+      value: count(resumen?.conteo_confirmado),
+      tone: "success",
+      to: routes.adminVentas,
+    },
+    {
+      label: "Pedidos cancelados",
+      value: count(resumen?.conteo_cancelado),
+      tone: "danger",
+      to: routes.adminVentas,
+    },
+  ];
 
   const ventasPorDia = useMemo(() => {
     const map = new Map<string, number>();
@@ -105,14 +282,14 @@ export function AdminDashboardPage() {
   const menosVendidos = [...vendidos].sort((a, b) => a.cantidad - b.cantidad).slice(0, 5);
 
   const pedidosPorEstado = useMemo(() => {
-    const r = dashboard.data?.resumen;
-    if (!r) return [];
+    if (!resumen) return [];
     return [
-      { name: "Pendiente", value: r.conteo_pendiente },
-      { name: "Pagado", value: r.conteo_pagado },
-      { name: "Cancelado", value: r.conteo_cancelado },
+      { name: "Pendiente", value: resumen.conteo_pendiente },
+      { name: "Pagado", value: resumen.conteo_pagado },
+      { name: "Confirmado", value: resumen.conteo_confirmado },
+      { name: "Cancelado", value: resumen.conteo_cancelado },
     ].filter((item) => item.value > 0);
-  }, [dashboard.data]);
+  }, [resumen]);
 
   const ventasPorCategoria = useMemo(() => {
     const map = new Map<string, number>();
@@ -136,198 +313,310 @@ export function AdminDashboardPage() {
   }, [ventas.data]);
 
   const inventarioEstado = useMemo(() => {
-    const resumen = inventario.data?.resumen;
-    const total = inventario.data?.pagination?.count ?? inventario.data?.resultados?.length ?? 0;
-    const agotados = resumen?.total_agotados ?? 0;
-    const bajo = resumen?.total_bajo_stock ?? 0;
-    const disponibles = Math.max(total - agotados - bajo, 0);
+    if (!catalogo) return [];
+    const conStock = Math.max(catalogo.ofertas_disponibles - catalogo.ofertas_bajo_stock, 0);
     return [
-      { name: "Disponibles", value: disponibles },
-      { name: "Bajo stock", value: bajo },
-      { name: "Agotados", value: agotados },
+      { name: "Con stock", value: conStock, color: "#a4d007" },
+      { name: "Bajo stock", value: catalogo.ofertas_bajo_stock, color: "#f59e0b" },
+      { name: "Agotadas", value: catalogo.ofertas_agotadas, color: "#ef4444" },
     ].filter((item) => item.value > 0);
-  }, [inventario.data]);
+  }, [catalogo]);
 
-  const resumen = dashboard.data?.resumen;
-  const totalPedidos = (resumen?.conteo_pendiente ?? 0) + (resumen?.conteo_pagado ?? 0) + (resumen?.conteo_cancelado ?? 0);
-  const videojuegosDisponibles = Math.max(
-    (inventario.data?.pagination?.count ?? inventario.data?.resultados?.length ?? 0) -
-      (inventario.data?.resumen?.total_agotados ?? 0),
-    0,
-  );
+  const dateError = fieldError(dashboard.error, "desde") ?? fieldError(dashboard.error, "hasta");
+
+  function submitRange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (draftDesde && draftHasta && draftDesde > draftHasta) {
+      setValidation("La fecha final debe ser igual o posterior a la fecha inicial.");
+      return;
+    }
+    setValidation("");
+    setRange({ desde: draftDesde || undefined, hasta: draftHasta || undefined });
+  }
+
+  function clearRange() {
+    setDraftDesde("");
+    setDraftHasta("");
+    setValidation("");
+    setRange({});
+  }
 
   function refetchAll() {
     void dashboard.refetch();
     void ventas.refetch();
-    void inventario.refetch();
-    void videojuegos.refetch();
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium uppercase tracking-wider text-brand-300">Administración</p>
           <h1 className="mt-1 text-3xl font-extrabold text-white">Panel de control</h1>
           <p className="mt-2 text-sm text-slate-400">
-            Métricas comerciales e inventario en tiempo real desde la API.
+            Visión ejecutiva de usuarios, catálogo, ventas, pedidos e inventario desde la API.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={refetchAll}
-          className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10"
-        >
+        <Button variant="secondary" onClick={refetchAll} disabled={dashboard.isFetching || ventas.isFetching}>
           Actualizar datos
-        </button>
+        </Button>
       </div>
 
-      {error ? (
+      <form onSubmit={submitRange} aria-label="Filtros por periodo" className="rounded-2xl border border-white/10 bg-ink-900/70 p-4 sm:p-5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-sm text-slate-300">
+            Desde
+            <input
+              type="date"
+              value={draftDesde}
+              onChange={(event) => setDraftDesde(event.target.value)}
+              className="mt-1 block rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-200"
+            />
+          </label>
+          <label className="text-sm text-slate-300">
+            Hasta
+            <input
+              type="date"
+              value={draftHasta}
+              onChange={(event) => setDraftHasta(event.target.value)}
+              className="mt-1 block rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-200"
+            />
+          </label>
+          <Button type="submit">Aplicar periodo</Button>
+          <Button type="button" variant="ghost" onClick={clearRange}>Limpiar</Button>
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          El periodo filtra ventas y nuevas cuentas. Si se omite, cubre los últimos 30 días (máximo 366 días).
+        </p>
+        {validation ? <p role="alert" className="mt-2 text-sm text-rose-300">{validation}</p> : null}
+        {dateError ? <p role="alert" className="mt-2 text-sm text-rose-300">{dateError}</p> : null}
+      </form>
+
+      {dashboard.isError ? (
         <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
-          No se pudieron cargar algunas métricas. {error instanceof Error ? error.message : "Intenta actualizar."}
+          No se pudieron cargar los indicadores globales.{" "}
+          {dashboard.error instanceof Error ? dashboard.error.message : "Intenta actualizar."}
         </div>
       ) : null}
 
-      {isLoading ? (
-        <div className="rounded-xl border border-white/10 bg-ink-900/70 p-6 text-sm text-slate-400">
-          Cargando métricas…
+      {ventas.isError ? (
+        <div role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+          No se pudieron cargar las ventas detalladas; los indicadores globales siguen disponibles.
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          label="Total de ventas"
-          value={formatPrice(toNumber(resumen?.total_ventas))}
-          hint="Ventas vigentes"
-          tone="brand"
-        />
-        <StatCard label="Cantidad de pedidos" value={totalPedidos} hint="Todos los estados" />
-        <StatCard label="Pedidos pendientes" value={resumen?.conteo_pendiente ?? 0} tone="warning" />
-        <StatCard label="Pedidos cancelados" value={resumen?.conteo_cancelado ?? 0} tone="danger" />
-        <StatCard label="Videojuegos disponibles" value={videojuegosDisponibles} tone="success" />
-        <StatCard label="Videojuegos agotados" value={inventario.data?.resumen?.total_agotados ?? 0} tone="danger" />
-      </div>
+      <section aria-labelledby="dash-usuarios" className="space-y-3">
+        <h2 id="dash-usuarios" className="text-lg font-bold text-white">Usuarios</h2>
+        <MetricGrid metrics={usuarioMetrics} />
+      </section>
+
+      <section aria-labelledby="dash-catalogo" className="space-y-3">
+        <h2 id="dash-catalogo" className="text-lg font-bold text-white">Catálogo e inventario</h2>
+        <p className="text-sm text-slate-400">
+          Los videojuegos se cuentan por título único; las ofertas se cuentan por plataforma.
+        </p>
+        <MetricGrid metrics={catalogoMetrics} />
+      </section>
+
+      <section aria-labelledby="dash-ventas" className="space-y-3">
+        <h2 id="dash-ventas" className="text-lg font-bold text-white">Ventas</h2>
+        <MetricGrid metrics={ventasMetrics} />
+      </section>
+
+      <section aria-labelledby="dash-pedidos" className="space-y-3">
+        <h2 id="dash-pedidos" className="text-lg font-bold text-white">Pedidos por estado</h2>
+        <MetricGrid metrics={pedidosMetrics} />
+      </section>
 
       <ChartCard
         title="Evolución de ventas"
-        description="Total vendido por fecha. Usa los filtros para acotar el periodo."
+        description="Total vendido por fecha dentro del periodo seleccionado."
         action={
-          <div className="flex flex-wrap gap-2">
-            <label className="text-xs text-slate-400">
-              Desde
-              <input
-                type="date"
-                value={desde}
-                onChange={(e) => setDesde(e.target.value)}
-                className="ml-2 rounded-lg border border-white/10 bg-ink-950 px-2 py-1 text-sm text-slate-200"
-              />
-            </label>
-            <label className="text-xs text-slate-400">
-              Hasta
-              <input
-                type="date"
-                value={hasta}
-                onChange={(e) => setHasta(e.target.value)}
-                className="ml-2 rounded-lg border border-white/10 bg-ink-950 px-2 py-1 text-sm text-slate-200"
-              />
-            </label>
-          </div>
+          resumen ? (
+            <p className="text-xs text-slate-400">
+              Periodo: {formatDate(resumen.desde)} – {formatDate(resumen.hasta)}
+            </p>
+          ) : null
         }
       >
-        <div className="h-72 w-full">
-          <ResponsiveContainer>
-            <AreaChart data={ventasPorDia}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-              <XAxis dataKey="fecha" stroke="#94a3b8" fontSize={12} />
-              <YAxis stroke="#94a3b8" fontSize={12} />
-              <Tooltip formatter={(value) => formatPrice(toNumber(value))} />
-              <Area type="monotone" dataKey="total" stroke="#1a9fff" fill="rgba(26,159,255,0.2)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartState pending={ventas.isPending} empty={ventasPorDia.length === 0} message="Sin ventas para el periodo seleccionado." />
+        {!ventas.isPending && ventasPorDia.length > 0 ? (
+          <div className="h-72 w-full">
+            <ResponsiveContainer>
+              <AreaChart data={ventasPorDia}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
+                <XAxis dataKey="fecha" stroke="#94a3b8" fontSize={12} />
+                <YAxis stroke="#94a3b8" fontSize={12} />
+                <Tooltip formatter={(value) => formatPrice(toNumber(value))} />
+                <Area type="monotone" dataKey="total" stroke="#1a9fff" fill="rgba(26,159,255,0.2)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        ) : null}
       </ChartCard>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <ChartCard title="Videojuegos más vendidos" description="Top 5 por unidades vendidas.">
-          <div className="h-72 w-full">
-            <ResponsiveContainer>
-              <BarChart data={masVendidos} layout="vertical" margin={{ left: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                <XAxis type="number" stroke="#94a3b8" fontSize={12} />
-                <YAxis type="category" dataKey="titulo" stroke="#94a3b8" fontSize={12} width={120} />
-                <Tooltip />
-                <Bar dataKey="cantidad" fill="#a4d007" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartState pending={ventas.isPending} empty={masVendidos.length === 0} message="Sin ventas registradas." />
+          {!ventas.isPending && masVendidos.length > 0 ? (
+            <div className="h-72 w-full">
+              <ResponsiveContainer>
+                <BarChart data={masVendidos} layout="vertical" margin={{ left: 24 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
+                  <XAxis type="number" stroke="#94a3b8" fontSize={12} />
+                  <YAxis type="category" dataKey="titulo" stroke="#94a3b8" fontSize={12} width={120} />
+                  <Tooltip />
+                  <Bar dataKey="cantidad" fill="#a4d007" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : null}
         </ChartCard>
 
         <ChartCard title="Videojuegos menos vendidos" description="Bottom 5 por unidades vendidas.">
-          <div className="h-72 w-full">
-            <ResponsiveContainer>
-              <BarChart data={menosVendidos} layout="vertical" margin={{ left: 24 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                <XAxis type="number" stroke="#94a3b8" fontSize={12} />
-                <YAxis type="category" dataKey="titulo" stroke="#94a3b8" fontSize={12} width={120} />
-                <Tooltip />
-                <Bar dataKey="cantidad" fill="#66c0f4" radius={[0, 6, 6, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartState pending={ventas.isPending} empty={menosVendidos.length === 0} message="Sin ventas registradas." />
+          {!ventas.isPending && menosVendidos.length > 0 ? (
+            <div className="h-72 w-full">
+              <ResponsiveContainer>
+                <BarChart data={menosVendidos} layout="vertical" margin={{ left: 24 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
+                  <XAxis type="number" stroke="#94a3b8" fontSize={12} />
+                  <YAxis type="category" dataKey="titulo" stroke="#94a3b8" fontSize={12} width={120} />
+                  <Tooltip />
+                  <Bar dataKey="cantidad" fill="#66c0f4" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : null}
         </ChartCard>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <ChartCard title="Distribución de pedidos por estado" description="Pedidos pendientes, pagados y cancelados.">
-          <div className="h-72 w-full">
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={pedidosPorEstado} dataKey="value" nameKey="name" outerRadius={100} label>
-                  {pedidosPorEstado.map((_, index) => (
-                    <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+        <ChartCard title="Distribución de pedidos por estado" description="Pedidos pendientes, pagados, confirmados y cancelados.">
+          <ChartState
+            pending={dashboard.isPending}
+            empty={pedidosPorEstado.length === 0}
+            message={dashboard.isError ? "Información no disponible." : "Sin pedidos registrados."}
+          />
+          {!dashboard.isPending && pedidosPorEstado.length > 0 ? (
+            <div className="h-72 w-full">
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie data={pedidosPorEstado} dataKey="value" nameKey="name" outerRadius={100} label>
+                    {pedidosPorEstado.map((_, index) => (
+                      <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          ) : null}
         </ChartCard>
 
-        <ChartCard title="Estado general del inventario" description="Disponibilidad de ofertas según stock.">
-          <div className="h-72 w-full">
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={inventarioEstado} dataKey="value" nameKey="name" outerRadius={100} label>
-                  {inventarioEstado.map((entry) => (
-                    <Cell
-                      key={entry.name}
-                      fill={entry.name === "Agotados" ? "#ef4444" : entry.name === "Bajo stock" ? "#f59e0b" : "#a4d007"}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+        <ChartCard title="Estado general del inventario" description="Distribución completa de ofertas según stock.">
+          <ChartState
+            pending={dashboard.isPending}
+            empty={inventarioEstado.length === 0}
+            message={dashboard.isError ? "Información no disponible." : "Sin ofertas registradas."}
+          />
+          {!dashboard.isPending && inventarioEstado.length > 0 ? (
+            <div className="h-72 w-full">
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie data={inventarioEstado} dataKey="value" nameKey="name" outerRadius={100} label>
+                    {inventarioEstado.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          ) : null}
         </ChartCard>
       </div>
 
-      <ChartCard title="Rendimiento comercial por categoría" description="Ingresos estimados por categoría según ventas.">
-        <div className="h-80 w-full">
-          <ResponsiveContainer>
-            <BarChart data={ventasPorCategoria}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-              <XAxis dataKey="categoria" stroke="#94a3b8" fontSize={12} />
-              <YAxis stroke="#94a3b8" fontSize={12} />
-              <Tooltip formatter={(value) => formatPrice(toNumber(value))} />
-              <Bar dataKey="total" fill="#1a9fff" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+      <ChartCard title="Rendimiento comercial por categoría" description="Ingresos estimados por categoría según las ventas del periodo.">
+        <ChartState pending={ventas.isPending} empty={ventasPorCategoria.length === 0} message="Sin ventas por categoría en el periodo." />
+        {!ventas.isPending && ventasPorCategoria.length > 0 ? (
+          <div className="h-80 w-full">
+            <ResponsiveContainer>
+              <BarChart data={ventasPorCategoria}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
+                <XAxis dataKey="categoria" stroke="#94a3b8" fontSize={12} />
+                <YAxis stroke="#94a3b8" fontSize={12} />
+                <Tooltip formatter={(value) => formatPrice(toNumber(value))} />
+                <Bar dataKey="total" fill="#1a9fff" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : null}
+      </ChartCard>
+
+      <section aria-labelledby="dash-alertas" className="space-y-4">
+        <h2 id="dash-alertas" className="text-lg font-bold text-white">Alertas de inventario</h2>
+        <div className="grid gap-6 xl:grid-cols-2">
+          <ChartCard title="Ofertas agotadas" description="Ofertas publicadas con stock cero.">
+            {dashboard.isPending ? (
+              <p role="status" className="text-sm text-slate-400">Cargando ofertas…</p>
+            ) : dashboard.data ? (
+              <AlertList items={dashboard.data.agotados} emptyMessage="No hay ofertas agotadas." />
+            ) : (
+              <p className="text-sm text-slate-400">Información no disponible.</p>
+            )}
+          </ChartCard>
+          <ChartCard title="Ofertas con bajo stock" description="Ofertas publicadas cerca del agotamiento.">
+            {dashboard.isPending ? (
+              <p role="status" className="text-sm text-slate-400">Cargando ofertas…</p>
+            ) : dashboard.data ? (
+              <AlertList items={dashboard.data.bajo_stock} emptyMessage="No hay ofertas con bajo stock." />
+            ) : (
+              <p className="text-sm text-slate-400">Información no disponible.</p>
+            )}
+          </ChartCard>
         </div>
+      </section>
+
+      <ChartCard
+        title="Actividad administrativa reciente"
+        description="Últimos eventos de la bitácora transversal expuestos por el dashboard."
+        action={
+          <Link to={routes.adminActivity} className="text-sm font-medium text-brand-300 hover:text-brand-200">
+            Ver toda la actividad
+          </Link>
+        }
+      >
+        {dashboard.isPending ? (
+          <p role="status" className="text-sm text-slate-400">Cargando actividad…</p>
+        ) : !dashboard.data ? (
+          <p className="text-sm text-slate-400">Actividad no disponible.</p>
+        ) : actividad.length === 0 ? (
+          <p className="text-sm text-slate-400">Sin actividad administrativa reciente.</p>
+        ) : (
+          <ul className="divide-y divide-white/10">
+            {actividad.map((evento) => (
+              <li key={evento.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="break-words font-medium text-slate-200">
+                    <code className="break-all">{evento.accion}</code>
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {evento.tipo_recurso} #{evento.recurso_id} ·{" "}
+                    <time dateTime={evento.fecha_hora}>{formatDateTime(evento.fecha_hora)}</time>
+                    {evento.actor_id !== null ? ` · Actor #${evento.actor_id}` : ""}
+                  </p>
+                </div>
+                <Badge tone={evento.resultado === "exito" ? "success" : "warning"}>
+                  {evento.resultado === "exito" ? "Éxito" : "Fallo"}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
       </ChartCard>
 
       <p className="text-xs text-slate-500">
-        Datos obtenidos de `/api/v1/reportes/dashboard/`, `/reportes/ventas/`, `/reportes/inventario/` y `/reportes/videojuegos/`.
+        Indicadores globales de `/api/v1/reportes/dashboard/`; ventas detalladas de `/api/v1/reportes/ventas/`.
       </p>
     </div>
   );

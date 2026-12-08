@@ -28,6 +28,7 @@ from ..schema import (
     PARAM_IDEMPOTENCY_KEY,
     RESP_IDEMPOTENT_REPLAYED,
     errores,
+    error_response,
 )
 from ..serializers import PagoCreateSerializer, PagoSerializer, VentaSerializer
 from ..utils import es_administrador, parse_fecha
@@ -86,22 +87,19 @@ _EJEMPLOS_ERROR_PAGO = {
 @extend_schema(tags=["pagos"])
 @extend_schema_view(
     create=extend_schema(
-        summary="Pagar un pedido",
+        summary="Pago no disponible",
         description=(
-            "Procesa el cobro simulado del pedido. Con la misma "
-            "`Idempotency-Key` se devuelve el resultado original sin aplicar un "
-            "segundo cargo; la respuesta incluye `Idempotent-Replayed: true` "
-            "cuando ocurre. Según la pasarela responde 201 (aprobado), 202 "
-            "(diferido al webhook) o 402 (rechazado)."
+            "El proyecto no procesa pagos desde esta ruta. Confirma el pedido "
+            "desde `/api/v1/carrito/confirmar/`; este endpoint responde "
+            "410 Gone sin crear intentos ni modificar el pedido."
         ),
-        request=PagoCreateSerializer,
-        parameters=[PARAM_IDEMPOTENCY_KEY, RESP_IDEMPOTENT_REPLAYED],
+        request=None,
         responses={
-            201: PagoSerializer,
-            202: PagoSerializer,
-            **errores(400, 401, 402, 404, 409, 429, ejemplos=_EJEMPLOS_ERROR_PAGO),
+            410: error_response(
+                "Pago deshabilitado; confirma el pedido desde el carrito."
+            ),
+            **errores(401, 429),
         },
-        examples=[EJEMPLO_PAGO_REQUEST, EJEMPLO_PAGO_RESPONSE],
     ),
     list=extend_schema(
         summary="Listar intentos de pago",
@@ -139,67 +137,25 @@ class PagoViewSet(
         return PagoSerializer
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        pedido = serializer.validated_data["pedido"]
-
-        if not es_administrador(request.user) and pedido.cliente_id != request.user.id:
-            raise NotFound("El pedido no existe.")
-
-        clave = clave_idempotencia_para(
-            request.user.id, request.headers.get("Idempotency-Key")
+        return respuesta_error(
+            "pago_no_disponible",
+            "El proyecto no procesa pagos externos. Confirma el pedido desde el carrito.",
+            status_code=status.HTTP_410_GONE,
         )
-        resultado = procesar_pago(pedido, clave_idempotencia=clave)
-        datos = PagoSerializer(resultado.intento, context={"request": request}).data
-
-        if resultado.pendiente:
-            # Modo diferido: el intento existe, pero el stock y la venta
-            # esperan al webhook. No es un rechazo.
-            respuesta = respuesta_exitosa(
-                datos,
-                message=resultado.mensaje,
-                status_code=status.HTTP_202_ACCEPTED,
-            )
-        elif not resultado.exito:
-            respuesta = respuesta_error(
-                "pago_rechazado",
-                resultado.mensaje,
-                detalles=datos,
-                status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            )
-        else:
-            respuesta = respuesta_exitosa(
-                datos,
-                message=resultado.mensaje,
-                status_code=status.HTTP_201_CREATED,
-            )
-
-        if resultado.repetido:
-            respuesta["Idempotent-Replayed"] = "true"
-        return respuesta
 
 
 @extend_schema(
     tags=["pagos"],
-    summary="Webhook de eventos de pago",
+    summary="Webhook de pagos no disponible",
     description=(
-        "Notificación de la pasarela. No usa sesión ni token: la petición se "
-        "autentica con la firma HMAC de las cabeceras `X-Firma-Pago` y "
-        "`X-Firma-Timestamp` sobre el cuerpo crudo. Con firma inválida responde "
-        "401 sin tocar la base de datos; un evento repetido devuelve el mismo "
-        "resultado con `Idempotent-Replayed: true`."
+        "La integración de webhooks está deshabilitada. La ruta responde "
+        "410 Gone y no procesa eventos ni modifica pedidos."
     ),
     auth=[],
-    request={"application/json": _CUERPO_WEBHOOK},
-    parameters=[
-        *_FIRMA_WEBHOOK,
-        RESP_IDEMPOTENT_REPLAYED,
-    ],
+    request=None,
     responses={
-        200: ESQUEMA_EVENTO_WEBHOOK,
-        **errores(400, 401, 409, ejemplos=_EJEMPLOS_ERROR_PAGO),
+        410: error_response("Webhook de pagos deshabilitado."),
     },
-    examples=[EJEMPLO_WEBHOOK_REQUEST, EJEMPLO_WEBHOOK_RESPONSE],
 )
 @method_decorator(csrf_exempt, name="dispatch")
 class PagoWebhookView(APIView):
@@ -210,53 +166,11 @@ class PagoWebhookView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        # Comprobación estructural sin efectos: un cuerpo mal formado es 400
-        # incluso sin firma. Solo un evento bien formado llega a la firma.
-        try:
-            evento = json.loads(request.body.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError) as exc:
-            raise ValidationError({"cuerpo": "El cuerpo debe ser JSON válido."}) from exc
-        if not isinstance(evento, dict):
-            raise ValidationError({"cuerpo": "El evento debe ser un objeto JSON."})
-
-        errores = {}
-        id_evento = evento.get("id_evento")
-        tipo = evento.get("tipo")
-        referencia = evento.get("referencia")
-        if not isinstance(id_evento, str) or not id_evento.strip():
-            errores["id_evento"] = "Identificador de evento obligatorio."
-        if tipo not in ("pago.aprobado", "pago.rechazado"):
-            errores["tipo"] = "Tipo de evento desconocido."
-        if not isinstance(referencia, str) or not referencia.strip():
-            errores["referencia"] = "Referencia del intento obligatoria."
-        if errores:
-            raise ValidationError(errores)
-
-        secreto = getattr(settings, "PAGOS_WEBHOOK_SECRETO", "")
-        firma = request.headers.get("X-Firma-Pago", "")
-        marca = request.headers.get("X-Firma-Timestamp", "")
-        # Falla cerrado; con firma inválida NO se toca la base de datos.
-        if not secreto or not obtener_pasarela().verificar_firma(
-            request.body, firma, marca
-        ):
-            raise FirmaInvalida()
-
-        ya_procesado = procesar_evento_pago(tipo=tipo, referencia=referencia)
-        datos = {
-            "id_evento": id_evento,
-            "tipo": tipo,
-            "referencia": referencia,
-            "ya_procesado": ya_procesado,
-        }
-        respuesta = respuesta_exitosa(
-            datos,
-            message=(
-                "Evento ya procesado." if ya_procesado else "Evento de pago procesado."
-            ),
+        return respuesta_error(
+            "pago_no_disponible",
+            "El webhook de pasarela externa está deshabilitado.",
+            status_code=status.HTTP_410_GONE,
         )
-        if ya_procesado:
-            respuesta["Idempotent-Replayed"] = "true"
-        return respuesta
 
 
 @extend_schema(

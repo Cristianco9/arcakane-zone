@@ -94,13 +94,11 @@ export function AnimatedRoutes() {
   return (
     <Suspense fallback={<LoadingFallback />}>
       {reduce ? (
-        <Routes location={location}>
-          <AppRouteElements />
-        </Routes>
+        <Routes location={location}>{AppRouteElements()}</Routes>
       ) : (
         <AnimatePresence mode="wait" initial={false}>
           <Routes location={location} key={location.pathname}>
-            <AppRouteElements />
+            {AppRouteElements()}
           </Routes>
         </AnimatePresence>
       )}

@@ -47,6 +47,7 @@ def cache_aislado():
 
 ESTADOS_PEDIDO = [
     ("pendiente", "Pendiente"),
+    ("confirmado", "Confirmado"),
     ("pagado", "Pagado"),
     ("cancelado", "Cancelado"),
 ]

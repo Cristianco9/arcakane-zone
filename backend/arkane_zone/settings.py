@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import environ
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -77,6 +78,7 @@ INSTALLED_APPS = [
     "pagos",
     "reportes",
     "soporte",
+    "analitica",
 ]
 
 MIDDLEWARE = [
@@ -91,6 +93,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "api.middleware.AuditoriaRequestMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Garantiza respuestas JSON ante errores no controlados dentro de /api/.
@@ -255,6 +258,13 @@ CARRITO_MAX_CANTIDAD_POR_LINEA = max(
     1, env.int("CARRITO_MAX_CANTIDAD_POR_LINEA", default=20)
 )
 
+# -- Analitica de navegacion (AZ-S3-BE-05) -----------------------------------
+# Retencion de eventos anonimos (dias). Un comando de purga puede usar este valor.
+ANALITICA_RETENCION_DIAS = max(1, env.int("ANALITICA_RETENCION_DIAS", default=90))
+# Limite de eventos por solicitud de ingesta.
+ANALITICA_MAX_EVENTOS_LOTE = max(1, env.int("ANALITICA_MAX_EVENTOS_LOTE", default=20))
+
+
 # ── Pasarela de pagos (AZ-S2-BE-12) ──────────────────────────────────────────
 # El proveedor se elige por nombre; un valor desconocido lo detecta el check
 # de configuración de pagos (pagos.E001) al arrancar.
@@ -377,6 +387,7 @@ REST_FRAMEWORK = {
         "login": tasa_desde_entorno("LOGIN", "10/min"),
         "registro": tasa_desde_entorno("REGISTRO", "5/hour"),
         "contacto": tasa_desde_entorno("CONTACTO", "5/hour"),
+        "analitica_eventos": tasa_desde_entorno("ANALITICA_EVENTOS", "60/min"),
     },
     "NUM_PROXIES": THROTTLE_NUM_PROXIES,
     # Respuestas JSON legibles (tildes y eñes sin escapes).
@@ -434,6 +445,8 @@ CORS_ALLOWED_ORIGINS = env.list(
     ],
 )
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
+CORS_EXPOSE_HEADERS = ("Idempotent-Replayed",)
 
 # Detrás de un proxy inverso (Nginx, Render, etc.) que termina TLS.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

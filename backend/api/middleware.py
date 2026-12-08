@@ -89,6 +89,28 @@ class RequestIdMiddleware:
             desactivar_contexto(tokens)
 
 
+class AuditoriaRequestMiddleware:
+    """Hace disponible el actor mientras se ejecutan señales de escritura."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from .audit import (
+            activar_peticion_auditoria,
+            registrar_fallo_administrativo,
+            restaurar_peticion_auditoria,
+        )
+
+        token = activar_peticion_auditoria(request)
+        try:
+            response = self.get_response(request)
+            registrar_fallo_administrativo(request, response.status_code)
+            return response
+        finally:
+            restaurar_peticion_auditoria(token)
+
+
 class ApiErrorMiddleware:
     """
     Garantiza que cualquier error bajo ``/api/`` tenga el mismo sobre JSON.

@@ -6,9 +6,12 @@ repetir ese detalle en cada vista, un hook de postprocesado aplica los dos
 sobres a todas las operaciones generadas por drf-spectacular. Así el YAML
 describe exactamente lo que recibe el cliente sin tocar el comportamiento.
 """
+from django.core.exceptions import FieldDoesNotExist
+from django.db.models import PositiveIntegerField
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse
+from rest_framework import serializers
 
 # Códigos reales devueltos por api/exceptions.py y por las vistas.
 CODIGOS_ERROR = [
@@ -120,7 +123,24 @@ class ApiTokenScheme(OpenApiAuthenticationExtension):
 
 
 class ApiAutoSchema(AutoSchema):
-    """Punto de extensión único para ajustes futuros del esquema."""
+    """Mantiene el contrato de tipos estable entre motores de base de datos."""
+
+    def _insert_field_validators(self, field, schema):
+        super()._insert_field_validators(field, schema)
+        if not isinstance(field, serializers.IntegerField):
+            return
+        modelo = getattr(getattr(field.parent, "Meta", None), "model", None)
+        if modelo is None:
+            return
+        try:
+            campo = modelo._meta.get_field(field.source)
+        except FieldDoesNotExist:
+            return
+        if isinstance(campo, PositiveIntegerField):
+            # SQLite admite enteros mayores que el tipo integer de PostgreSQL.
+            limite = min(schema.get("maximum", 2_147_483_647), 2_147_483_647)
+            schema["maximum"] = limite
+            schema.pop("format", None)
 
 
 def error_response(descripcion, ejemplos=()):
@@ -147,6 +167,7 @@ def errores(*codigos, ejemplos=None):
         405: "El método HTTP no está permitido para este recurso.",
         409: "Conflicto de negocio o de idempotencia.",
         429: "Se superó el límite de solicitudes.",
+        410: "La operación ya no está disponible en esta API.",
         503: "La base de datos no está disponible.",
     }
     ejemplos = ejemplos or {}

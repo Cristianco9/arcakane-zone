@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type {
   ApiEnvelope,
   DashboardResponse,
@@ -6,44 +7,78 @@ import type {
   VideojuegosResponse,
 } from "../types";
 
-const API_BASE = "/api/v1";
-const AUTH_STORAGE_KEY = "arkanezone.auth.session";
+import { requestAdmin, type AdminRequest } from "./client";
 
-function getToken(): string | null {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { token?: unknown };
-    return typeof parsed.token === "string" ? parsed.token : null;
-  } catch {
-    return null;
-  }
-}
+export type ReportRequest = AdminRequest;
 
-async function fetchAdmin<T>(path: string, params?: Record<string, string | undefined>): Promise<T> {
-  const token = getToken();
-  const url = new URL(`${API_BASE}${path}`, window.location.origin);
-  if (params) {
-    for (const [key, value] of Object.entries(params)) {
-      if (value) url.searchParams.set(key, value);
-    }
-  }
+const ofertaDashboard = z.object({
+  id: z.number().int(),
+  stock: z.number().int(),
+  precio_vigente: z.union([z.string(), z.number()]),
+  sku: z.string(),
+  disponible: z.boolean(),
+  videojuego_titulo: z.string().nullish().transform((value) => value ?? undefined),
+  plataforma_nombre: z.string().nullish().transform((value) => value ?? undefined),
+});
 
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (token) headers.Authorization = `Token ${token}`;
+const dashboardResponse = z.object({
+  resumen: z.object({
+    total_ventas: z.string(),
+    num_ventas_confirmadas: z.number().int(),
+    total_ventas_periodo: z.string(),
+    num_ventas_periodo: z.number().int(),
+    num_pedidos_pagados: z.number().int(),
+    num_pedidos_confirmados: z.number().int(),
+    total_pedidos: z.number().int(),
+    conteo_pendiente: z.number().int(),
+    conteo_pagado: z.number().int(),
+    conteo_confirmado: z.number().int(),
+    conteo_cancelado: z.number().int(),
+    umbral_bajo_stock: z.number().int(),
+    desde: z.iso.date(),
+    hasta: z.iso.date(),
+    zona_horaria: z.string(),
+  }),
+  usuarios: z.object({
+    total: z.number().int(),
+    activos: z.number().int(),
+    inactivos: z.number().int(),
+    nuevos_periodo: z.number().int(),
+  }),
+  catalogo: z.object({
+    videojuegos_activos: z.number().int(),
+    ofertas_publicadas: z.number().int(),
+    ofertas_disponibles: z.number().int(),
+    ofertas_agotadas: z.number().int(),
+    ofertas_bajo_stock: z.number().int(),
+    umbral_bajo_stock: z.number().int(),
+  }),
+  agotados: z.array(ofertaDashboard),
+  bajo_stock: z.array(ofertaDashboard),
+  actividad_reciente: z.array(
+    z.object({
+      id: z.number().int(),
+      actor_id: z.number().int().nullable(),
+      accion: z.string(),
+      tipo_recurso: z.string(),
+      recurso_id: z.string(),
+      fecha_hora: z.iso.datetime({ offset: true }),
+      resultado: z.enum(["exito", "fallo"]),
+    }),
+  ),
+});
 
-  const res = await fetch(url.toString(), { headers, credentials: "include" });
-  const body = (await res.json().catch(() => null)) as ApiEnvelope<T> | null;
+const dashboardEnvelope = z.object({
+  success: z.literal(true),
+  data: dashboardResponse,
+});
 
-  if (!res.ok || !body?.success) {
-    const message =
-      (body && typeof body === "object" && "error" in body
-        ? String((body as { error?: { message?: string } }).error?.message ?? "")
-        : "") || `Error al cargar ${path} (HTTP ${res.status}).`;
-    const error = new Error(message) as Error & { status?: number };
-    error.status = res.status;
-    throw error;
-  }
+async function fetchAdmin<T>(
+  request: ReportRequest,
+  path: string,
+  params?: Record<string, string | undefined>,
+): Promise<T> {
+  const body = (await requestAdmin(request, path, { params })) as ApiEnvelope<T>;
 
   if (body.pagination) {
     return { ...body.data, pagination: body.pagination } as T;
@@ -51,32 +86,36 @@ async function fetchAdmin<T>(path: string, params?: Record<string, string | unde
   return body.data;
 }
 
-export function fetchDashboard(): Promise<DashboardResponse> {
-  return fetchAdmin<DashboardResponse>("/reportes/dashboard/");
+export async function fetchDashboard(
+  request: ReportRequest,
+  params?: { desde?: string; hasta?: string; limite_actividad?: string },
+): Promise<DashboardResponse> {
+  const body = await requestAdmin(request, "/reportes/dashboard/", { params });
+  return dashboardEnvelope.parse(body).data;
 }
 
-export function fetchVentas(params?: {
+export function fetchVentas(request: ReportRequest, params?: {
   desde?: string;
   hasta?: string;
   page?: string;
   page_size?: string;
 }): Promise<VentasResponse> {
-  return fetchAdmin<VentasResponse>("/reportes/ventas/", params);
+  return fetchAdmin<VentasResponse>(request, "/reportes/ventas/", params);
 }
 
-export function fetchInventario(params?: {
+export function fetchInventario(request: ReportRequest, params?: {
   filtro?: string;
   page?: string;
   page_size?: string;
 }): Promise<InventarioResponse> {
-  return fetchAdmin<InventarioResponse>("/reportes/inventario/", params);
+  return fetchAdmin<InventarioResponse>(request, "/reportes/inventario/", params);
 }
 
-export function fetchVideojuegos(params?: {
+export function fetchVideojuegos(request: ReportRequest, params?: {
   estado?: string;
   disponibilidad?: string;
   page?: string;
   page_size?: string;
 }): Promise<VideojuegosResponse> {
-  return fetchAdmin<VideojuegosResponse>("/reportes/videojuegos/", params);
+  return fetchAdmin<VideojuegosResponse>(request, "/reportes/videojuegos/", params);
 }

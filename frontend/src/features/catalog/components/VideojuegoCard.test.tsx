@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import { AuthProvider } from "../../auth/AuthContext";
 import { CartProvider } from "../../cart";
 import { products } from "../data/mockData";
 import { VideojuegoCard } from "./VideojuegoCard";
@@ -13,11 +14,13 @@ function renderCard() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <CartProvider>
-        <MemoryRouter>
-          <VideojuegoCard product={product} />
-        </MemoryRouter>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <MemoryRouter>
+            <VideojuegoCard product={product} />
+          </MemoryRouter>
+        </CartProvider>
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }
@@ -43,11 +46,13 @@ describe("VideojuegoCard", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <CartProvider>
-          <MemoryRouter>
-            <VideojuegoCard product={withoutCover} />
-          </MemoryRouter>
-        </CartProvider>
+        <AuthProvider>
+          <CartProvider>
+            <MemoryRouter>
+              <VideojuegoCard product={withoutCover} />
+            </MemoryRouter>
+          </CartProvider>
+        </AuthProvider>
       </QueryClientProvider>,
     );
     expect(screen.queryByRole("img", { name: /Portada de Neon Drift/i })).not.toBeInTheDocument();

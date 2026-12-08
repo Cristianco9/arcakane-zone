@@ -9,6 +9,7 @@ from catalogo.models import (
     VideojuegoCategoria,
     VideojuegoGenero,
 )
+from pagos.models import Venta
 
 
 pytestmark = pytest.mark.django_db
@@ -20,11 +21,10 @@ def _auth(usuario):
     return client
 
 
-def test_estados_del_contrato_conservan_sus_textos(usuario_cliente, pedido_con_item):
+def test_pago_deshabilitado_no_altera_pedido_ni_crea_intentos(
+    usuario_cliente, pedido_con_item
+):
     client = _auth(usuario_cliente)
-
-    pendiente = client.get("/api/v1/pedidos/").json()["data"][0]
-    assert pendiente["estado"] == "pendiente"
 
     with override_settings(PAGOS_SIMULADO_MODO="rechazar"):
         rechazado = client.post(
@@ -35,14 +35,14 @@ def test_estados_del_contrato_conservan_sus_textos(usuario_cliente, pedido_con_i
             "/api/v1/pagos/", {"pedido": pedido_con_item.pk}, format="json"
         )
 
-    assert rechazado.status_code == 402
-    assert rechazado.json()["error"]["details"]["estado"] == "rechazado"
-    assert aprobado.status_code == 201
-    assert aprobado.json()["data"]["estado"] == "aprobado"
+    assert rechazado.status_code == aprobado.status_code == 410
+    assert rechazado.json()["error"]["code"] == "pago_no_disponible"
+    assert aprobado.json()["error"]["code"] == "pago_no_disponible"
 
-    pagado = client.get(f"/api/v1/pedidos/{pedido_con_item.pk}/").json()["data"]
-    assert pagado["estado"] == "pagado"
-    assert pagado["pago"]["estado"] == "aprobado"
+    pedido_con_item.refresh_from_db()
+    assert pedido_con_item.estado_id == "pendiente"
+    assert not pedido_con_item.intentos_pago.exists()
+    assert not Venta.objects.filter(pedido=pedido_con_item).exists()
 
 
 def test_reporte_videojuegos_no_duplica_por_categorias_multiples(

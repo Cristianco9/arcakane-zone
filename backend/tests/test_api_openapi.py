@@ -149,19 +149,17 @@ def test_listados_incluyen_paginacion_real():
     }
 
 
-def test_idempotencia_y_firma_estan_documentadas():
+def test_pago_y_webhook_deshabilitados_estan_documentados():
     esquema = _generar_esquema()
     pago = esquema["paths"]["/api/v1/pagos/"]["post"]
-    nombres = {p["name"] for p in pago.get("parameters", [])}
-    assert "Idempotency-Key" in nombres
-    assert "Idempotent-Replayed" in pago["responses"]["201"].get("headers", {})
-    assert all(
-        str(codigo) in pago["responses"] for codigo in (201, 202, 402)
-    )
+    assert "410" in pago["responses"]
+    assert "201" not in pago["responses"]
+    assert "402" not in pago["responses"]
 
     webhook = esquema["paths"]["/api/v1/pagos/webhook/"]["post"]
-    cabeceras = {p["name"] for p in webhook.get("parameters", [])}
-    assert {"X-Firma-Pago", "X-Firma-Timestamp"} <= cabeceras
+    assert "410" in webhook["responses"]
+    assert webhook.get("parameters", []) == []
+    assert webhook.get("security", []) == []
 
 
 # ── Acceso a las herramientas de documentación ────────────────────────────────

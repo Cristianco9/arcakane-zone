@@ -39,6 +39,8 @@ from ..throttling import (
     registrar_intento_fallido,
     reiniciar_intentos_login,
 )
+from ..utils import es_administrador
+
 from ..serializers import (
     CambioPasswordSerializer,
     LoginSerializer,
@@ -123,6 +125,54 @@ class LoginView(APIView):
         )
         if usuario is None or not usuario.is_active:
             # Mensaje único: no distingue usuario inexistente de contraseña mala.
+            registrar_intento_fallido(request, username)
+            raise AuthenticationFailed("Usuario o contraseña incorrectos.")
+
+        reiniciar_intentos_login(request, username)
+        login(request, usuario)
+        return respuesta_exitosa(
+            {
+                "usuario": UsuarioSerializer(usuario, context={"request": request}).data,
+                **_emitir_token(usuario),
+            },
+            message="Sesión iniciada correctamente.",
+        )
+
+
+@extend_schema(
+    tags=["auth"],
+    summary="Iniciar sesion administrativa",
+    description=(
+        "Autentica exclusivamente cuentas administrativas activas (rol administrador, "
+        "is_staff o is_superuser). Reutiliza el mismo mecanismo de credenciales, token "
+        "con vencimiento, sesion/cookie, throttling y bloqueo por intentos fallidos "
+        "del login general. No revela si la cuenta existe o si tiene privilegios."
+    ),
+    request=LoginSerializer,
+    responses={200: ESQUEMA_TOKEN, **errores(400, 401, 429, ejemplos=_EJEMPLOS_ERROR)},
+    examples=[EJEMPLO_LOGIN_REQUEST, EJEMPLO_LOGIN_RESPONSE],
+)
+class AdminLoginView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [
+        BloqueoLoginThrottle,
+        LoginRateThrottle,
+        AnonimoRateThrottle,
+        UsuarioRateThrottle,
+    ]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        username = serializer.validated_data["username"]
+        usuario = authenticate(
+            request,
+            username=username,
+            password=serializer.validated_data["password"],
+        )
+        # Mensaje unico: no distingue credenciales invalidas, cuenta inactiva
+        # ni ausencia de privilegios administrativos.
+        if usuario is None or not usuario.is_active or not es_administrador(usuario):
             registrar_intento_fallido(request, username)
             raise AuthenticationFailed("Usuario o contraseña incorrectos.")
 

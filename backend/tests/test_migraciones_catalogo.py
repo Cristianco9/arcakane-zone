@@ -46,6 +46,13 @@ def _apps_at(migration_nodes):
     return executor.loader.project_state(migration_nodes).apps
 
 
+@pytest.fixture(autouse=True)
+def restaurar_esquema_actual(transactional_db):
+    yield
+    # PostgreSQL necesita el esquema completo antes del flush de Django.
+    _migrate()
+
+
 @pytest.mark.django_db(transaction=True)
 def test_migracion_traslada_precio_y_stock_a_la_oferta():
     """El esquema existente migra sin perder precio, stock ni plataforma."""

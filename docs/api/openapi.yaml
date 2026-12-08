@@ -47,6 +47,219 @@ paths:
                     description: Mensaje opcional de la operación.
                 description: Sobre de respuesta exitosa de la API.
           description: ''
+  /api/v1/analitica/eventos/:
+    post:
+      operationId: analitica_eventos_create
+      description: 'Registra eventos anónimos de comportamiento para métricas internas.
+        Requiere `consentimiento=true`; sin consentimiento no se persiste nada. No
+        acepta datos sensibles (contraseñas, tokens, datos financieros). La IP no
+        se almacena completa: solo se guarda un hash truncado.'
+      summary: Registrar eventos de navegación
+      tags:
+      - analítica
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarEventosRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegistrarEventosRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegistrarEventosRequest'
+        required: true
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Se superó el límite de solicitudes.
+  /api/v1/auditoria/administrativa/:
+    get:
+      operationId: auditoria_administrativa_list
+      description: Bitácora administrativa transversal, inmutable y paginada. Los
+        metadatos solo incluyen identificadores y cambios operativos no sensibles.
+        No tiene una política de borrado automático; la retención queda sujeta a la
+        política institucional acordada.
+      summary: Consultar auditoría administrativa
+      parameters:
+      - in: query
+        name: accion
+        schema:
+          type: string
+      - in: query
+        name: actor
+        schema:
+          type: integer
+      - in: query
+        name: fecha_fin
+        schema:
+          type: string
+        description: Fecha inclusiva YYYY-MM-DD.
+      - in: query
+        name: fecha_inicio
+        schema:
+          type: string
+        description: Fecha inclusiva YYYY-MM-DD.
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      - in: query
+        name: recurso_id
+        schema:
+          type: string
+      - in: query
+        name: resultado
+        schema:
+          type: string
+      - in: query
+        name: tipo_recurso
+        schema:
+          type: string
+      tags:
+      - auditoría
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditoriaAdministrativaList'
+          description: ''
+  /api/v1/auth/admin/login/:
+    post:
+      operationId: auth_admin_login_create
+      description: Autentica exclusivamente cuentas administrativas activas (rol administrador,
+        is_staff o is_superuser). Reutiliza el mismo mecanismo de credenciales, token
+        con vencimiento, sesion/cookie, throttling y bloqueo por intentos fallidos
+        del login general. No revela si la cuenta existe o si tiene privilegios.
+      summary: Iniciar sesion administrativa
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              InicioDeSesión:
+                value:
+                  username: nuevo_cliente
+                  password: ClaveSegura123!
+                summary: Inicio de sesión
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - token
+                    - expires_at
+                    properties:
+                      token:
+                        type: string
+                        description: 'Clave para `Authorization: Token`.'
+                      expires_at:
+                        type: string
+                        format: date-time
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+              examples:
+                TokenEmitido:
+                  value:
+                    success: true
+                    data:
+                      token: 4f7c2a...
+                      expires_at: '2026-12-06T12:00:00Z'
+                    message: Sesión iniciada correctamente.
+                  summary: Token emitido
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ErrorDeValidación(400):
+                  value:
+                    success: false
+                    error:
+                      code: datos_invalidos
+                      message: Datos de entrada inválidos.
+                      details:
+                        cantidad:
+                        - Asegúrate de que este campo sea mayor que 0.
+                  summary: Error de validación (400)
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NoAutenticado(401):
+                  value:
+                    success: false
+                    error:
+                      code: no_autenticado
+                      message: Se requiere autenticación para realizar esta operación.
+                  summary: No autenticado (401)
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Se superó el límite de solicitudes.
   /api/v1/auth/csrf/:
     get:
       operationId: auth_csrf_retrieve
@@ -867,6 +1080,63 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: No autenticado o firma inválida (código `no_autenticado`).
+  /api/v1/carrito/confirmar/:
+    post:
+      operationId: carrito_confirmar_create
+      description: Valida el carrito activo del usuario autenticado y genera un pedido
+        confirmado sin pasarela de pago externa. Descuenta inventario, crea la venta
+        y devuelve el pedido generado.
+      summary: Confirmar el carrito como pedido
+      tags:
+      - carrito
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/Pedido'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflicto de negocio o de idempotencia.
   /api/v1/carrito/items/:
     post:
       operationId: carrito_items_create
@@ -1701,6 +1971,188 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: El recurso solicitado no existe.
+  /api/v1/catalogo/escaparate/:
+    get:
+      operationId: catalogo_escaparate_retrieve
+      description: |-
+        Compone el escaparate comercial de la portada usando el motor de merchandising. Devuelve secciones diferenciadas: `destacados` y `ofertas` (calculadas por ventas/inventario con rotaci�n controlada) y `novedades` (t�tulos activos con oferta publicada y stock, ordenados por publicaci�n/creaci�n reciente). No incluye productos inactivos, no publicados ni sin stock, y no repite un mismo t�tulo entre secciones.
+
+        Cach�/actualizaci�n: la rotaci�n de destacados/ofertas usa un contador at�mico en la cach� de Django (`merchandising:rotacion`); cuando no hay cach� disponible cae a una ventana temporal (`MERCHANDISING_ROTACION_SEGUNDOS`). La respuesta del escaparate se cachea por ventana de rotaci�n y par�metros (`merchandising:escaparate:v1:*`) durante esa misma ventana, de modo que la selecci�n var�a por ventana controlada y no se recalcula en cada petici�n dentro de la ventana. Cambios de cat�logo/stock se reflejan al expirar la ventana o al invalidarse la cach�.
+      summary: Escaparate din�mico de la p�gina principal
+      parameters:
+      - in: query
+        name: limite_destacados
+        schema:
+          type: integer
+          minimum: 0
+      - in: query
+        name: limite_novedades
+        schema:
+          type: integer
+          minimum: 0
+        description: Cantidad maxima de novedades a devolver (maximo 20).
+      - in: query
+        name: limite_ofertas
+        schema:
+          type: integer
+          minimum: 0
+      - in: query
+        name: periodo_dias
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: rotacion
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description: Semilla para reproducir una seleccion concreta.
+      tags:
+      - cat�logo
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/EscaparateRespuesta'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+  /api/v1/catalogo/estados-publicacion/:
+    get:
+      operationId: catalogo_estados_publicacion_list
+      description: Estados editoriales admitidos por una oferta (`borrador`, `publicado`,
+        `retirado`). Catálogo de solo lectura para que el panel no codifique en código
+        los estados válidos (AZ-S3-FE-12).
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - catálogo
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEstadoPublicacionList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin permiso para realizar la operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
+  /api/v1/catalogo/estados-publicacion/{id}/:
+    get:
+      operationId: catalogo_estados_publicacion_retrieve
+      description: Estados editoriales admitidos por una oferta (`borrador`, `publicado`,
+        `retirado`). Catálogo de solo lectura para que el panel no codifique en código
+        los estados válidos (AZ-S3-FE-12).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Estado de publicación.
+        required: true
+      tags:
+      - catálogo
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/EstadoPublicacion'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin permiso para realizar la operación.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
   /api/v1/catalogo/generos/:
     get:
       operationId: catalogo_generos_list
@@ -2222,12 +2674,12 @@ paths:
   /api/v1/catalogo/merchandising/:
     get:
       operationId: catalogo_merchandising_retrieve
-      description: Devuelve los títulos destacados y las ofertas promocionales calculados
-        con ventas e inventario reales. Los parámetros `rotacion`, `periodo_dias`
-        y `limite_*` son opcionales y se acotan a la configuración del servidor. Los
-        productos agotados o inactivos nunca aparecen y un mismo título no se repite
+      description: Devuelve los t�tulos destacados y las ofertas promocionales calculados
+        con ventas e inventario reales. Los par�metros `rotacion`, `periodo_dias`
+        y `limite_*` son opcionales y se acotan a la configuraci�n del servidor. Los
+        productos agotados o inactivos nunca aparecen y un mismo t�tulo no se repite
         entre secciones.
-      summary: Selección de merchandising dinámico
+      summary: Selecci�n de merchandising din�mico
       parameters:
       - in: query
         name: limite_destacados
@@ -2250,9 +2702,9 @@ paths:
           type: string
           minLength: 1
           maxLength: 100
-        description: Semilla para reproducir una selección concreta.
+        description: Semilla para reproducir una seleccion concreta.
       tags:
-      - catálogo
+      - cat�logo
       security:
       - TokenAuth: []
       - cookieAuth: []
@@ -4303,6 +4755,121 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: El recurso solicitado no existe.
+  /api/v1/catalogo/videojuegos/registro-integral/:
+    post:
+      operationId: catalogo_videojuegos_registro_integral_create
+      description: 'Alta integral (AZ-S3-BE-10/AZ-S3-FE-12) de la ficha del videojuego
+        junto a sus ofertas por plataforma. Toda la escritura ocurre en una única
+        transacción: si una oferta falla no se guarda la ficha. La lista `ofertas`
+        se omite para registrar solo la ficha. La carga inicial positiva genera un
+        movimiento de inventario. Exige rol de administrador.'
+      summary: Registrar videojuego y ofertas de forma atómica
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          pattern: ^[!-~]{1,128}$
+        description: Clave opcional por administrador. Reenviar el mismo contenido
+          con la misma clave devuelve el videojuego existente. Otro contenido devuelve
+          409.
+      tags:
+      - catálogo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegistroIntegralVideojuegoRequest'
+            encoding:
+              categorias:
+                contentType: application/json
+              generos:
+                contentType: application/json
+              ofertas:
+                contentType: application/json
+        required: true
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          headers:
+            Idempotent-Replayed:
+              schema:
+                type: string
+              description: '`true` al responder a un reenvío.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/Videojuego'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/Videojuego'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin permiso para realizar la operación.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflicto de negocio o de idempotencia.
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Formato distinto de JSON o multipart/form-data.
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -4703,203 +5270,29 @@ paths:
           description: No autenticado o firma inválida (código `no_autenticado`).
     post:
       operationId: pagos_create
-      description: 'Procesa el cobro simulado del pedido. Con la misma `Idempotency-Key`
-        se devuelve el resultado original sin aplicar un segundo cargo; la respuesta
-        incluye `Idempotent-Replayed: true` cuando ocurre. Según la pasarela responde
-        201 (aprobado), 202 (diferido al webhook) o 402 (rechazado).'
-      summary: Pagar un pedido
-      parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-        description: Clave de idempotencia. Con la misma clave y petición se devuelve
-          el resultado original; no se aplica un segundo cargo ni ajuste.
-        examples:
-          ClaveDeIdempotencia:
-            value: pedido-42-intento-1
-            summary: Clave de idempotencia
+      description: El proyecto no procesa pagos desde esta ruta. Confirma el pedido
+        desde `/api/v1/carrito/confirmar/`; este endpoint responde 410 Gone sin crear
+        intentos ni modificar el pedido.
+      summary: Pago no disponible
       tags:
       - pagos
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PagoCreateRequest'
-            examples:
-              PagarPedido:
-                value:
-                  pedido: 42
-                summary: Pagar pedido
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PagoCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PagoCreateRequest'
-        required: true
       security:
       - TokenAuth: []
       - cookieAuth: []
       responses:
-        '201':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - success
-                - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                    - true
-                  data:
-                    $ref: '#/components/schemas/Pago'
-                  message:
-                    type: string
-                    description: Mensaje opcional de la operación.
-                description: Sobre de respuesta exitosa de la API.
-              examples:
-                PagoAprobado:
-                  value:
-                    success: true
-                    data:
-                      id: 9
-                      pedido: 42
-                      monto: '59.98'
-                      estado: aprobado
-                      referencia: pago-42-9
-                    message: Pago aprobado correctamente.
-                  summary: Pago aprobado
-          description: ''
-        '202':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - success
-                - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                    - true
-                  data:
-                    $ref: '#/components/schemas/Pago'
-                  message:
-                    type: string
-                    description: Mensaje opcional de la operación.
-                description: Sobre de respuesta exitosa de la API.
-          description: ''
-        '400':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
+        '410':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                ErrorDeValidación(400):
-                  value:
-                    success: false
-                    error:
-                      code: datos_invalidos
-                      message: Datos de entrada inválidos.
-                      details:
-                        cantidad:
-                        - Asegúrate de que este campo sea mayor que 0.
-                  summary: Error de validación (400)
-          description: Datos de entrada inválidos (código `datos_invalidos`).
+          description: Pago deshabilitado; confirma el pedido desde el carrito.
         '401':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                NoAutenticado(401):
-                  value:
-                    success: false
-                    error:
-                      code: no_autenticado
-                      message: Se requiere autenticación para realizar esta operación.
-                  summary: No autenticado (401)
           description: No autenticado o firma inválida (código `no_autenticado`).
-        '402':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: El pago fue rechazado por la pasarela.
-        '404':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                NoEncontrado(404):
-                  value:
-                    success: false
-                    error:
-                      code: no_encontrado
-                      message: El recurso solicitado no existe.
-                  summary: No encontrado (404)
-          description: El recurso solicitado no existe.
-        '409':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: Conflicto de negocio o de idempotencia.
         '429':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
           content:
             application/json:
               schema:
@@ -4958,166 +5351,18 @@ paths:
   /api/v1/pagos/webhook/:
     post:
       operationId: pagos_webhook_create
-      description: 'Notificación de la pasarela. No usa sesión ni token: la petición
-        se autentica con la firma HMAC de las cabeceras `X-Firma-Pago` y `X-Firma-Timestamp`
-        sobre el cuerpo crudo. Con firma inválida responde 401 sin tocar la base de
-        datos; un evento repetido devuelve el mismo resultado con `Idempotent-Replayed:
-        true`.'
-      summary: Webhook de eventos de pago
-      parameters:
-      - in: header
-        name: X-Firma-Pago
-        schema:
-          type: string
-        description: Firma HMAC del cuerpo crudo, en hexadecimal.
-        required: true
-      - in: header
-        name: X-Firma-Timestamp
-        schema:
-          type: string
-        description: Marca de tiempo usada en el HMAC.
-        required: true
+      description: La integración de webhooks está deshabilitada. La ruta responde
+        410 Gone y no procesa eventos ni modifica pedidos.
+      summary: Webhook de pagos no disponible
       tags:
       - pagos
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - id_evento
-              - tipo
-              - referencia
-              properties:
-                id_evento:
-                  type: string
-                  description: Identificador único del evento en la pasarela.
-                tipo:
-                  type: string
-                  enum:
-                  - pago.aprobado
-                  - pago.rechazado
-                  description: Tipo de evento notificado.
-                referencia:
-                  type: string
-                  description: Referencia del intento de pago afectado.
-            examples:
-              EventoDePasarela:
-                value:
-                  id_evento: evt-20261129-001
-                  tipo: pago.aprobado
-                  referencia: pago-42-9
-                summary: Evento de pasarela
       responses:
-        '200':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - success
-                - data
-                properties:
-                  success:
-                    type: boolean
-                    enum:
-                    - true
-                  data:
-                    type: object
-                    required:
-                    - id_evento
-                    - tipo
-                    - referencia
-                    - ya_procesado
-                    properties:
-                      id_evento:
-                        type: string
-                      tipo:
-                        type: string
-                        enum:
-                        - pago.aprobado
-                        - pago.rechazado
-                      referencia:
-                        type: string
-                      ya_procesado:
-                        type: boolean
-                  message:
-                    type: string
-                    description: Mensaje opcional de la operación.
-                description: Sobre de respuesta exitosa de la API.
-              examples:
-                EventoProcesado:
-                  value:
-                    success: true
-                    data:
-                      id_evento: evt-20261129-001
-                      tipo: pago.aprobado
-                      referencia: pago-42-9
-                      ya_procesado: false
-                    message: Evento de pago procesado.
-                  summary: Evento procesado
-          description: ''
-        '400':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
+        '410':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              examples:
-                ErrorDeValidación(400):
-                  value:
-                    success: false
-                    error:
-                      code: datos_invalidos
-                      message: Datos de entrada inválidos.
-                      details:
-                        cantidad:
-                        - Asegúrate de que este campo sea mayor que 0.
-                  summary: Error de validación (400)
-          description: Datos de entrada inválidos (código `datos_invalidos`).
-        '401':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              examples:
-                NoAutenticado(401):
-                  value:
-                    success: false
-                    error:
-                      code: no_autenticado
-                      message: Se requiere autenticación para realizar esta operación.
-                  summary: No autenticado (401)
-          description: No autenticado o firma inválida (código `no_autenticado`).
-        '409':
-          headers:
-            Idempotent-Replayed:
-              schema:
-                type: string
-              description: '`true` cuando la respuesta se reenvía desde una operación
-                ya procesada.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          description: Conflicto de negocio o de idempotencia.
+          description: Webhook de pagos deshabilitado.
   /api/v1/pedidos/:
     get:
       operationId: pedidos_list
@@ -5129,8 +5374,13 @@ paths:
         name: estado
         schema:
           type: string
-        description: 'Filtra por código de estado del catálogo: pendiente, pagado,
-          cancelado, en_preparacion, enviado o entregado.'
+        description: 'Filtra por código de estado del catálogo: pendiente, confirmado,
+          pagado o cancelado.'
+      - in: query
+        name: fecha
+        schema:
+          type: string
+        description: Fecha de creación (YYYY-MM-DD, hora de Bogotá).
       - name: page
         required: false
         in: query
@@ -5143,6 +5393,11 @@ paths:
         description: Número de resultados a devolver por página.
         schema:
           type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Identificador exacto o parte del usuario del cliente.
       tags:
       - pedidos
       security:
@@ -5565,12 +5820,41 @@ paths:
                       message: Solo se pueden cancelar pedidos en estado pendiente.
                   summary: Conflicto (409)
           description: Conflicto de negocio o de idempotencia.
-  /api/v1/reportes/dashboard/:
+  /api/v1/reportes/comercial/:
     get:
-      operationId: reportes_dashboard_retrieve
-      description: Totales de ventas y pedidos, ofertas agotadas y con bajo stock.
-        Requiere rol de reportes.
-      summary: Panel de resumen
+      operationId: reportes_comercial_retrieve
+      description: 'Rendimiento comercial por videojuego (unidades e ingresos) calculado
+        desde ventas vigentes (excluye pedidos cancelados). Filtros: desde, hasta,
+        categoria, plataforma, limite. Requiere rol de reportes.'
+      summary: Reporte comercial por videojuego
+      parameters:
+      - in: query
+        name: categoria
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: desde
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: hasta
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: limite
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 5
+      - in: query
+        name: plataforma
+        schema:
+          type: integer
+          minimum: 1
       tags:
       - reportes
       security:
@@ -5594,8 +5878,227 @@ paths:
                     type: object
                     required:
                     - resumen
+                    - mas_vendidos
+                    - menos_vendidos
+                    properties:
+                      resumen:
+                        type: object
+                        properties:
+                          total_ingresos:
+                            type: string
+                            example: '1234.50'
+                          total_unidades:
+                            type: integer
+                          cantidad_videojuegos:
+                            type: integer
+                          desde:
+                            type: string
+                            nullable: true
+                          hasta:
+                            type: string
+                            nullable: true
+                      mas_vendidos:
+                        type: array
+                        items:
+                          type: object
+                      menos_vendidos:
+                        type: array
+                        items:
+                          type: object
+                  pagination:
+                    type: object
+                    description: Solo presente cuando la respuesta está paginada.
+                    properties:
+                      count:
+                        type: integer
+                      page:
+                        type: integer
+                      page_size:
+                        type: integer
+                      total_pages:
+                        type: integer
+                      next:
+                        type: string
+                        nullable: true
+                        format: uri
+                      previous:
+                        type: string
+                        nullable: true
+                        format: uri
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ErrorDeValidación(400):
+                  value:
+                    success: false
+                    error:
+                      code: datos_invalidos
+                      message: Datos de entrada inválidos.
+                      details:
+                        cantidad:
+                        - Asegúrate de que este campo sea mayor que 0.
+                  summary: Error de validación (400)
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                PermisoDenegado(403):
+                  value:
+                    success: false
+                    error:
+                      code: permiso_denegado
+                      message: No tienes permiso para realizar esta operación.
+                  summary: Permiso denegado (403)
+          description: Sin permiso para realizar la operación.
+  /api/v1/reportes/comportamiento/:
+    get:
+      operationId: reportes_comportamiento_retrieve
+      description: Agregaciones administrativas de eventos de navegación anónimos.
+        Solo administradores. No expone IP completa ni datos sensibles.
+      summary: Resumen de comportamiento de navegación
+      parameters:
+      - in: query
+        name: dias
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 30
+      - in: query
+        name: tipo
+        schema:
+          enum:
+          - visita_inicio
+          - consulta_catalogo
+          - visualizacion_videojuego
+          - busqueda
+          - uso_filtro
+          - visualizacion_oferta
+          - agregado_carrito
+          - generacion_pedido
+          type: string
+          minLength: 1
+        description: |-
+          * `visita_inicio` - visita_inicio
+          * `consulta_catalogo` - consulta_catalogo
+          * `visualizacion_videojuego` - visualizacion_videojuego
+          * `busqueda` - busqueda
+          * `uso_filtro` - uso_filtro
+          * `visualizacion_oferta` - visualizacion_oferta
+          * `agregado_carrito` - agregado_carrito
+          * `generacion_pedido` - generacion_pedido
+      tags:
+      - reportes
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/ResumenComportamiento'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Sin permiso para realizar la operación.
+  /api/v1/reportes/dashboard/:
+    get:
+      operationId: reportes_dashboard_retrieve
+      description: Resumen aditivo de ventas confirmadas, pedidos, usuarios, catálogo
+        e inventario, con una muestra limitada de actividad administrativa. `desde`/`hasta`
+        filtran ventas y altas de usuarios; por defecto cubren los últimos 30 días
+        y admiten un máximo de 366 días inclusivos. `limite_actividad` acepta de 0
+        a 20 (por defecto 10). Requiere rol de reportes.
+      summary: Panel de resumen
+      parameters:
+      - in: query
+        name: desde
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: hasta
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: limite_actividad
+        schema:
+          type: integer
+          maximum: 20
+          minimum: 0
+          default: 10
+      tags:
+      - reportes
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - resumen
+                    - usuarios
+                    - catalogo
                     - agotados
                     - bajo_stock
+                    - actividad_reciente
                     properties:
                       resumen:
                         type: object
@@ -5613,6 +6116,59 @@ paths:
                             type: integer
                           umbral_bajo_stock:
                             type: integer
+                          num_ventas_confirmadas:
+                            type: integer
+                          total_ventas_periodo:
+                            type: string
+                            example: '1234.50'
+                          num_ventas_periodo:
+                            type: integer
+                          desde:
+                            type: string
+                            format: date
+                          hasta:
+                            type: string
+                            format: date
+                          zona_horaria:
+                            type: string
+                            example: America/Bogota
+                      usuarios:
+                        type: object
+                        required:
+                        - total
+                        - activos
+                        - inactivos
+                        - nuevos_periodo
+                        properties:
+                          total:
+                            type: integer
+                          activos:
+                            type: integer
+                          inactivos:
+                            type: integer
+                          nuevos_periodo:
+                            type: integer
+                      catalogo:
+                        type: object
+                        required:
+                        - videojuegos_activos
+                        - ofertas_publicadas
+                        - ofertas_disponibles
+                        - ofertas_agotadas
+                        - ofertas_bajo_stock
+                        properties:
+                          videojuegos_activos:
+                            type: integer
+                          ofertas_publicadas:
+                            type: integer
+                          ofertas_disponibles:
+                            type: integer
+                          ofertas_agotadas:
+                            type: integer
+                          ofertas_bajo_stock:
+                            type: integer
+                          umbral_bajo_stock:
+                            type: integer
                       agotados:
                         type: array
                         items:
@@ -5621,6 +6177,30 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/OfertaVideojuego'
+                      actividad_reciente:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            actor_id:
+                              type: integer
+                              nullable: true
+                            accion:
+                              type: string
+                            tipo_recurso:
+                              type: string
+                            recurso_id:
+                              type: string
+                            fecha_hora:
+                              type: string
+                              format: date-time
+                            resultado:
+                              type: string
+                              enum:
+                              - exito
+                              - fallo
                   pagination:
                     type: object
                     description: Solo presente cuando la respuesta está paginada.
@@ -7849,6 +8429,70 @@ components:
       - cantidad
       - motivo
       - oferta
+    AuditoriaAdministrativa:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        actor:
+          type: integer
+          readOnly: true
+          nullable: true
+        actor_username:
+          type: string
+          readOnly: true
+          nullable: true
+        accion:
+          type: string
+          readOnly: true
+        tipo_recurso:
+          type: string
+          readOnly: true
+        recurso_id:
+          type: string
+          readOnly: true
+        fecha_hora:
+          type: string
+          format: date-time
+          readOnly: true
+        resultado:
+          allOf:
+          - $ref: '#/components/schemas/ResultadoEnum'
+          readOnly: true
+        metadatos:
+          readOnly: true
+        direccion_ip:
+          type: string
+          readOnly: true
+          nullable: true
+        request_id:
+          type: string
+          readOnly: true
+        auditoria_cuenta_ref:
+          type: string
+          readOnly: true
+        historial_pedido_ref:
+          type: string
+          readOnly: true
+        movimiento_inventario_ref:
+          type: string
+          readOnly: true
+      required:
+      - accion
+      - actor
+      - actor_username
+      - auditoria_cuenta_ref
+      - direccion_ip
+      - fecha_hora
+      - historial_pedido_ref
+      - id
+      - metadatos
+      - movimiento_inventario_ref
+      - recurso_id
+      - request_id
+      - resultado
+      - tipo_recurso
     AuditoriaCuenta:
       type: object
       properties:
@@ -7931,9 +8575,8 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         precio_unitario:
           type: string
           format: decimal
@@ -8074,9 +8717,8 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         precio_unitario:
           type: string
           format: decimal
@@ -8101,6 +8743,132 @@ components:
       - precio_unitario
       - subtotal
       - titulo_snapshot
+    EscaparateCache:
+      type: object
+      properties:
+        clave:
+          type: string
+        ttl_segundos:
+          type: integer
+        estrategia:
+          type: string
+      required:
+      - clave
+      - estrategia
+      - ttl_segundos
+    EscaparateCriteriosNovedades:
+      type: object
+      properties:
+        orden:
+          type: array
+          items:
+            type: string
+        filtros:
+          type: array
+          items:
+            type: string
+      required:
+      - filtros
+      - orden
+    EscaparateMeta:
+      type: object
+      properties:
+        periodo:
+          $ref: '#/components/schemas/MerchandisingPeriodo'
+        rotacion:
+          $ref: '#/components/schemas/MerchandisingRotacion'
+        total_candidatos:
+          type: integer
+        criterios_novedades:
+          $ref: '#/components/schemas/EscaparateCriteriosNovedades'
+        cache:
+          $ref: '#/components/schemas/EscaparateCache'
+      required:
+      - cache
+      - criterios_novedades
+      - periodo
+      - rotacion
+      - total_candidatos
+    EscaparateRespuesta:
+      type: object
+      properties:
+        destacados:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Videojuegos destacados (misma forma que /catalogo/videojuegos/).
+        ofertas:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Videojuegos en promocion (misma forma que /catalogo/videojuegos/).
+        novedades:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Novedades recientes publicadas con stock.
+        meta:
+          $ref: '#/components/schemas/EscaparateMeta'
+      required:
+      - destacados
+      - meta
+      - novedades
+      - ofertas
+    EstadoPublicacion:
+      type: object
+      description: Catálogo de estados editoriales admitidos por una oferta.
+      properties:
+        codigo:
+          type: string
+          readOnly: true
+          description: Identificador estable del estado; no es la etiqueta visible.
+        nombre:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+      required:
+      - codigo
+      - descripcion
+      - nombre
+    EventoNavegacionItemRequest:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/EventoNavegacionItemTipoEnum'
+        ruta:
+          type: string
+          default: ''
+          maxLength: 255
+        metadata:
+          type: object
+          additionalProperties: {}
+      required:
+      - tipo
+    EventoNavegacionItemTipoEnum:
+      enum:
+      - visita_inicio
+      - consulta_catalogo
+      - visualizacion_videojuego
+      - busqueda
+      - uso_filtro
+      - visualizacion_oferta
+      - agregado_carrito
+      - generacion_pedido
+      type: string
+      description: |-
+        * `visita_inicio` - visita_inicio
+        * `consulta_catalogo` - consulta_catalogo
+        * `visualizacion_videojuego` - visualizacion_videojuego
+        * `busqueda` - busqueda
+        * `uso_filtro` - uso_filtro
+        * `visualizacion_oferta` - visualizacion_oferta
+        * `agregado_carrito` - agregado_carrito
+        * `generacion_pedido` - generacion_pedido
     Genero:
       type: object
       properties:
@@ -8205,7 +8973,7 @@ components:
       type: object
       properties:
         tipo:
-          $ref: '#/components/schemas/TipoEnum'
+          $ref: '#/components/schemas/MerchandisingItemTipoEnum'
         videojuego:
           $ref: '#/components/schemas/MerchandisingVideojuego'
         oferta:
@@ -8231,6 +8999,14 @@ components:
       - puntuacion
       - tipo
       - videojuego
+    MerchandisingItemTipoEnum:
+      enum:
+      - destacado
+      - oferta
+      type: string
+      description: |-
+        * `destacado` - destacado
+        * `oferta` - oferta
     MerchandisingMetricaOferta:
       type: object
       properties:
@@ -8430,15 +9206,18 @@ components:
         cantidad:
           type: integer
           readOnly: true
+          maximum: 2147483647
         unidad:
           type: string
           readOnly: true
         saldo_anterior:
           type: integer
           readOnly: true
+          maximum: 2147483647
         saldo_posterior:
           type: integer
           readOnly: true
+          maximum: 2147483647
         fecha_hora:
           type: string
           format: date-time
@@ -8505,9 +9284,8 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -8539,9 +9317,8 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -8571,9 +9348,8 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -8607,9 +9383,8 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           description: Estado editorial de la oferta (catálogo catalogo.EstadoPublicacion).
@@ -8652,9 +9427,8 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -8664,6 +9438,51 @@ components:
       - precio_vigente
       - sku
       - videojuego
+    PaginatedAuditoriaAdministrativaList:
+      type: object
+      required:
+      - success
+      - data
+      - pagination
+      properties:
+        success:
+          $ref: '#/components/schemas/SuccessEnum'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditoriaAdministrativa'
+        pagination:
+          type: object
+          required:
+          - count
+          - page
+          - page_size
+          - total_pages
+          - next
+          - previous
+          properties:
+            count:
+              type: integer
+              example: 42
+            page:
+              type: integer
+              example: 2
+            page_size:
+              type: integer
+              example: 20
+            total_pages:
+              type: integer
+              example: 3
+            next:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=3
+            previous:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=1
     PaginatedCategoriaList:
       type: object
       required:
@@ -8722,6 +9541,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Contacto'
+        pagination:
+          type: object
+          required:
+          - count
+          - page
+          - page_size
+          - total_pages
+          - next
+          - previous
+          properties:
+            count:
+              type: integer
+              example: 42
+            page:
+              type: integer
+              example: 2
+            page_size:
+              type: integer
+              example: 20
+            total_pages:
+              type: integer
+              example: 3
+            next:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=3
+            previous:
+              type: string
+              nullable: true
+              format: uri
+              example: http://localhost:8000/api/v1/pedidos/?page=1
+    PaginatedEstadoPublicacionList:
+      type: object
+      required:
+      - success
+      - data
+      - pagination
+      properties:
+        success:
+          $ref: '#/components/schemas/SuccessEnum'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstadoPublicacion'
         pagination:
           type: object
           required:
@@ -9284,13 +10148,6 @@ components:
       - monto
       - pedido
       - referencia
-    PagoCreateRequest:
-      type: object
-      properties:
-        pedido:
-          type: integer
-      required:
-      - pedido
     PagoResumen:
       type: object
       description: Intento de pago con la forma JSON histórica (``monto`` = ``importe``).
@@ -9384,9 +10241,8 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 9223372036854775807
+          maximum: 2147483647
           minimum: 0
-          format: int64
         estado_publicacion:
           type: string
           minLength: 1
@@ -9703,6 +10559,105 @@ components:
           type: boolean
       required:
       - nombre
+    RegistrarEventosRequest:
+      type: object
+      properties:
+        consentimiento:
+          type: boolean
+        sesion_anonima:
+          type: string
+          minLength: 1
+          maxLength: 64
+        eventos:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoNavegacionItemRequest'
+      required:
+      - consentimiento
+      - eventos
+      - sesion_anonima
+    RegistroIntegralVideojuegoRequest:
+      type: object
+      description: |-
+        Alta atómica de un título con sus ofertas por plataforma.
+
+        Reutiliza la validación y la sincronización de categorías/géneros de
+        ``VideojuegoSerializer``. La lista ``ofertas`` es opcional: un título puede
+        registrarse sin presentaciones comerciales. Toda la escritura ocurre dentro
+        de una única transacción; si una oferta falla no queda la ficha parcial.
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        desarrollador:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+        portada:
+          type: string
+          format: binary
+          nullable: true
+        imagen_url:
+          type: string
+          format: uri
+          description: URL pública de la portada cuando no se sube un archivo local.
+          maxLength: 200
+        fecha_lanzamiento:
+          type: string
+          format: date
+          nullable: true
+        categoria:
+          type: integer
+        categorias:
+          type: array
+          items:
+            type: integer
+          minItems: 1
+        genero:
+          type: integer
+        generos:
+          type: array
+          items:
+            type: integer
+          minItems: 1
+        activo:
+          type: boolean
+        ofertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistroOfertaRequest'
+          writeOnly: true
+          minItems: 1
+      required:
+      - titulo
+    RegistroOfertaRequest:
+      type: object
+      description: Oferta anidada con plataforma activa y SKU único.
+      properties:
+        plataforma:
+          type: integer
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 50
+        precio_vigente:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        estado_publicacion:
+          type: string
+          minLength: 1
+          description: Identificador estable del estado; no es la etiqueta visible.
+      required:
+      - plataforma
+      - precio_vigente
+      - sku
     RegistroRequest:
       type: object
       properties:
@@ -9743,6 +10698,48 @@ components:
       - password
       - password_confirm
       - username
+    ResultadoEnum:
+      enum:
+      - exito
+      - fallo
+      type: string
+      description: |-
+        * `exito` - Éxito
+        * `fallo` - Fallo
+    ResumenComportamiento:
+      type: object
+      properties:
+        periodo_dias:
+          type: integer
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+        total_eventos:
+          type: integer
+        sesiones_unicas:
+          type: integer
+        usuarios_autenticados:
+          type: integer
+        por_tipo:
+          type: array
+          items:
+            $ref: '#/components/schemas/_EventoTipoResumen'
+        por_dia:
+          type: array
+          items:
+            $ref: '#/components/schemas/_EventoDiaResumen'
+      required:
+      - desde
+      - hasta
+      - periodo_dias
+      - por_dia
+      - por_tipo
+      - sesiones_unicas
+      - total_eventos
+      - usuarios_autenticados
     Rol:
       type: object
       description: |-
@@ -9761,14 +10758,26 @@ components:
         nombre:
           type: string
           readOnly: true
+        etiqueta:
+          type: string
+          readOnly: true
         descripcion:
           type: string
         activo:
           type: boolean
+        es_base:
+          type: boolean
+          readOnly: true
+        tiene_usuarios:
+          type: boolean
+          readOnly: true
       required:
       - codigo
+      - es_base
+      - etiqueta
       - id
       - nombre
+      - tiene_usuarios
     RolAdmin:
       type: object
       description: Escritura administrativa del catálogo de roles.
@@ -9832,14 +10841,6 @@ components:
       type: boolean
       enum:
       - true
-    TipoEnum:
-      enum:
-      - destacado
-      - oferta
-      type: string
-      description: |-
-        * `destacado` - destacado
-        * `oferta` - oferta
     TransicionPedidoRequest:
       type: object
       description: Cuerpo de ``POST /pedidos/{id}/transicion/`` (solo administradores).
@@ -10218,6 +11219,27 @@ components:
       - generos
       - id
       - titulo
+    _EventoDiaResumen:
+      type: object
+      properties:
+        fecha:
+          type: string
+          format: date
+        total:
+          type: integer
+      required:
+      - fecha
+      - total
+    _EventoTipoResumen:
+      type: object
+      properties:
+        tipo:
+          type: string
+        total:
+          type: integer
+      required:
+      - tipo
+      - total
     Error:
       type: object
       required:
