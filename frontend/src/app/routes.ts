@@ -34,6 +34,8 @@ export const routes = {
   login: "/iniciar-sesion",
   registro: "/registro",
   perfil: "/perfil",
+  pedidos: "/pedidos",
+  cambiarContrasena: "/cambiar-contrasena",
   resetPassword: "/restablecer/:uid/:token",
   forgotPassword: "/recuperar-contrasena",
   admin: "/admin",
