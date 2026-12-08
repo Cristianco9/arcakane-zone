@@ -9,7 +9,9 @@ import { LoadingFallback } from "./app/LoadingFallback";
 import { PageLayout } from "./components/layout/PageLayout";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { CartProvider } from "./features/cart";
+import { PreferencesProvider } from "./features/preferences";
 import { ThemeProvider } from "./features/theme/ThemeContext";
+import { WishlistProvider } from "./features/wishlist/WishlistContext";
 
 const AdminUsersPage = lazy(() => import("./features/admin/pages/AdminUsersPage").then(m => ({ default: m.AdminUsersPage })));
 const AdminRolesPage = lazy(() => import("./features/admin/pages/AdminRolesPage").then(m => ({ default: m.AdminRolesPage })));
@@ -23,6 +25,9 @@ const AdminDashboardPage = lazy(() =>
 );
 const AdminVentasPage = lazy(() =>
   import("./features/admin/pages/AdminVentasPage").then((m) => ({ default: m.AdminVentasPage })),
+);
+const AdminPedidosPage = lazy(() =>
+  import("./features/admin/pages/AdminPedidosPage").then(m => ({ default: m.AdminPedidosPage })),
 );
 const AdminInventarioPage = lazy(() =>
   import("./features/admin/pages/AdminInventarioPage").then((m) => ({ default: m.AdminInventarioPage })),
@@ -43,33 +48,36 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <ThemeProvider>
           <AuthProvider>
-            <HashRouter>
-              <Suspense fallback={<LoadingFallback />}>
-                <Routes>
-                  <Route path={routes.adminLogin} element={<AdminLoginPage />} />
-                  <Route path="/admin/*" element={<AdminLayout />}>
-                    <Route index element={<AdminDashboardPage />} />
-                    <Route path="usuarios" element={<AdminUsersPage />} />
-                    <Route path="roles" element={<AdminRolesPage />} />
-                    <Route path="actividad" element={<AdminActivityPage />} />
-                    <Route path="soporte" element={<AdminSupportPage />} />
-                    <Route path="ventas" element={<AdminVentasPage />} />
-                    <Route path="inventario" element={<AdminInventarioPage />} />
-                    <Route path="videojuegos" element={<AdminVideojuegosPage />} />
-                  </Route>
-                  <Route
-                    path="*"
-                    element={
-                      <CartProvider>
-                        <PageLayout>
-                          <AnimatedRoutes />
-                        </PageLayout>
-                      </CartProvider>
-                    }
-                  />
-                </Routes>
-              </Suspense>
-            </HashRouter>
+            <WishlistProvider>
+              <HashRouter>
+                <Suspense fallback={<LoadingFallback />}>
+                  <Routes>
+                    <Route path={routes.adminLogin} element={<AdminLoginPage />} />
+                    <Route path="/admin/*" element={<AdminLayout />}>
+                      <Route index element={<AdminDashboardPage />} />
+                      <Route path="usuarios" element={<AdminUsersPage />} />
+                      <Route path="roles" element={<AdminRolesPage />} />
+                      <Route path="actividad" element={<AdminActivityPage />} />
+                      <Route path="soporte" element={<AdminSupportPage />} />
+                      <Route path="ventas" element={<AdminVentasPage />} />
+                      <Route path="pedidos" element={<AdminPedidosPage />} />
+                      <Route path="inventario" element={<AdminInventarioPage />} />
+                      <Route path="videojuegos" element={<AdminVideojuegosPage />} />
+                    </Route>
+                    <Route
+                      path="*"
+                      element={
+                        <CartProvider>
+                          <PageLayout>
+                            <AnimatedRoutes />
+                          </PageLayout>
+                        </CartProvider>
+                      }
+                    />
+                  </Routes>
+                </Suspense>
+              </HashRouter>
+            </WishlistProvider>
           </AuthProvider>
         </ThemeProvider>
       </MotionConfig>

@@ -128,3 +128,18 @@ class AuditoriaAdministrativa(models.Model):
 
     def delete(self, *args, **kwargs):
         raise TypeError("La auditoría administrativa es inmutable.")
+
+
+
+class ClaveRegistroIntegral(models.Model):
+    """Vincula una clave de reenvío del administrador con el alta confirmada."""
+
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    clave = models.CharField(max_length=128)
+    huella = models.CharField(max_length=64)
+    videojuego = models.ForeignKey("catalogo.Videojuego", on_delete=models.SET_NULL, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["actor", "clave"], name="api_registro_actor_clave_uniq"),
+        ]

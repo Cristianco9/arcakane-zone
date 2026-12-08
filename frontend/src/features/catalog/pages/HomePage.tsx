@@ -4,6 +4,10 @@ import { routes } from "../../../app/routes";
 import { ButtonLink } from "../../../components/ui/Button";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { SectionHeading } from "../../../components/ui/SectionHeading";
+import {
+  ContinueWhereYouLeftOff,
+  RecentlyViewedSection,
+} from "../../preferences";
 import { HeroDestacado } from "../components/HeroDestacado";
 import { VideojuegoCard } from "../components/VideojuegoCard";
 import { useHeroCandidates, useMasVendidos, useNovedades } from "../useHomeData";
@@ -54,6 +58,8 @@ export function HomePage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-12 px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <HeroDestacado products={heroProducts} />
+
+      <ContinueWhereYouLeftOff />
 
       <section aria-labelledby="novedades-heading">
         <SectionHeading
@@ -110,6 +116,8 @@ export function HomePage() {
           )}
         </div>
       </section>
+
+      <RecentlyViewedSection />
     </div>
   );
 }

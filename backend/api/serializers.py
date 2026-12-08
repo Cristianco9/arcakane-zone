@@ -31,6 +31,8 @@ from pedidos.models import DetallePedido, EstadoPedido, HistorialEstadoPedido, P
 from pedidos.services import motivo_indisponibilidad
 from soporte.models import Contacto
 
+from .inventario_service import registrar_ajuste
+
 
 def _ordenados_por_nombre(gestor):
     """Ordena en Python para reutilizar el ``prefetch_related`` del viewset."""
@@ -353,17 +355,23 @@ class VideojuegoSerializer(serializers.ModelSerializer):
         return instancia
 
 
-class RegistroOfertaSerializer(serializers.ModelSerializer):
-    """Oferta anidada del registro integral (AZ-S3-BE-10).
+@extend_schema_field({"type": "array", "items": {"type": "integer"}, "minItems": 1})
+class _RelacionadosRegistroField(_RelacionadosField):
+    def to_internal_value(self, data):
+        ids = serializers.ListField(
+            child=serializers.IntegerField(), allow_empty=False,
+        ).run_validation(data)
+        return super().to_internal_value(ids)
 
-    Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
-    plataforma y los datos comerciales lleguen dentro del mismo documento que
-    la ficha del videojuego. El estado de publicación debe existir en el
-    catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
-    """
 
-    plataforma_nombre = serializers.CharField(source="plataforma.nombre", read_only=True)
-    disponible = serializers.BooleanField(read_only=True)
+class RegistroOfertaSerializer(OfertaVideojuegoSerializer):
+    """Oferta anidada con plataforma activa y SKU único."""
+
+    plataforma = serializers.PrimaryKeyRelatedField(
+        queryset=Plataforma.objects.filter(activo=True),
+        pk_field=serializers.IntegerField(),
+    )
+    stock = serializers.IntegerField(min_value=0, max_value=2_147_483_647, required=False)
     estado_publicacion = serializers.SlugRelatedField(
         slug_field="codigo",
         queryset=EstadoPublicacion.objects.all(),
@@ -374,36 +382,9 @@ class RegistroOfertaSerializer(serializers.ModelSerializer):
         },
     )
 
-    class Meta:
-        model = OfertaVideojuego
-        fields = [
-            "id",
-            "plataforma",
-            "plataforma_nombre",
-            "sku",
-            "precio_vigente",
-            "stock",
-            "estado_publicacion",
-            "disponible",
-        ]
-        read_only_fields = ["id", "plataforma_nombre", "disponible"]
-        validators = []
-
-    def validate_precio_vigente(self, value):
-        if value < 0:
-            raise serializers.ValidationError("El precio no puede ser negativo.")
-        return value
-
-    def validate_stock(self, value):
-        if value < 0:
-            raise serializers.ValidationError("El stock no puede ser negativo.")
-        return value
-
-    def validate_sku(self, value):
-        sku = value.strip().upper()
-        if OfertaVideojuego.objects.filter(sku__iexact=sku).exists():
-            raise serializers.ValidationError("Ya existe una oferta con ese SKU.")
-        return sku
+    class Meta(OfertaVideojuegoSerializer.Meta):
+        fields = OfertaResumenSerializer.Meta.fields
+        read_only_fields = ("id",)
 
 
 class RegistroIntegralVideojuegoSerializer(VideojuegoSerializer):
@@ -415,7 +396,21 @@ class RegistroIntegralVideojuegoSerializer(VideojuegoSerializer):
     de una única transacción; si una oferta falla no queda la ficha parcial.
     """
 
-    ofertas = RegistroOfertaSerializer(many=True, required=False, default=list)
+    categoria = _PrimerRelacionadoField(
+        queryset=Categoria.objects.filter(activo=True), related_name="categorias", required=False
+    )
+    categorias = _RelacionadosRegistroField(
+        queryset=Categoria.objects.filter(activo=True), related_name="categorias", required=False
+    )
+    genero = _PrimerRelacionadoField(
+        queryset=Genero.objects.filter(activo=True), related_name="generos", required=False
+    )
+    generos = _RelacionadosRegistroField(
+        queryset=Genero.objects.filter(activo=True), related_name="generos", required=False
+    )
+    ofertas = serializers.ListField(
+        child=RegistroOfertaSerializer(), required=False, min_length=1, write_only=True,
+    )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -444,12 +439,12 @@ class RegistroIntegralVideojuegoSerializer(VideojuegoSerializer):
         with transaction.atomic():
             instancia = super().create(validated_data)
             for datos in ofertas:
-                estado = datos.pop("estado_publicacion", None)
-                OfertaVideojuego.objects.create(
-                    videojuego=instancia,
-                    estado_publicacion_id=estado.codigo if estado else "publicado",
-                    **datos,
-                )
+                stock = datos.pop("stock", 0)
+                oferta = OfertaVideojuego.objects.create(videojuego=instancia, **datos)
+                if stock:
+                    registrar_ajuste(
+                        oferta, stock, usuario=self.context["request"].user, carga_inicial=True
+                    )
         return instancia
 
 

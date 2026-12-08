@@ -1,7 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { useCart } from '@/features/cart/CartContext';
+import { usePreferences } from '@/features/preferences';
+import { WishlistButton } from '@/features/wishlist/components/WishlistButton';
 
 import { ProductGallery } from '../components/ProductGallery';
 import { ProductSpecs } from '../components/ProductSpecs';
@@ -27,6 +29,12 @@ export function ProductDetailPage() {
     Number.isFinite(idNumerico) ? idNumerico : undefined,
   );
   const cart = useCart();
+  const { registrarVisita } = usePreferences();
+
+  // Alimenta "Vistos recientemente" solo con fichas cargadas correctamente.
+  useEffect(() => {
+    if (data) registrarVisita(String(data.id));
+  }, [data, registrarVisita]);
 
   const handleAdd = useCallback(
     async (oferta: Oferta) => {
@@ -94,7 +102,14 @@ export function ProductDetailPage() {
 
         <div className="space-y-8">
           <header className="space-y-3">
-            <h1 className="text-3xl font-bold text-white">{data.titulo}</h1>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h1 className="text-3xl font-bold text-white">{data.titulo}</h1>
+              <WishlistButton
+                productId={String(data.id)}
+                productTitle={data.titulo}
+                withLabel
+              />
+            </div>
             <div className="flex flex-wrap gap-2 text-xs">
               {data.clasificacion_edad && (
                 <span className="rounded bg-slate-800 px-2 py-1 text-slate-300">
