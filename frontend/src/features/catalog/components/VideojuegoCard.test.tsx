@@ -1,9 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { AuthProvider } from "../../auth/AuthContext";
 import { CartProvider } from "../../cart";
+import { WishlistProvider } from "../../wishlist/WishlistContext";
+import { WISHLIST_STORAGE_KEY } from "../../wishlist/storage";
 import { products } from "../data/mockData";
 import { VideojuegoCard } from "./VideojuegoCard";
 
@@ -16,9 +19,11 @@ function renderCard() {
     <QueryClientProvider client={client}>
       <AuthProvider>
         <CartProvider>
-          <MemoryRouter>
-            <VideojuegoCard product={product} />
-          </MemoryRouter>
+          <WishlistProvider>
+            <MemoryRouter>
+              <VideojuegoCard product={product} />
+            </MemoryRouter>
+          </WishlistProvider>
         </CartProvider>
       </AuthProvider>
     </QueryClientProvider>,
@@ -26,6 +31,10 @@ function renderCard() {
 }
 
 describe("VideojuegoCard", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it("muestra plataforma · género, título, precio y botón Agregar", () => {
     renderCard();
     expect(screen.getByRole("link", { name: "Ver detalle de Neon Drift" })).toHaveAttribute(
@@ -48,13 +57,34 @@ describe("VideojuegoCard", () => {
       <QueryClientProvider client={client}>
         <AuthProvider>
           <CartProvider>
-            <MemoryRouter>
-              <VideojuegoCard product={withoutCover} />
-            </MemoryRouter>
+            <WishlistProvider>
+              <MemoryRouter>
+                <VideojuegoCard product={withoutCover} />
+              </MemoryRouter>
+            </WishlistProvider>
           </CartProvider>
         </AuthProvider>
       </QueryClientProvider>,
     );
     expect(screen.queryByRole("img", { name: /Portada de Neon Drift/i })).not.toBeInTheDocument();
+  });
+
+  it("guarda y quita el juego de favoritos", async () => {
+    const user = userEvent.setup();
+    renderCard();
+
+    const agregar = screen.getByRole("button", {
+      name: "Agregar Neon Drift a favoritos",
+    });
+    expect(agregar).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(agregar);
+
+    expect(
+      screen.getByRole("button", { name: "Quitar Neon Drift de favoritos" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) ?? "[]"),
+    ).toEqual(["1"]);
   });
 });

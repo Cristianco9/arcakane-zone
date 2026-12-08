@@ -47,6 +47,9 @@ const PedidosPage = lazy(() =>
 const CarritoPage = lazy(() =>
   import("../features/cart/pages/CarritoPage").then((module) => ({ default: module.CarritoPage })),
 );
+const WishlistPage = lazy(() =>
+  import("../features/wishlist/pages/WishlistPage").then((module) => ({
+    default: module.WishlistPage,
 const HelpCenterPage = lazy(() =>
   import("../features/help/pages/HelpCenterPage").then((module) => ({
     default: module.HelpCenterPage,

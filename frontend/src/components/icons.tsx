@@ -174,6 +174,7 @@ export function MoonIcon({ className }: IconProps) {
   );
 }
 
+export function HeartIcon({ className }: IconProps) {
 export function ChevronDownIcon({ className }: IconProps) {
   return (
     <svg
@@ -186,7 +187,7 @@ export function ChevronDownIcon({ className }: IconProps) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="m6 9 6 6 6-6" />
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.7-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8Z" />
     </svg>
   );
 }

@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../features/auth/AuthContext";
 import { CartProvider } from "../features/cart";
 import { ThemeProvider } from "../features/theme/ThemeContext";
+import { WishlistProvider } from "../features/wishlist/WishlistContext";
 
 export function renderHome(
   ui: ReactElement,
@@ -18,6 +19,9 @@ export function renderHome(
       <ThemeProvider>
         <AuthProvider>
           <CartProvider>
+            <WishlistProvider>
+              <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
+            </WishlistProvider>
             <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
           </CartProvider>
         </AuthProvider>
