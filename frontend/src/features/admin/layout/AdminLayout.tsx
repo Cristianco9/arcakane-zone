@@ -9,6 +9,7 @@ import { AdminGuard } from "../components/AdminGuard";
 const navItems = [
   { label: "Panel", to: routes.adminDashboard, end: true },
   { label: "Ventas", to: routes.adminVentas, end: true },
+  { label: "Pedidos", to: routes.adminPedidos, end: true },
   { label: "Inventario", to: routes.adminInventario, end: true },
   { label: "Videojuegos", to: routes.adminVideojuegos, end: true },
   { label: "Usuarios", to: routes.adminUsers, end: true },

@@ -22,6 +22,7 @@ export function renderHome(
             <WishlistProvider>
               <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
             </WishlistProvider>
+            <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
           </CartProvider>
         </AuthProvider>
       </ThemeProvider>

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import environ
+from corsheaders.defaults import default_headers
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -423,6 +424,8 @@ SPECTACULAR_SETTINGS = {
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",
         "api.schema.envolver_respuestas",
+        # El YAML debe ser idéntico en SQLite y PostgreSQL (CI usa ambos).
+        "api.schema.normalizar_enteros_dependientes_del_motor",
     ],
     "SWAGGER_UI_SETTINGS": {
         "deepLinking": True,
@@ -444,6 +447,8 @@ CORS_ALLOWED_ORIGINS = env.list(
     ],
 )
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key")
+CORS_EXPOSE_HEADERS = ("Idempotent-Replayed",)
 
 # Detrás de un proxy inverso (Nginx, Render, etc.) que termina TLS.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

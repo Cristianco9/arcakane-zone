@@ -175,6 +175,7 @@ export function MoonIcon({ className }: IconProps) {
 }
 
 export function HeartIcon({ className }: IconProps) {
+export function ChevronDownIcon({ className }: IconProps) {
   return (
     <svg
       className={className}

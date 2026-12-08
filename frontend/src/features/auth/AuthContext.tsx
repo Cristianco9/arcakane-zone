@@ -26,7 +26,8 @@ interface AuthContextValue {
   leaveAdminSession: () => void;
   clearSession: () => void;
   setSession: (sesion: StoredSession) => void;
-  logout: () => void;
+  updateUser: (usuario: UsuarioSesion) => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -128,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       leaveAdminSession,
       clearSession,
       setSession,
+      updateUser,
       logout,
     }),
     [sesion, setSession, logout, clearSession, leaveAdminSession],

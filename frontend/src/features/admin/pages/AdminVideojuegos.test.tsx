@@ -226,6 +226,24 @@ it("registra la ficha y sus ofertas en una sola operación atómica", async () =
   });
 });
 
+it("omite las ofertas al registrar solo la ficha", async () => {
+  let cuerpo: unknown;
+  server.use(
+    http.post(integralURL, async ({ request }) => {
+      cuerpo = await request.json();
+      return exito({ ...juego, id: 11, ofertas: [] }, 201);
+    }),
+  );
+  const user = renderPage();
+  await abrirRegistro(user);
+  await completarFicha(user);
+  await user.click(screen.getByRole("button", { name: "Registrar videojuego" }));
+
+  expect(await screen.findByText(/guardado correctamente/)).toBeVisible();
+  expect(cuerpo).toMatchObject({ titulo: "Celeste", categorias: [1], generos: [2] });
+  expect(cuerpo).not.toHaveProperty("ofertas");
+});
+
 it("valida campos obligatorios y evita enviar el formulario incompleto", async () => {
   let enviado = false;
   server.use(
