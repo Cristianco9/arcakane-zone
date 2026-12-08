@@ -1,11 +1,17 @@
 """Registro integral atómico de videojuego + ofertas (AZ-S3-BE-10/FE-12)."""
+import json
+from io import BytesIO
 from unittest.mock import patch
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError
+from PIL import Image
 from rest_framework.test import APIClient
 
-from catalogo.models import EstadoPublicacion, Videojuego
+from api.models import AuditoriaAdministrativa, ClaveRegistroIntegral
+from catalogo.models import EstadoPublicacion, OfertaVideojuego, Videojuego
+from inventario.models import MovimientoInventarioOfertaVideojuego
 
 pytestmark = pytest.mark.django_db
 
@@ -72,7 +78,20 @@ def test_admin_registra_videojuego_y_ofertas_en_una_operacion(
     assert ofertas["INT-001"].estado_publicacion_id == "borrador"
     # Sin estado explícito se publica por defecto.
     assert ofertas["INT-002"].estado_publicacion_id == "publicado"
+    assert ofertas["INT-001"].stock == 5
     assert ofertas["INT-002"].stock == 0
+    movimiento = MovimientoInventarioOfertaVideojuego.objects.get(oferta=ofertas["INT-001"])
+    assert movimiento.motivo.codigo == "CARGA_INICIAL"
+    assert movimiento.tipo_movimiento.codigo == "ENTRADA"
+    assert (movimiento.saldo_anterior, movimiento.saldo_posterior) == (0, 5)
+    assert movimiento.usuario_responsable == usuario_admin
+    assert not MovimientoInventarioOfertaVideojuego.objects.filter(oferta=ofertas["INT-002"]).exists()
+    assert AuditoriaAdministrativa.objects.filter(
+        actor=usuario_admin,
+        accion="catalogo.videojuego.creado",
+        recurso_id=str(juego.pk),
+        request_id=response["X-Request-ID"],
+    ).exists()
 
 
 def test_registro_sin_ofertas_es_valido(
@@ -152,33 +171,31 @@ def test_sku_existente_devuelve_400_sin_registro_parcial(
     assert not Videojuego.objects.filter(titulo="Juego SKU Existente").exists()
 
 
-def test_fallo_de_oferta_revierte_la_ficha(
-    usuario_admin, categoria, genero, plataforma
+def test_fallo_en_segunda_oferta_revierte_ficha_ofertas_stock_y_auditoria(
+    usuario_admin, categoria, genero, plataforma, plataforma_alternativa
 ):
     client = _client()
     client.force_authenticate(usuario_admin)
-    payload = {
-        "titulo": "Juego Atómico",
-        "categorias": [categoria.pk],
-        "generos": [genero.pk],
-        "ofertas": [
-            {
-                "plataforma": plataforma.pk,
-                "sku": "rollback-001",
-                "precio_vigente": "10000.00",
-                "stock": 1,
-            }
-        ],
-    }
+    payload = _payload(categoria, genero, plataforma, plataforma_alternativa)
+    crear_oferta = OfertaVideojuego.objects.create
 
-    with patch(
-        "api.serializers.OfertaVideojuego.objects.create",
-        side_effect=IntegrityError("fallo simulado"),
-    ):
-        response = client.post(URL, payload, format="json")
+    def crear_con_fallo(**datos):
+        if datos["sku"] == "INT-002":
+            assert MovimientoInventarioOfertaVideojuego.objects.filter(oferta__sku="INT-001").exists()
+            raise IntegrityError("fallo simulado de la segunda oferta")
+        return crear_oferta(**datos)
+
+    with patch("api.serializers.OfertaVideojuego.objects.create", side_effect=crear_con_fallo):
+        response = client.post(URL, payload, format="json", HTTP_IDEMPOTENCY_KEY="rollback")
 
     assert response.status_code == 409
-    assert not Videojuego.objects.filter(titulo="Juego Atómico").exists()
+    assert not Videojuego.objects.filter(titulo=payload["titulo"]).exists()
+    assert not OfertaVideojuego.objects.filter(sku__in=["INT-001", "INT-002"]).exists()
+    assert not MovimientoInventarioOfertaVideojuego.objects.filter(oferta__sku="INT-001").exists()
+    assert not ClaveRegistroIntegral.objects.filter(actor=usuario_admin, clave="rollback").exists()
+    assert not AuditoriaAdministrativa.objects.filter(
+        request_id=response["X-Request-ID"], resultado=AuditoriaAdministrativa.Resultado.EXITO
+    ).exists()
 
 
 def test_solo_administradores_pueden_registrar(
@@ -231,7 +248,7 @@ def test_campos_obligatorios_y_formato(
     assert "categoria" in detalles
     assert "genero" in detalles
     assert "imagen_url" in detalles
-    assert "ofertas" in detalles
+    assert {"precio_vigente", "stock", "estado_publicacion"} <= detalles["ofertas"]["0"].keys()
 
 
 def test_catalogo_de_estados_es_publico_y_no_se_codifica():
@@ -243,3 +260,151 @@ def test_catalogo_de_estados_es_publico_y_no_se_codifica():
         EstadoPublicacion.objects.values_list("codigo", flat=True)
     )
     assert {"borrador", "publicado", "retirado"} <= codigos
+
+
+
+@pytest.mark.parametrize("campo", ["ofertas", "categorias", "generos"])
+def test_rechaza_listas_vacias(usuario_admin, categoria, genero, campo):
+    client = _client()
+    client.force_authenticate(usuario_admin)
+    payload = {"titulo": "Juego", "categorias": [categoria.pk], "generos": [genero.pk], campo: []}
+
+    respuesta = client.post(URL, payload, format="json")
+
+    assert respuesta.status_code == 400
+    assert campo in respuesta.json()["error"]["details"]
+    assert not Videojuego.objects.filter(titulo="Juego").exists()
+
+
+@pytest.mark.parametrize(
+    ("relacion", "campo"),
+    [("categoria", "categorias"), ("genero", "generos"), ("plataforma", "ofertas")],
+)
+@pytest.mark.parametrize("modo", ["inactiva", "inexistente", "nombre"])
+def test_rechaza_relaciones_invalidas(
+    usuario_admin, categoria, genero, plataforma, plataforma_alternativa, relacion, campo, modo
+):
+    client = _client()
+    client.force_authenticate(usuario_admin)
+    payload = _payload(categoria, genero, plataforma, plataforma_alternativa)
+    objeto = {"categoria": categoria, "genero": genero, "plataforma": plataforma}[relacion]
+    if modo == "inactiva":
+        objeto.activo = False
+        objeto.save(update_fields=["activo"])
+        valor = objeto.pk
+    elif modo == "inexistente":
+        valor = 2147483647
+    else:
+        valor = objeto.nombre
+    if campo == "ofertas":
+        payload["ofertas"][0]["plataforma"] = valor
+    else:
+        payload[campo] = [valor]
+
+    respuesta = client.post(URL, payload, format="json")
+
+    assert respuesta.status_code == 400
+    assert campo in respuesta.json()["error"]["details"]
+    assert not Videojuego.objects.filter(titulo=payload["titulo"]).exists()
+
+
+def test_rechaza_skus_repetidos_en_el_mismo_registro(
+    usuario_admin, categoria, genero, plataforma, plataforma_alternativa
+):
+    client = _client()
+    client.force_authenticate(usuario_admin)
+    payload = _payload(categoria, genero, plataforma, plataforma_alternativa)
+    payload["ofertas"][1]["sku"] = " INT-001 "
+
+    respuesta = client.post(URL, payload, format="json")
+
+    assert respuesta.status_code == 400
+    assert "ofertas" in respuesta.json()["error"]["details"]
+    assert not Videojuego.objects.filter(titulo=payload["titulo"]).exists()
+
+
+@pytest.mark.parametrize("con_ofertas", [False, True])
+def test_reenvio_no_duplica_registro(
+    usuario_admin, categoria, genero, plataforma, plataforma_alternativa, con_ofertas
+):
+    client = _client()
+    client.force_authenticate(usuario_admin)
+    payload = _payload(categoria, genero, plataforma, plataforma_alternativa)
+    if not con_ofertas:
+        payload.pop("ofertas")
+    encabezado = {"HTTP_IDEMPOTENCY_KEY": "alta-001"}
+
+    primera = client.post(URL, payload, format="json", **encabezado)
+    reenvio = client.post(URL, payload, format="json", **encabezado)
+    conflicto = client.post(URL, {**payload, "titulo": "Otro"}, format="json", **encabezado)
+
+    assert primera.status_code == 201
+    assert reenvio.status_code == 200
+    assert reenvio["Idempotent-Replayed"] == "true"
+    assert reenvio.json() == primera.json()
+    assert conflicto.status_code == 409
+    assert Videojuego.objects.filter(titulo=payload["titulo"]).count() == 1
+    assert MovimientoInventarioOfertaVideojuego.objects.filter(oferta__sku="INT-001").count() == int(con_ofertas)
+
+
+def _imagen():
+    contenido = BytesIO()
+    Image.new("RGB", (2, 2)).save(contenido, format="PNG")
+    return SimpleUploadedFile("portada.png", contenido.getvalue(), content_type="image/png")
+
+
+@pytest.mark.parametrize("valida", [True, False])
+def test_registro_multipart_con_portada(
+    usuario_admin, categoria, genero, plataforma, plataforma_alternativa, settings, tmp_path, valida
+):
+    settings.MEDIA_ROOT = tmp_path
+    client = _client()
+    client.force_authenticate(usuario_admin)
+    payload = _payload(categoria, genero, plataforma, plataforma_alternativa)
+    for campo in ("categorias", "generos", "ofertas"):
+        payload[campo] = json.dumps(payload[campo])
+    payload.pop("imagen_url")
+    payload["portada"] = _imagen() if valida else SimpleUploadedFile("invalida.png", b"texto plano")
+
+    respuesta = client.post(URL, payload, format="multipart", HTTP_IDEMPOTENCY_KEY="con-portada")
+
+    if not valida:
+        assert respuesta.status_code == 400
+        assert "portada" in respuesta.json()["error"]["details"]
+        assert not Videojuego.objects.filter(titulo=payload["titulo"]).exists()
+        assert not list(tmp_path.rglob("*.png"))
+        return
+
+    assert respuesta.status_code == 201
+    datos = respuesta.json()["data"]
+    juego = Videojuego.objects.get(pk=datos["id"])
+    assert datos["portada"].endswith(juego.portada.name)
+    assert (tmp_path / juego.portada.name).read_bytes() == _imagen().read()
+    assert len(datos["ofertas"]) == 2
+
+    reenvio = client.post(
+        URL, {**payload, "portada": _imagen()}, format="multipart",
+        HTTP_IDEMPOTENCY_KEY="con-portada",
+    )
+    assert reenvio.status_code == 200
+    assert reenvio.json()["data"]["id"] == juego.pk
+    assert len(list(tmp_path.rglob("*.png"))) == 1
+
+
+def test_no_escribe_portada_si_falla_la_oferta(
+    usuario_admin, categoria, genero, plataforma, plataforma_alternativa, settings, tmp_path
+):
+    settings.MEDIA_ROOT = tmp_path
+    client = _client()
+    client.force_authenticate(usuario_admin)
+    payload = _payload(categoria, genero, plataforma, plataforma_alternativa)
+    for campo in ("categorias", "generos", "ofertas"):
+        payload[campo] = json.dumps(payload[campo])
+    payload["portada"] = _imagen()
+
+    with patch("api.serializers.OfertaVideojuego.objects.create", side_effect=IntegrityError):
+        respuesta = client.post(URL, payload, format="multipart")
+
+    assert respuesta.status_code == 409
+    assert not Videojuego.objects.filter(titulo=payload["titulo"]).exists()
+    assert not list(tmp_path.rglob("*.png"))

@@ -20,6 +20,25 @@ export type ConfirmPasswordResetResult =
   | { ok: false; kind: "validation"; errors: string[] }
   | { ok: false; kind: "network"; message: string };
 
+export interface UsuarioSesion {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  telefono?: string;
+  direccion?: string;
+  /** URL de la foto de perfil devuelta por el backend. */
+  foto?: string | null;
+  /** Datos completos que expone `GET /auth/me/`. */
+  rol?: number | null;
+  date_joined?: string;
+  /** IDs de roles (contrato API) o códigos según origen. */
+  roles?: Array<number | string>;
+  rol_nombre?: string | null;
+  is_staff?: boolean;
+  is_superuser?: boolean;
+}
 const usuarioSesionSchema = z.object({
   id: z.number(),
   username: z.string(),

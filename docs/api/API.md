@@ -175,7 +175,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/catalogo/videojuegos/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/videojuegos/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/videojuegos/{pk}/ofertas/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | acción `ofertas` (GET público) |
-| `/api/v1/catalogo/videojuegos/registro-integral/` | administrador | administrador | administrador | administrador | acción `registro_integral` (solo POST); alta atómica solo admin (AZ-S3-BE-10) |
+| `/api/v1/catalogo/videojuegos/registro-integral/` | administrador | administrador | administrador | administrador | acción `registro_integral` (solo POST); alta atómica de ficha y ofertas (AZ-S3-BE-10) |
 | `/api/v1/catalogo/ofertas/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/` | público | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/catalogo/ofertas/{pk}/movimientos/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | acción `movimientos` |
@@ -421,6 +421,126 @@ rellena el desarrollador, y `catalogo.0019_fichas_catalogo_real` actualiza las
 descripciones en español y los géneros del fixture. El frontend
 usa `imagen_url` como `cover` y cae a una portada local si la URL no responde.
 
+### Registro integral de videojuegos
+
+`POST /api/v1/catalogo/videojuegos/registro-integral/` exige un administrador.
+La ficha, sus relaciones, las ofertas y los movimientos iniciales se guardan
+en una transacción. Si falla una oferta, la operación se revierte completa.
+
+Se requiere al menos una categoría y un género activos, referenciados por ID.
+Para crear solo la ficha, omite `ofertas`. Cuando se envía, cada oferta requiere
+una plataforma activa por ID, un SKU único y un precio vigente mayor o igual
+a cero. `stock` es un entero no negativo con valor predeterminado 0. El stock
+positivo genera una entrada con motivo `CARGA_INICIAL` y el administrador
+autenticado como responsable. `estado_publicacion` admite los códigos del
+catálogo editorial y por defecto es `publicado`.
+
+Envía `imagen_url` en JSON para usar una URL pública. Para subir una imagen
+usa `multipart/form-data` con el archivo en `portada`. Envía cada lista
+(`categorias`, `generos` y, si aplica, `ofertas`) como una sola parte que
+contenga la lista codificada en JSON. Por ejemplo, la parte `categorias`
+contiene `[3]`. El archivo se guarda en el almacenamiento de medios configurado.
+
+El alta responde `201` con `{ "success": true, "data": { ... } }` e incluye
+los IDs del juego y las ofertas. Envía una cabecera opcional `Idempotency-Key`
+de 1 a 128 caracteres ASCII visibles para proteger los reenvíos. Con la misma
+clave y contenido, el mismo administrador recibe `200`,
+`Idempotent-Replayed: true` y los datos actuales del registro existente.
+Reusar la clave con otros datos o con un videojuego ya eliminado devuelve
+`409 conflicto`. Las validaciones devuelven `400 datos_invalidos`, una petición
+anónima devuelve `401 no_autenticado` y otros roles reciben `403 permiso_denegado`.
+
+Solicitud JSON para crear solo la ficha
+
+```json
+{
+  "titulo": "Órbita de cristal",
+  "categorias": [3],
+  "generos": [5],
+  "activo": false
+}
+```
+
+Respuesta `201` abreviada
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": 141,
+    "titulo": "Órbita de cristal",
+    "categorias": [3],
+    "generos": [5],
+    "activo": false,
+    "disponible": false,
+    "ofertas": []
+  }
+}
+```
+
+Solicitud JSON con ofertas para PC y PlayStation 5
+
+```json
+{
+  "titulo": "Jardines de neón",
+  "desarrollador": "Estudio Delta",
+  "descripcion": "Aventura de exploración.",
+  "imagen_url": "https://cdn.example.com/jardines.jpg",
+  "fecha_lanzamiento": "2026-08-14",
+  "categorias": [3],
+  "generos": [5],
+  "activo": true,
+  "ofertas": [
+    { "plataforma": 1, "sku": "JARDIN-PC", "precio_vigente": "45000.00", "stock": 5 },
+    {
+      "plataforma": 2,
+      "sku": "JARDIN-PS5",
+      "precio_vigente": "52000.00",
+      "stock": 0,
+      "estado_publicacion": "borrador"
+    }
+  ]
+}
+```
+
+Respuesta `201` abreviada
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": 142,
+    "titulo": "Jardines de neón",
+    "categorias": [3],
+    "generos": [5],
+    "activo": true,
+    "disponible": true,
+    "ofertas": [
+      {
+        "id": 301,
+        "plataforma": 1,
+        "plataforma_nombre": "PC",
+        "sku": "JARDIN-PC",
+        "precio_vigente": "45000.00",
+        "stock": 5,
+        "estado_publicacion": "publicado",
+        "disponible": true
+      },
+      {
+        "id": 302,
+        "plataforma": 2,
+        "plataforma_nombre": "PlayStation 5",
+        "sku": "JARDIN-PS5",
+        "precio_vigente": "52000.00",
+        "stock": 0,
+        "estado_publicacion": "borrador",
+        "disponible": false
+      }
+    ]
+  }
+}
+```
+
 ### Merchandising dinámico
 
 `GET /api/v1/catalogo/merchandising/` devuelve dos secciones calculadas con
@@ -526,10 +646,13 @@ vistas HTML.
 | `PATCH` | `/api/v1/pedidos/{id}/` | `{ "estado": "cancelado" }` |
 | `POST` | `/api/v1/pedidos/{id}/cancelar/` | Alias explícito de cancelación |
 
-Solo se permite cancelar pedidos en estado `pendiente`; cualquier otra
-transición devuelve `409 Conflict`. Los textos de `estado` (`pendiente`,
-`pagado`, `cancelado`) no cambian: ahora se leen del `codigo` del catálogo de
-estados. El detalle incluye `pago` —el intento aprobado, o `null` si no lo
+El listado admite `estado`, `fecha` (día de creación en Bogotá, YYYY-MM-DD)
+y `q` (identificador exacto, con o sin #, o coincidencia parcial del nombre
+de usuario del cliente). Los filtros se combinan antes de paginar y respetan
+el alcance del usuario autenticado.
+
+Las rutas de cancelación del cliente requieren un pedido `pendiente`; en otro
+estado devuelven `409 Conflict`. El detalle incluye `pago` —el intento aprobado, o `null` si no lo
 hay— y la lista aditiva `intentos_pago` con todos los intentos.
 
 #### Ciclo de vida y transiciones administrativas (AZ-S2-BE-13)
@@ -538,8 +661,10 @@ Matriz única (`backend/pedidos/transiciones.py`, espejo del ADR AZ-S1-17):
 
 | Desde | Hacia | Quién | Efecto |
 |---|---|---|---|
-| `pendiente` | `pagado` | confirmaci?n de compra | descuenta stock y crea `Venta` |
+| `pendiente` | `confirmado` | cliente, al confirmar la compra interna | descuenta stock y crea `Venta` |
+| `pendiente` | `pagado` | sistema | pago aprobado del flujo legado |
 | `pendiente` | `cancelado` | manual (`PATCH`/`cancelar/`) | sin efectos de stock |
+| `confirmado` | `cancelado` | administrador | ajuste simulado y reposición |
 | `pagado` | `cancelado` | administrador | reembolso + reposición; `cancelado` es terminal |
 
 | Método | Ruta | Permiso |
