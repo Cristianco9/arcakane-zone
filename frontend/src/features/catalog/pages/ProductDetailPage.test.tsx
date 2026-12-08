@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProductDetailPage } from './ProductDetailPage';
 import type { VideojuegoDetalle } from '../types';
+import { PreferencesProvider } from '../../preferences';
 import { WishlistProvider } from '../../wishlist/WishlistContext';
 
 const addItemMock = vi.fn();
@@ -26,6 +27,7 @@ vi.mock('../api', () => ({
 
 function renderPagina(id = '7') {
   return render(
+    <PreferencesProvider>
     <WishlistProvider>
       <MemoryRouter initialEntries={[`/catalogo/${id}`]}>
         <Routes>
@@ -33,6 +35,7 @@ function renderPagina(id = '7') {
           <Route path="/carrito" element={<div>Carrito destino</div>} />
         </Routes>
       </MemoryRouter>
+    </PreferencesProvider>,
     </WishlistProvider>,
   );
 }

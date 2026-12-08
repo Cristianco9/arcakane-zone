@@ -1,7 +1,9 @@
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LoadingFallback } from "../../../app/LoadingFallback";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { PageHeader } from "../../../components/layout/PageHeader";
+import { usePreferences } from "../../preferences";
 import {
   ALL_FILTER,
   ORDERING_OPTIONS,
@@ -18,9 +20,43 @@ import type { CatalogFilters } from "../types";
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = parseFilters(searchParams);
+  const { context, guardarFiltros, registrarBusqueda } = usePreferences();
+  const restaurado = useRef(false);
 
   const options = useCatalogFilterOptions();
   const list = useCatalogProductsFiltered(filters);
+
+  // Recupera los filtros guardados solo si la URL no trae ninguno.
+  useEffect(() => {
+    if (restaurado.current) return;
+    restaurado.current = true;
+    if (searchParams.toString() === "" && context.filtros) {
+      setSearchParams(
+        buildFiltersSearchParams({ ...context.filtros, page: 1 }),
+        { replace: true },
+      );
+    }
+  }, [context.filtros, searchParams, setSearchParams]);
+
+  // Mantiene el contexto al día con lo que el usuario está viendo.
+  useEffect(() => {
+    guardarFiltros({
+      q: filters.q,
+      categoria: filters.categoria,
+      genero: filters.genero,
+      plataforma: filters.plataforma,
+      ordering: filters.ordering,
+    });
+    if (filters.q.trim()) registrarBusqueda(filters.q);
+  }, [
+    filters.q,
+    filters.categoria,
+    filters.genero,
+    filters.plataforma,
+    filters.ordering,
+    guardarFiltros,
+    registrarBusqueda,
+  ]);
 
   function updateFilters(next: Partial<CatalogFilters>) {
     const merged: CatalogFilters = { ...filters, ...next };
@@ -68,6 +104,28 @@ export function CatalogPage() {
         title={filters.q ? `Resultados para “${filters.q}”` : "Explora el catálogo"}
         description="Filtra por categoría, género y plataforma; ordena el listado y navega entre páginas."
       />
+
+      {context.busquedas.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Búsquedas recientes"
+          className="mt-6 flex flex-wrap items-center gap-2"
+        >
+          <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+            Búsquedas recientes
+          </span>
+          {context.busquedas.map((termino) => (
+            <button
+              key={termino}
+              type="button"
+              onClick={() => updateFilters({ q: termino })}
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-slate-300 transition hover:border-brand-300/50 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 motion-reduce:transition-none"
+            >
+              {termino}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
         <div className="rounded-2xl border border-white/10 bg-ink-900/60 p-4">

@@ -1,3 +1,6 @@
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { routes } from "@/app/routes";
+import { usePreferences } from "@/features/preferences";
 import {
   useEffect,
   useRef,
@@ -15,6 +18,10 @@ import type { UsuarioSesion } from "../types";
 import { extraerErroresApi, mensajeError } from "../utils/errores";
 import { TIPOS_IMAGEN_PERMITIDOS, validarFoto } from "../utils/imagen";
 
+export function PerfilPage() {
+  const { user, logout } = useAuth();
+  const { consent, decidirConsentimiento, limpiarContexto } = usePreferences();
+  const navigate = useNavigate();
 interface PerfilFormState {
   first_name: string;
   last_name: string;

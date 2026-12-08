@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { useCart } from '@/features/cart/CartContext';
+import { usePreferences } from '@/features/preferences';
 import { WishlistButton } from '@/features/wishlist/components/WishlistButton';
 
 import { ProductGallery } from '../components/ProductGallery';
@@ -28,6 +29,12 @@ export function ProductDetailPage() {
     Number.isFinite(idNumerico) ? idNumerico : undefined,
   );
   const cart = useCart();
+  const { registrarVisita } = usePreferences();
+
+  // Alimenta "Vistos recientemente" solo con fichas cargadas correctamente.
+  useEffect(() => {
+    if (data) registrarVisita(String(data.id));
+  }, [data, registrarVisita]);
 
   const handleAdd = useCallback(
     async (oferta: Oferta) => {
