@@ -80,8 +80,8 @@ function AppRouteElements() {
             element={<PageTransition><CambiarPasswordPage /></PageTransition>}
           />
         </Route>
+        <Route path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />
       </Route>
-      <Route path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />
       <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
     </>
   );

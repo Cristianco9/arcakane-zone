@@ -424,6 +424,8 @@ SPECTACULAR_SETTINGS = {
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",
         "api.schema.envolver_respuestas",
+        # El YAML debe ser idéntico en SQLite y PostgreSQL (CI usa ambos).
+        "api.schema.normalizar_enteros_dependientes_del_motor",
     ],
     "SWAGGER_UI_SETTINGS": {
         "deepLinking": True,
