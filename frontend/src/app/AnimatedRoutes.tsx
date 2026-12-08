@@ -47,6 +47,11 @@ const PedidosPage = lazy(() =>
 const CarritoPage = lazy(() =>
   import("../features/cart/pages/CarritoPage").then((module) => ({ default: module.CarritoPage })),
 );
+const HelpCenterPage = lazy(() =>
+  import("../features/help/pages/HelpCenterPage").then((module) => ({
+    default: module.HelpCenterPage,
+  })),
+);
 
 function PageTransition({ children }: { children: React.ReactNode }) {
   const reduce = useReducedMotion();

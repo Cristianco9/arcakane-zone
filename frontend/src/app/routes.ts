@@ -31,6 +31,7 @@ export const routes = {
   catalog: "/catalogo",
   productDetail: (productId: string) => `/productos/${encodeURIComponent(productId)}`,
   cart: "/carrito",
+  help: "/ayuda",
   checkout: "/checkout",
   login: "/iniciar-sesion",
   registro: "/registro",
