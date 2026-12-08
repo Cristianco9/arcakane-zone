@@ -5374,8 +5374,13 @@ paths:
         name: estado
         schema:
           type: string
-        description: 'Filtra por código de estado del catálogo: pendiente, pagado,
-          cancelado, en_preparacion, enviado o entregado.'
+        description: 'Filtra por código de estado del catálogo: pendiente, confirmado,
+          pagado o cancelado.'
+      - in: query
+        name: fecha
+        schema:
+          type: string
+        description: Fecha de creación (YYYY-MM-DD, hora de Bogotá).
       - name: page
         required: false
         in: query
@@ -5388,6 +5393,11 @@ paths:
         description: Número de resultados a devolver por página.
         schema:
           type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Identificador exacto o parte del usuario del cliente.
       tags:
       - pedidos
       security:

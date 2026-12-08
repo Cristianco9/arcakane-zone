@@ -2,6 +2,7 @@
 from decimal import Decimal
 import pytest
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from cuentas.models import Usuario
@@ -224,6 +225,25 @@ def test_detalle_de_pedido_ajeno_devuelve_404(usuario_cliente, pedido_con_item):
     response = _auth(_otro_cliente()).get(f"/api/v1/pedidos/{pedido_con_item.pk}/")
 
     assert response.status_code == 404
+
+
+def test_busqueda_y_fecha_de_pedidos(usuario_admin, usuario_cliente, pedido_con_item):
+    url = "/api/v1/pedidos/"
+    admin = _auth(usuario_admin)
+    fecha = timezone.localdate(pedido_con_item.creado_en).isoformat()
+    filtros = {"fecha": fecha, "estado": pedido_con_item.estado_id, "page_size": 1}
+    otro = _auth(_otro_cliente())
+    for termino in (f"#{pedido_con_item.pk}", usuario_cliente.username.upper()):
+        response = admin.get(url, {**filtros, "q": termino})
+        assert response.status_code == 200
+        assert [fila["id"] for fila in response.json()["data"]] == [pedido_con_item.pk]
+        assert otro.get(url, {**filtros, "q": termino}).json()["data"] == []
+    assert admin.get(url, {"fecha": "2000-01-01"}).json()["data"] == []
+    vacio = admin.get(url, {"q": "sin-coincidencia"}).json()
+    assert vacio["data"] == []
+    assert vacio["pagination"]["count"] == 0
+    assert vacio["pagination"]["page"] == 1
+    assert admin.get(url, {"fecha": "2026-02-31"}).status_code == 400
 
 
 def test_admin_puede_ver_pedidos_de_clientes(
