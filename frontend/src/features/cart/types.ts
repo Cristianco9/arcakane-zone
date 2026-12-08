@@ -8,6 +8,10 @@ export interface CartItem {
   price: number;
   quantity: number;
   cover?: string | null;
+  /** Disponibilidad reportada por el backend para esta línea. */
+  available?: boolean;
+  /** Motivo cuando la oferta ya no puede comprarse. */
+  unavailableReason?: string | null;
   stock?: number;
   available?: boolean;
   unavailableReason?: string | null;
@@ -30,6 +34,8 @@ export interface Cart {
   items: CartItem[];
   itemCount: number;
   subtotal: number;
+  /** Ajustes detectados al revalidar precios y disponibilidad. */
+  warnings?: string[];
   total: number;
   warnings: CartWarning[];
 }

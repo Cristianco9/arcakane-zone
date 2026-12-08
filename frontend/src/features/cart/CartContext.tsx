@@ -20,6 +20,10 @@ import type {
   AddToCartResult,
   Cart,
   CartActionResult,
+  ConfirmOrderResult,
+} from "./types";
+
+const emptyCart: Cart = { items: [], itemCount: 0, subtotal: 0 };
   CartItem,
 } from "./types";
 
@@ -37,11 +41,13 @@ interface CartContextValue {
   error: string | null;
   itemCount: number;
   addItem: (item: AddItemInput, quantity?: number) => Promise<AddToCartResult>;
+  updateItem: (
   updateQuantity: (
     itemId: string | number,
     quantity: number,
   ) => Promise<CartActionResult>;
   removeItem: (itemId: string | number) => Promise<CartActionResult>;
+  confirmOrder: () => Promise<ConfirmOrderResult>;
   refresh: () => Promise<void>;
 }
 
@@ -214,6 +220,41 @@ export function CartProvider({ children }: { children: ReactNode }) {
     },
     [cart, token],
   );
+
+  const updateItem = useCallback(
+    async (itemId: string | number, quantity: number) => {
+      const result = await updateCartItem(itemId, quantity);
+      if (result.ok) {
+        setCart(result.cart);
+        setError(null);
+      } else if (result.kind === "network") {
+        setError(result.message);
+      }
+      return result;
+    },
+    [],
+  );
+
+  const removeItem = useCallback(async (itemId: string | number) => {
+    const result = await removeCartItem(itemId);
+    if (result.ok) {
+      setCart(result.cart);
+      setError(null);
+    } else if (result.kind === "network") {
+      setError(result.message);
+    }
+    return result;
+  }, []);
+
+  const confirmOrder = useCallback(async () => {
+    const result = await confirmCart();
+    if (result.ok) {
+      // El pedido confirmado deja de ser el carrito pendiente.
+      setCart(emptyCart);
+      setError(null);
+    }
+    return result;
+  }, []);
 
   const value = useMemo<CartContextValue>(
     () => ({
