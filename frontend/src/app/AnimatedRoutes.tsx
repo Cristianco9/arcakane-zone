@@ -23,6 +23,11 @@ const ProductDetailPage = lazy(() =>
     default: module.ProductDetailPage,
   })),
 );
+const UpcomingReleasesPage = lazy(() =>
+  import("../features/releases/pages/UpcomingReleasesPage").then((module) => ({
+    default: module.UpcomingReleasesPage,
+  })),
+);
 const ResetPasswordPage = lazy(() =>
   import("../features/auth/pages/ResetPasswordPage").then((module) => ({
     default: module.ResetPasswordPage,
