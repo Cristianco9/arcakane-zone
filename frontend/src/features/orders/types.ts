@@ -14,7 +14,9 @@ export interface Order {
   puedeCancelar: boolean;
   lines: OrderLine[];
   creadoEn: string | null;
-export interface PedidoDetalle {
+}
+
+export interface PedidoDetalleResumen {
   id: number;
   cantidad: number;
   titulo_snapshot: string;
@@ -28,7 +30,5 @@ export interface PedidoResumen {
   estado: string;
   total: string;
   creado_en: string;
-  actualizado_en?: string;
-  puede_cancelar?: boolean;
-  detalles: PedidoDetalle[];
+  detalles: PedidoDetalleResumen[];
 }

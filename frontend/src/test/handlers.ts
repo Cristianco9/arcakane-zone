@@ -151,6 +151,16 @@ export const handlers = [
   http.get("/api/v1/catalogo/plataformas/", ({ request }) =>
     HttpResponse.json(paginado(plataformasApi, request)),
   ),
+
+  http.get("/api/v1/catalogo/escaparate/", () =>
+    HttpResponse.json({
+      success: true,
+      data: {
+        destacados: videojuegosApi.slice(0, 5),
+        novedades: videojuegosApi.slice(0, 5),
+      },
+    }),
+  ),
   // Catálogo: listado con filtros + orden + paginación
   http.get("/api/v1/catalogo/videojuegos/", ({ request }) => {
     const url = new URL(request.url);

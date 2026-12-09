@@ -78,9 +78,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSesion(null);
   }, []);
 
-  const logout = useCallback(() => {
+  const updateUser = useCallback((usuario: UsuarioSesion) => {
+    setSesion((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, usuario };
+      writeStoredSession(next);
+      return next;
+    });
+  }, []);
+
+  const logout = useCallback(async () => {
     if (sesion?.token) {
-      void fetch("/api/v1/auth/logout/", {
+      await fetch("/api/v1/auth/logout/", {
         method: "POST",
         headers: { Authorization: `Token ${sesion.token}` },
         credentials: "same-origin",
@@ -132,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateUser,
       logout,
     }),
-    [sesion, setSession, logout, clearSession, leaveAdminSession],
+    [sesion, setSession, updateUser, logout, clearSession, leaveAdminSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
