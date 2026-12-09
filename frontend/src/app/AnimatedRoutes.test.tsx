@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyCartHandler } from "../test/homeHandlers";
 import { handlers } from "../test/handlers";
+import { escaparateHandler } from "../test/homeHandlers";
 import { renderHome } from "../test/renderHome";
 import { server } from "../test/server";
 import { AnimatedRoutes } from "./AnimatedRoutes";
@@ -26,8 +27,7 @@ function iniciarSesion(): void {
 
 describe("AnimatedRoutes", () => {
   beforeEach(() => {
-    localStorage.clear();
-    server.resetHandlers(...handlers);
+    server.resetHandlers(escaparateHandler(), ...handlers);
   });
 
   it("renderiza la home en '/' sin romper <Routes>", async () => {

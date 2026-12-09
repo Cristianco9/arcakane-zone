@@ -90,6 +90,7 @@ function sinItem(cart: Cart, itemId: string | number): Cart {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { isAuthenticated, token } = useAuth();
   const { token } = useAuth();
   const [cart, setCart] = useState<Cart>(emptyCart);
   const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(token));
@@ -125,6 +126,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
+  }, [isAuthenticated, token]);
   }, [token]);
 
   useEffect(() => {
@@ -150,6 +152,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => {
       activo = false;
     };
+  }, [isAuthenticated, token]);
   }, [token]);
 
   const addItem = useCallback(
@@ -232,7 +235,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return result;
     },
-    [],
+    [token],
   );
 
   const removeItem = useCallback(async (itemId: string | number) => {

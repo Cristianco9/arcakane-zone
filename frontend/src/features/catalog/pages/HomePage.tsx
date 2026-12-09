@@ -10,7 +10,7 @@ import {
 } from "../../preferences";
 import { HeroDestacado } from "../components/HeroDestacado";
 import { VideojuegoCard } from "../components/VideojuegoCard";
-import { useHeroCandidates, useMasVendidos, useNovedades } from "../useHomeData";
+import { useEscaparate } from "../useHomeData";
 
 function CardGrid({ children }: { children: ReactNode }) {
   return (
@@ -21,15 +21,13 @@ function CardGrid({ children }: { children: ReactNode }) {
 }
 
 export function HomePage() {
-  const novedades = useNovedades();
-  const masVendidos = useMasVendidos();
-  const heroCandidates = useHeroCandidates();
+  const escaparate = useEscaparate();
 
-  if (novedades.isPending || masVendidos.isPending || heroCandidates.isPending) {
+  if (escaparate.isPending) {
     return <LoadingFallback />;
   }
 
-  if (novedades.isError || masVendidos.isError || heroCandidates.isError) {
+  if (escaparate.isError) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6">
         <EmptyState
@@ -40,9 +38,8 @@ export function HomePage() {
     );
   }
 
-  const heroProducts = heroCandidates.data ?? [];
-  const novedadesProducts = novedades.data ?? [];
-  const masVendidosProducts = masVendidos.data ?? [];
+  const { destacados, novedades } = escaparate.data;
+  const heroProducts = destacados.length ? destacados : novedades;
 
   if (heroProducts.length === 0) {
     return (
@@ -74,9 +71,9 @@ export function HomePage() {
         />
         <h2 id="novedades-heading" className="sr-only">Novedades</h2>
         <div className="mt-6">
-          {novedadesProducts.length > 0 ? (
+          {novedades.length > 0 ? (
             <CardGrid>
-              {novedadesProducts.slice(0, 5).map((p) => (
+              {novedades.slice(0, 5).map((p) => (
                 <VideojuegoCard key={p.id} product={p} />
               ))}
             </CardGrid>
@@ -92,25 +89,25 @@ export function HomePage() {
       <section aria-labelledby="mas-vendidos-heading">
         <SectionHeading
           eyebrow="Los favoritos"
-          title="Más vendidos"
-          description="Selección provisional: la API aún no expone un criterio de ventas."
+          title="Destacados"
+          description="Selección según ventas y disponibilidad."
           action={
             <ButtonLink to={routes.catalog} variant="secondary" size="sm">
               Ver todo
             </ButtonLink>
           }
         />
-        <h2 id="mas-vendidos-heading" className="sr-only">Más vendidos</h2>
+        <h2 id="mas-vendidos-heading" className="sr-only">Destacados</h2>
         <div className="mt-6">
-          {masVendidosProducts.length > 0 ? (
+          {destacados.length > 0 ? (
             <CardGrid>
-              {masVendidosProducts.slice(0, 5).map((p) => (
+              {destacados.slice(0, 5).map((p) => (
                 <VideojuegoCard key={p.id} product={p} />
               ))}
             </CardGrid>
           ) : (
             <EmptyState
-              title="Sin datos de ventas por ahora"
+              title="Sin destacados por ahora"
               description="Estamos reuniendo los datos. Vuelve pronto."
             />
           )}

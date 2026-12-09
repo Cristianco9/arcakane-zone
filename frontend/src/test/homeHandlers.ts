@@ -3,6 +3,13 @@ import { products } from "../features/catalog/data/mockData";
 
 const API = "*/api/v1";
 
+export function escaparateHandler() {
+  return http.get(`${API}/catalogo/escaparate/`, () => HttpResponse.json({
+    success: true,
+    data: { destacados: products.slice(0, 5), novedades: products.slice(-5), ofertas: [] },
+  }));
+}
+
 export function videojuegosHandler() {
   return http.get(`${API}/catalogo/videojuegos/`, ({ request }) => {
     const url = new URL(request.url);

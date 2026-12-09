@@ -3,11 +3,14 @@ from decimal import Decimal
 import pytest
 from django.test import override_settings
 from django.utils import timezone
+from django.db import IntegrityError
 from rest_framework.test import APIClient
 
 from cuentas.models import Usuario
+from inventario.models import MovimientoInventarioOfertaVideojuego
 from pagos.models import IntentoPago, Venta
 from pedidos.models import DetallePedido, Pedido
+from pedidos.services import confirmar_pedido
 
 
 pytestmark = pytest.mark.django_db
@@ -340,6 +343,28 @@ def test_confirmar_carrito_vacio_devuelve_error(usuario_cliente):
 
     assert response.status_code in (400, 409)
     assert Pedido.objects.filter(cliente=usuario_cliente).count() == 0
+
+
+def test_fallo_al_registrar_venta_revierte_confirmacion_y_permite_reintento(
+    usuario_cliente, pedido_con_item, oferta, monkeypatch
+):
+    def fallar(**kwargs):
+        raise IntegrityError("fallo de escritura simulado")
+
+    stock = oferta.stock
+    with monkeypatch.context() as parche:
+        parche.setattr(Venta.objects, "get_or_create", fallar)
+        with pytest.raises(IntegrityError, match="fallo de escritura"):
+            confirmar_pedido(usuario_cliente, pedido_con_item.pk)
+    oferta.refresh_from_db()
+    pedido_con_item.refresh_from_db()
+    assert oferta.stock == stock
+    assert pedido_con_item.estado_id == "pendiente"
+    assert not MovimientoInventarioOfertaVideojuego.objects.filter(detalle_pedido__pedido=pedido_con_item).exists()
+    assert not IntentoPago.objects.filter(pedido=pedido_con_item).exists()
+    assert not Venta.objects.filter(pedido=pedido_con_item).exists()
+    assert confirmar_pedido(usuario_cliente, pedido_con_item.pk).estado_id == "confirmado"
+    assert Venta.objects.filter(pedido=pedido_con_item).count() == 1
 
 
 def test_confirmar_pedido_repetido_no_duplica_venta_ni_descuenta_dos_veces(

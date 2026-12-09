@@ -28,6 +28,7 @@ function openPortal(pathname: string, from?: string) {
     { path: "/admin", element: <AdminLayout />, children: [
       { index: true, element: <h1>Dashboard</h1> },
       { path: "ventas", element: <Sales /> },
+      { path: "pedidos", element: <h1>Pedidos</h1> },
     ] },
     { path: "/", element: <h1>Tienda</h1> },
   ], { initialEntries: ["/admin", { pathname, state: { from } }] });
@@ -54,6 +55,13 @@ async function fillForm() {
   await user.type(screen.getByLabelText("Contraseña"), "clave");
   return user;
 }
+
+it("retoma pedidos al iniciar sesión desde la ruta protegida", async () => {
+  openPortal("/admin/pedidos");
+  const user = await fillForm();
+  await user.click(screen.getByRole("button", { name: "Entrar al panel" }));
+  expect(await screen.findByRole("heading", { name: "Pedidos" })).toBeVisible();
+});
 
 it("retoma ventas, revoca el token y bloquea Atrás después del cierre", async () => {
   const logout = vi.fn();
