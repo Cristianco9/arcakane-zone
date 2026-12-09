@@ -52,15 +52,12 @@ const PedidosPage = lazy(() =>
 const CarritoPage = lazy(() =>
   import("../features/cart/pages/CarritoPage").then((module) => ({ default: module.CarritoPage })),
 );
-const OrdersPage = lazy(() =>
-  import("../features/orders/pages/OrdersPage").then((module) => ({ default: module.OrdersPage })),
-);
-const OrderDetailPage = lazy(() =>
-  import("../features/orders/pages/OrderDetailPage").then((module) => ({
-    default: module.OrderDetailPage,
+
 const WishlistPage = lazy(() =>
   import("../features/wishlist/pages/WishlistPage").then((module) => ({
     default: module.WishlistPage,
+  })),
+);
 const HelpCenterPage = lazy(() =>
   import("../features/help/pages/HelpCenterPage").then((module) => ({
     default: module.HelpCenterPage,
@@ -87,7 +84,10 @@ function AppRouteElements() {
         path={`${routes.products}/:id`}
         element={<PageTransition><ProductDetailPage /></PageTransition>}
       />
+      <Route path={routes.upcoming} element={<PageTransition><UpcomingReleasesPage /></PageTransition>} />
       <Route path={routes.resetPassword} element={<PageTransition><ResetPasswordPage /></PageTransition>} />
+      <Route path={routes.help} element={<PageTransition><HelpCenterPage /></PageTransition>} />
+      <Route path={routes.wishlist} element={<PageTransition><WishlistPage /></PageTransition>} />
       <Route path={routes.registro} element={<PageTransition><RegistroPage /></PageTransition>} />
       <Route path={routes.login} element={<PageTransition><LoginPage /></PageTransition>} />
       <Route element={<RequireAuth />}>

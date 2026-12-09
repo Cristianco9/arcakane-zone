@@ -13,9 +13,6 @@ type InitialEntries = ComponentProps<typeof MemoryRouter>["initialEntries"];
 export function renderHome(
   ui: ReactElement,
   initialEntries: InitialEntries = ["/"],
-export function renderHome(
-  ui: ReactElement,
-  initialEntries: string[] = ["/"],
 ): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -24,17 +21,13 @@ export function renderHome(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <PreferencesProvider>
-            <CartProvider>
-              <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
-            </CartProvider>
-          </PreferencesProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
-            </WishlistProvider>
-            <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
-          </CartProvider>
+          <WishlistProvider>
+            <PreferencesProvider>
+              <CartProvider>
+                <MemoryRouter initialEntries={initialEntries}>{ui}</MemoryRouter>
+              </CartProvider>
+            </PreferencesProvider>
+          </WishlistProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>,

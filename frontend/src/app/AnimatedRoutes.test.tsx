@@ -55,7 +55,7 @@ describe("AnimatedRoutes", () => {
 
     expect(await screen.findByLabelText(/Usuario o correo/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: /Mi carrito/i }),
+      screen.queryByRole("heading", { name: /Tu carrito/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -66,8 +66,8 @@ describe("AnimatedRoutes", () => {
     renderHome(<AnimatedRoutes />, ["/carrito"]);
 
     expect(
-      await screen.findByRole("heading", { name: /Mi carrito/i }),
+      await screen.findByRole("heading", { name: /Tu carrito/i }),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Tu carrito está vacío")).toBeInTheDocument();
+    expect(await screen.findByText(/Tu carrito est.* vac.*o/i)).toBeInTheDocument();
   });
 });

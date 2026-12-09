@@ -8575,7 +8575,6 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 2147483647
           minimum: 0
         precio_unitario:
           type: string
@@ -8717,7 +8716,6 @@ components:
           readOnly: true
         cantidad:
           type: integer
-          maximum: 2147483647
           minimum: 0
         precio_unitario:
           type: string
@@ -9300,18 +9298,15 @@ components:
         cantidad:
           type: integer
           readOnly: true
-          maximum: 2147483647
         unidad:
           type: string
           readOnly: true
         saldo_anterior:
           type: integer
           readOnly: true
-          maximum: 2147483647
         saldo_posterior:
           type: integer
           readOnly: true
-          maximum: 2147483647
         fecha_hora:
           type: string
           format: date-time
@@ -9378,7 +9373,6 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 2147483647
           minimum: 0
         estado_publicacion:
           type: string
@@ -9411,7 +9405,6 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 2147483647
           minimum: 0
         estado_publicacion:
           type: string
@@ -9442,7 +9435,6 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 2147483647
           minimum: 0
         estado_publicacion:
           type: string
@@ -9477,7 +9469,6 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 2147483647
           minimum: 0
         estado_publicacion:
           type: string
@@ -9521,7 +9512,6 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 2147483647
           minimum: 0
         estado_publicacion:
           type: string
@@ -10335,7 +10325,6 @@ components:
           maxLength: 50
         stock:
           type: integer
-          maximum: 2147483647
           minimum: 0
         estado_publicacion:
           type: string
@@ -10726,47 +10715,6 @@ components:
           minItems: 1
       required:
       - titulo
-    RegistroOferta:
-      type: object
-      description: |-
-        Oferta anidada del registro integral (AZ-S3-BE-10).
-
-        Comparte las reglas de ``OfertaVideojuegoSerializer`` pero exige que la
-        plataforma y los datos comerciales lleguen dentro del mismo documento que
-        la ficha del videojuego. El estado de publicación debe existir en el
-        catálogo ``EstadoPublicacion``; si se omite se usa ``publicado``.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        plataforma:
-          type: integer
-        plataforma_nombre:
-          type: string
-          readOnly: true
-        sku:
-          type: string
-          maxLength: 50
-        precio_vigente:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
-        stock:
-          type: integer
-          minimum: 0
-        estado_publicacion:
-          type: string
-          description: Identificador estable del estado; no es la etiqueta visible.
-        disponible:
-          type: boolean
-          readOnly: true
-      required:
-      - disponible
-      - id
-      - plataforma
-      - plataforma_nombre
-      - precio_vigente
-      - sku
     RegistroOfertaRequest:
       type: object
       description: Oferta anidada con plataforma activa y SKU único.
@@ -10783,7 +10731,6 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         stock:
           type: integer
-          maximum: 2147483647
           minimum: 0
         estado_publicacion:
           type: string

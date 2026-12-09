@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 
 import { ApiError } from "@/lib/http";
 import type { UsuarioSesion } from "../types";
@@ -12,6 +13,14 @@ const actualizarPerfilMock = vi.fn();
 
 vi.mock("../AuthContext", () => ({
   useAuth: () => useAuthMock(),
+}));
+
+vi.mock("@/features/preferences", () => ({
+  usePreferences: () => ({
+    consent: "granted",
+    decidirConsentimiento: vi.fn(),
+    limpiarContexto: vi.fn(),
+  }),
 }));
 
 vi.mock("../api/perfil", async (importOriginal) => {
@@ -76,7 +85,7 @@ describe("PerfilPage", () => {
     const { updateUser } = configurarAuth();
     obtenerPerfilMock.mockResolvedValue(USUARIO);
 
-    render(<PerfilPage />);
+    render(<MemoryRouter><PerfilPage /></MemoryRouter>);
 
     expect(screen.getByRole("status")).toHaveTextContent("Cargando tu perfil");
     expect(await screen.findByDisplayValue("Ana")).toBeInTheDocument();
