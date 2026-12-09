@@ -3,7 +3,8 @@ import { ApiError } from "../../auth/api/registro";
 
 export function fieldError(error: unknown, name: string) {
   if (!(error instanceof ApiError)) return undefined;
-  const value = error.details?.[name];
+  const details = error.details as Record<string, unknown> | undefined;
+  const value = details?.[name];
   if (typeof value === "string") return value;
   if (Array.isArray(value)) return value.filter((v) => typeof v === "string").join(" ");
 }

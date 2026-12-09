@@ -221,9 +221,45 @@ DATABASE_URL=postgres://arkane:arkane@localhost:55432/arkane_ci \
 pytest -c pytest.ini -q
 ```
 
-Estado verificado de la suite: **1940 pruebas**, todas pasan. Incluye pruebas de
-la API REST (`tests/test_api_*.py`), la matriz RBAC, la administración de
-usuarios/roles por API y las pruebas originales de la interfaz HTML.
+### Integración del Sprint 3
+
+Desde `backend/`, con las dependencias de desarrollo instaladas y las variables
+`SECRET_KEY` y `DATABASE_URL` configuradas, este recorrido comprueba los flujos
+comerciales y la correspondencia entre los endpoints y su documentación.
+
+```bash
+python -m pytest -q tests/test_api_escaparate.py tests/test_merchandising.py \
+  tests/test_api_carrito_pedidos_pagos.py tests/test_api_analitica_eventos.py
+python scripts/generar_openapi.py --check
+```
+
+La prueba de compra interna agrega una oferta al carrito, confirma el pedido,
+comprueba las unidades e ingresos del ranking, valida los límites de la
+promoción y contrasta los permisos del cliente y del administrador al cancelar.
+Otra prueba interrumpe la escritura de la venta después del descuento de stock
+y verifica la reversión y el reintento. La prueba de rendimiento del escaparate
+compara el número de consultas SQL en dos lecturas sin caché, con uno y ocho
+títulos destacados. Las carreras entre transacciones se ejecutan con PostgreSQL.
+
+Para la demostración, desde la raíz, configura el `.env` de desarrollo según
+`.env.example`, con `DJANGO_DEBUG=True`, `SECURE_SSL_REDIRECT=False` para
+HTTP local y `SEED_CATALOGO=true`. Ejecuta:
+
+```bash
+docker compose up -d --build --wait
+docker compose ps
+curl --fail http://localhost:5173/api/v1/health/ready/
+curl --fail 'http://localhost:5173/api/v1/catalogo/escaparate/?limite_destacados=2'
+```
+
+Usa el puerto `FRONTEND_PUBLISHED_PORT` si lo cambiaste. En la portada React
+inicia sesión como cliente, agrega un título y abre **Tu carrito → Confirmar
+pedido**. Conserva el número que presenta la confirmación. Desde una sesión
+administrativa abre **Pedidos**, busca ese número, revisa las líneas y el
+historial y confirma la cancelación. El backend repone las unidades y registra
+la transición. Para comprobar el frontend de forma automatizada, ejecuta
+`npm ci`, `npm run typecheck`, `npm run lint`, `npm test` y `npm run build`
+desde `frontend/`.
 
 `settings_test.py` fuerza `DEBUG=True`, desactiva las redirecciones HTTPS y usa
 SQLite en memoria por defecto, por lo que la suite local es independiente del

@@ -543,6 +543,24 @@ Respuesta `201` abreviada
 
 ### Merchandising dinámico
 
+#### Escaparate para la portada
+
+`GET /api/v1/catalogo/escaparate/` es público. Dentro de `data` devuelve tres
+listas de videojuegos sin duplicados entre ellas y el objeto `meta`. Los
+destacados se seleccionan con ventas e inventario. Las ofertas incluyen el
+motivo comercial y, cuando hay descuento, `promocion.precio_base`,
+`promocion.descuento_porcentaje` y `promocion.precio_promocional`. Las novedades
+se ordenan por creación, lanzamiento e identificador descendentes. Las tres
+secciones pueden estar vacías.
+
+La portada React solicita cinco destacados y cinco novedades, con
+`limite_ofertas=0`. Un consumidor puede solicitar las tres secciones, por ejemplo
+con `?rotacion=7&limite_destacados=2&limite_ofertas=2&limite_novedades=2`.
+`limite_novedades` admite de 0 a 20. Repetir los mismos parámetros reutiliza la
+selección durante el TTL indicado en `data.meta.cache.ttl_segundos`.
+
+#### Métricas del motor
+
 `GET /api/v1/catalogo/merchandising/` devuelve dos secciones calculadas con
 ventas consolidadas e inventario real: `destacados` (mejor rendimiento) y
 `ofertas` (bajo movimiento, con una promoción calculada). Es público y admite
@@ -620,6 +638,14 @@ La configuración se define con `MERCHANDISING_PERIODO_DIAS`,
 | `GET` | `/api/v1/carrito/items/{id}/` | Detalle de una línea |
 | `PATCH` | `/api/v1/carrito/items/{id}/` | `{ "cantidad": 3 }`; `0` elimina la línea |
 | `DELETE` | `/api/v1/carrito/items/{id}/` | Elimina la línea |
+| `POST` | `/api/v1/carrito/confirmar/` | Sin campos obligatorios. Devuelve `201` con el pedido confirmado. |
+
+El botón **Confirmar pedido** de React envía el token del cliente. La API
+revalida el carrito y ejecuta el descuento de inventario, el registro interno
+de confirmación y la creación de la venta en una transacción. Si devuelve
+`409`, la interfaz muestra el mensaje del backend y vuelve a consultar las
+líneas y los importes vigentes. Al recibir `201`, muestra el identificador y
+el total del pedido y actualiza el carrito.
 
 `GET /carrito/` revalida el carrito: sincroniza `precio_unitario` con
 `OfertaVideojuego.precio_vigente` y devuelve `advertencias` además del sobre

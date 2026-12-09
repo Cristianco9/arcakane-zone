@@ -1408,19 +1408,25 @@ class EscaparateMetaSerializer(serializers.Serializer):
     cache = EscaparateCacheSerializer()
 
 
+class EscaparatePromocionSerializer(serializers.Serializer):
+    motivo = serializers.CharField()
+    precio_base = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    precio_promocional = serializers.DecimalField(max_digits=10, decimal_places=2, required=False)
+    descuento_porcentaje = serializers.DecimalField(max_digits=5, decimal_places=2, required=False)
+
+
+class EscaparateSeleccionadoSerializer(VideojuegoSerializer):
+    promocion = EscaparatePromocionSerializer(read_only=True)
+    motivo_merchandising = serializers.CharField(read_only=True)
+
+    class Meta(VideojuegoSerializer.Meta):
+        fields = [*VideojuegoSerializer.Meta.fields, "promocion", "motivo_merchandising"]
+
+
 class EscaparateRespuestaSerializer(serializers.Serializer):
-    destacados = serializers.ListField(
-        child=serializers.DictField(),
-        help_text="Videojuegos destacados (misma forma que /catalogo/videojuegos/).",
-    )
-    ofertas = serializers.ListField(
-        child=serializers.DictField(),
-        help_text="Videojuegos en promocion (misma forma que /catalogo/videojuegos/).",
-    )
-    novedades = serializers.ListField(
-        child=serializers.DictField(),
-        help_text="Novedades recientes publicadas con stock.",
-    )
+    destacados = EscaparateSeleccionadoSerializer(many=True)
+    ofertas = EscaparateSeleccionadoSerializer(many=True)
+    novedades = VideojuegoSerializer(many=True)
     meta = EscaparateMetaSerializer()
 
 class MovimientoInventarioSerializer(serializers.ModelSerializer):

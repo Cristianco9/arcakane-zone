@@ -38,10 +38,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link className="hover:text-brand-300" to={routes.upcoming}>
-                Próximos lanzamientos
               <Link className="hover:text-brand-300" to={routes.wishlist}>
                 Favoritos
+              </Link>
+            </li>
+            <li>
               <Link className="hover:text-brand-300" to={routes.help}>
                 Ayuda
               </Link>

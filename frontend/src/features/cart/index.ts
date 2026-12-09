@@ -4,6 +4,4 @@ export type {
   Cart,
   CartItem,
   AddToCartResult,
-  CartActionResult,
-  ConfirmOrderResult,
 } from "./types";

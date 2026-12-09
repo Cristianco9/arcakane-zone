@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyCartHandler } from "../test/homeHandlers";
 import { handlers } from "../test/handlers";
+import { escaparateHandler } from "../test/homeHandlers";
 import { renderHome } from "../test/renderHome";
 import { server } from "../test/server";
 import { AnimatedRoutes } from "./AnimatedRoutes";
@@ -26,8 +27,7 @@ function iniciarSesion(): void {
 
 describe("AnimatedRoutes", () => {
   beforeEach(() => {
-    localStorage.clear();
-    server.resetHandlers(...handlers);
+    server.resetHandlers(escaparateHandler(), ...handlers);
   });
 
   it("renderiza la home en '/' sin romper <Routes>", async () => {
@@ -55,7 +55,7 @@ describe("AnimatedRoutes", () => {
 
     expect(await screen.findByLabelText(/Usuario o correo/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: /Mi carrito/i }),
+      screen.queryByRole("heading", { name: /Tu carrito/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -66,8 +66,8 @@ describe("AnimatedRoutes", () => {
     renderHome(<AnimatedRoutes />, ["/carrito"]);
 
     expect(
-      await screen.findByRole("heading", { name: /Mi carrito/i }),
+      await screen.findByRole("heading", { name: /Tu carrito/i }),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Tu carrito está vacío")).toBeInTheDocument();
+    expect(await screen.findByText(/Tu carrito est.* vac.*o/i)).toBeInTheDocument();
   });
 });

@@ -28,15 +28,15 @@ vi.mock('../api', () => ({
 function renderPagina(id = '7') {
   return render(
     <PreferencesProvider>
-    <WishlistProvider>
-      <MemoryRouter initialEntries={[`/catalogo/${id}`]}>
-        <Routes>
-          <Route path="/catalogo/:id" element={<ProductDetailPage />} />
-          <Route path="/carrito" element={<div>Carrito destino</div>} />
-        </Routes>
-      </MemoryRouter>
+      <WishlistProvider>
+        <MemoryRouter initialEntries={[`/catalogo/${id}`]}>
+          <Routes>
+            <Route path="/catalogo/:id" element={<ProductDetailPage />} />
+            <Route path="/carrito" element={<div>Carrito destino</div>} />
+          </Routes>
+        </MemoryRouter>
+      </WishlistProvider>
     </PreferencesProvider>,
-    </WishlistProvider>,
   );
 }
 
