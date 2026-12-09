@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { routes } from "../../app/routes";
 import { useAuth } from "../../features/auth/AuthContext";
+import { Avatar } from "../../features/auth/components/Avatar";
 import { useCart } from "../../features/cart";
 import { useTheme } from "../../features/theme/ThemeContext";
 import { cn } from "../../lib/cn";
@@ -13,6 +14,9 @@ const navigation = [
   { label: "Inicio", to: routes.home, end: true },
   { label: "Productos", to: routes.products, end: false },
   { label: "Catálogos", to: routes.catalog, end: false },
+  { label: "Próximos", to: routes.upcoming, end: false },
+  { label: "Favoritos", to: routes.wishlist, end: false },
+  { label: "Ayuda", to: routes.help, end: false },
 ] as const;
 
 function navLinkClass(isActive: boolean): string {
@@ -136,9 +140,13 @@ export function SiteHeader() {
           {isAuthenticated ? (
             <Link
               to={routes.perfil}
-              className="hidden rounded-xl border border-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
+              aria-label={`Perfil de ${user?.first_name || user?.username || "usuario"}`}
+              className="hidden items-center gap-2 rounded-xl border border-white/10 px-2 py-1.5 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
             >
-              {user?.first_name || user?.username || "Perfil"}
+              <Avatar user={user} size="sm" />
+              <span className="max-w-[9rem] truncate">
+                {user?.first_name || user?.username || "Perfil"}
+              </span>
             </Link>
           ) : (
             <Link
@@ -215,9 +223,18 @@ export function SiteHeader() {
                   <NavLink
                     to={isAuthenticated ? routes.perfil : routes.login}
                     onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) => cn("block", navLinkClass(isActive))}
+                    className={({ isActive }) =>
+                      cn("flex items-center gap-2", navLinkClass(isActive))
+                    }
                   >
-                    {isAuthenticated ? user?.first_name || user?.username || "Perfil" : "Iniciar sesión"}
+                    {isAuthenticated ? (
+                      <>
+                        <Avatar user={user} size="sm" />
+                        <span>{user?.first_name || user?.username || "Perfil"}</span>
+                      </>
+                    ) : (
+                      "Iniciar sesión"
+                    )}
                   </NavLink>
                 </li>
               </ul>
@@ -262,9 +279,18 @@ export function SiteHeader() {
                   <NavLink
                     to={isAuthenticated ? routes.perfil : routes.login}
                     onClick={() => setMenuOpen(false)}
-                    className={({ isActive }) => cn("block", navLinkClass(isActive))}
+                    className={({ isActive }) =>
+                      cn("flex items-center gap-2", navLinkClass(isActive))
+                    }
                   >
-                    {isAuthenticated ? user?.first_name || user?.username || "Perfil" : "Iniciar sesión"}
+                    {isAuthenticated ? (
+                      <>
+                        <Avatar user={user} size="sm" />
+                        <span>{user?.first_name || user?.username || "Perfil"}</span>
+                      </>
+                    ) : (
+                      "Iniciar sesión"
+                    )}
                   </NavLink>
                 </li>
               </ul>
