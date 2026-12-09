@@ -7,7 +7,7 @@ import { server } from "../../../test/server";
 import {
   addToCartHandler,
   emptyCartHandler,
-  videojuegosHandler,
+  escaparateHandler,
 } from "../../../test/homeHandlers";
 import { renderHome } from "../../../test/renderHome";
 import { HomePage } from "./HomePage";
@@ -15,16 +15,16 @@ import { HomePage } from "./HomePage";
 describe("HomePage", () => {
   beforeEach(() => {
     localStorage.clear();
-    server.use(videojuegosHandler(), emptyCartHandler(), addToCartHandler());
+    server.use(escaparateHandler(), emptyCartHandler(), addToCartHandler());
   });
 
-  it("renderiza las secciones Novedades y Más vendidos con 5 tarjetas cada una", async () => {
+  it("renderiza las secciones Novedades y Destacados con 5 tarjetas cada una", async () => {
     renderHome(<HomePage />);
 
     const novedades = await screen.findByRole("region", { name: "Novedades" });
     expect(within(novedades).getAllByRole("article")).toHaveLength(5);
 
-    const masVendidos = screen.getByRole("region", { name: "Más vendidos" });
+    const masVendidos = screen.getByRole("region", { name: "Destacados" });
     expect(within(masVendidos).getAllByRole("article")).toHaveLength(5);
   });
 
@@ -71,7 +71,7 @@ describe("HomePage", () => {
 
   it("muestra el estado de error si falla la API del catálogo", async () => {
     server.use(
-      http.get("*/api/v1/catalogo/videojuegos/", () =>
+      http.get("*/api/v1/catalogo/escaparate/", () =>
         HttpResponse.json(
           { success: false, error: "boom" },
           { status: 500 },

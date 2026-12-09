@@ -30,7 +30,7 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, token } = useAuth();
   const [cart, setCart] = useState<Cart>(emptyCart);
   const [isLoading, setIsLoading] = useState(isAuthenticated);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     setIsLoading(true);
     try {
-      const next = await fetchCart();
+      const next = await fetchCart(token);
       setCart(next);
       setError(null);
     } catch (err) {
@@ -59,7 +59,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, token]);
 
   useEffect(() => {
     let activo = true;
@@ -70,7 +70,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    fetchCart()
+    fetchCart(token)
       .then((next) => {
         if (!activo) return;
         setCart(next);
@@ -89,7 +89,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => {
       activo = false;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, token]);
 
   const addItem = useCallback(
     async (item: AddItemInput, quantity?: number) => {
@@ -98,7 +98,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const cantidad =
         typeof item === "object" ? (item.cantidad ?? 1) : (quantity ?? 1);
 
-      const result = await addToCart(offerId, cantidad);
+      const result = await addToCart(offerId, cantidad, token);
       if (result.ok) {
         setCart(result.cart);
         setError(null);
@@ -107,7 +107,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return result;
     },
-    [],
+    [token],
   );
 
   const value = useMemo<CartContextValue>(

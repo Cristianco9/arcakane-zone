@@ -3,6 +3,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -64,6 +66,69 @@ def _registrar_venta(usuario, oferta, cantidad, *, dias_atras=0, estado_pedido="
 
 def _ids(items):
     return [item["id"] for item in items]
+
+
+def test_compra_interna_alimenta_ranking_promocion_y_reporte(usuario_cliente, usuario_admin, settings):
+    settings.MERCHANDISING_FACTOR_POOL = 1
+    settings.MERCHANDISING_DESCUENTO_MAXIMO = 12
+    vendido, oferta = _crear_titulo("Compra interna")
+    frio, oferta_fria = _crear_titulo("Sin ventas")
+    client = APIClient()
+    client.force_authenticate(usuario_cliente)
+    evento = {
+        "consentimiento": True,
+        "eventos": [{"tipo": "agregado_carrito", "ruta": "/carrito"}],
+        "sesion_anonima": "sesion-integracion-101",
+    }
+    assert client.post("/api/v1/analitica/eventos/", evento, format="json").status_code == 201
+    item = client.post("/api/v1/carrito/items/", {"oferta": oferta.pk, "cantidad": 2}, format="json")
+    assert item.status_code == 201
+    compra = client.post("/api/v1/carrito/confirmar/", {}, format="json")
+    assert compra.status_code == 201
+    pedido = compra.json()["data"]
+    assert pedido["estado"] == "confirmado"
+    params = {"rotacion": 101, "limite_destacados": 1, "limite_ofertas": 1}
+    ranking = client.get("/api/v1/catalogo/merchandising/", params).json()["data"]["destacados"][0]
+    assert ranking["videojuego"]["id"] == vendido.pk
+    assert ranking["metricas"]["unidades_vendidas"] == 2
+    assert Decimal(ranking["metricas"]["ingresos"]) == Decimal(pedido["total"])
+    escaparate = client.get("/api/v1/catalogo/escaparate/", params).json()["data"]
+    assert _ids(escaparate["destacados"]) == [vendido.pk]
+    assert _ids(escaparate["ofertas"]) == [frio.pk]
+    promo = escaparate["ofertas"][0]["promocion"]
+    assert 0 < Decimal(promo["descuento_porcentaje"]) <= 12
+    precio_base = oferta_fria.precio_vigente
+    assert precio_base * Decimal("0.88") <= Decimal(promo["precio_promocional"]) < precio_base
+
+    accion = f"/api/v1/pedidos/{pedido['id']}/transicion/"
+    assert client.post(accion, {"estado": "cancelado"}, format="json").status_code == 403
+    client.force_authenticate(usuario_admin)
+    assert client.get("/api/v1/reportes/comportamiento/").json()["data"]["total_eventos"] == 1
+    assert client.post(accion, {"estado": "cancelado"}, format="json").status_code == 200
+    oferta.refresh_from_db()
+    assert oferta.stock == 10
+    ranking = client.get("/api/v1/catalogo/merchandising/", {**params, "limite_destacados": 2})
+    destacados = ranking.json()["data"]["destacados"]
+    assert {item["videojuego"]["id"] for item in destacados} == {vendido.pk, frio.pk}
+    assert all(item["metricas"]["unidades_vendidas"] == 0 for item in destacados)
+
+
+def test_consultas_escaparate_no_crecen_por_titulo():
+    client = APIClient()
+
+    def medir(cantidad):
+        params = {"rotacion": 1010 + cantidad, "limite_destacados": cantidad,
+                  "limite_ofertas": 0, "limite_novedades": 0}
+        with CaptureQueriesContext(connection) as consultas:
+            respuesta = client.get("/api/v1/catalogo/escaparate/", params)
+        assert len(respuesta.json()["data"]["destacados"]) == cantidad
+        return len(consultas)
+
+    _crear_titulo("Primero")
+    pocas = medir(1)
+    for i in range(7):
+        _crear_titulo(f"Adicional {i}")
+    assert medir(8) <= pocas
 
 
 def test_escaparate_devuelve_secciones_diferenciadas(usuario_cliente):

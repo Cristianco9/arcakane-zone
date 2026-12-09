@@ -8789,27 +8789,40 @@ components:
       - periodo
       - rotacion
       - total_candidatos
+    EscaparatePromocion:
+      type: object
+      properties:
+        motivo:
+          type: string
+        precio_base:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        precio_promocional:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        descuento_porcentaje:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+      required:
+      - motivo
     EscaparateRespuesta:
       type: object
       properties:
         destacados:
           type: array
           items:
-            type: object
-            additionalProperties: {}
-          description: Videojuegos destacados (misma forma que /catalogo/videojuegos/).
+            $ref: '#/components/schemas/EscaparateSeleccionado'
         ofertas:
           type: array
           items:
-            type: object
-            additionalProperties: {}
-          description: Videojuegos en promocion (misma forma que /catalogo/videojuegos/).
+            $ref: '#/components/schemas/EscaparateSeleccionado'
         novedades:
           type: array
           items:
-            type: object
-            additionalProperties: {}
-          description: Novedades recientes publicadas con stock.
+            $ref: '#/components/schemas/Videojuego'
         meta:
           $ref: '#/components/schemas/EscaparateMeta'
       required:
@@ -8817,6 +8830,87 @@ components:
       - meta
       - novedades
       - ofertas
+    EscaparateSeleccionado:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 200
+        desarrollador:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+        portada:
+          type: string
+          format: uri
+          nullable: true
+        imagen_url:
+          type: string
+          format: uri
+          description: URL pública de la portada cuando no se sube un archivo local.
+          maxLength: 200
+        fecha_lanzamiento:
+          type: string
+          format: date
+          nullable: true
+        categoria:
+          type: integer
+        categoria_nombre:
+          type: string
+          readOnly: true
+        categorias:
+          type: array
+          items:
+            type: integer
+        genero:
+          type: integer
+        genero_nombre:
+          type: string
+          readOnly: true
+        generos:
+          type: array
+          items:
+            type: integer
+        activo:
+          type: boolean
+        disponible:
+          type: boolean
+          readOnly: true
+        ofertas:
+          type: array
+          items:
+            $ref: '#/components/schemas/OfertaResumen'
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        actualizado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        promocion:
+          allOf:
+          - $ref: '#/components/schemas/EscaparatePromocion'
+          readOnly: true
+        motivo_merchandising:
+          type: string
+          readOnly: true
+      required:
+      - actualizado_en
+      - categoria_nombre
+      - creado_en
+      - disponible
+      - genero_nombre
+      - id
+      - motivo_merchandising
+      - ofertas
+      - promocion
+      - titulo
     EstadoPublicacion:
       type: object
       description: Catálogo de estados editoriales admitidos por una oferta.

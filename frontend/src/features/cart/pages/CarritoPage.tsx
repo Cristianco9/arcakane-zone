@@ -1,14 +1,31 @@
 import { Link } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
+import { Button } from "../../../components/ui/Button";
+import { useAuth } from "../../auth/AuthContext";
+import { confirmCart } from "../api";
 import { routes } from "../../../app/routes";
 import { formatPrice } from "../../../lib/format";
 import { useCart } from "../index";
 
 export function CarritoPage() {
-  const { cart, isLoading, error } = useCart();
+  const { cart, isLoading, error, refresh } = useCart();
+  const { token } = useAuth();
+  const compra = useMutation({
+    mutationFn: () => {
+      if (!token) throw new Error("Inicia sesión para confirmar la compra.");
+      return confirmCart(token);
+    },
+    onSettled: refresh,
+    retry: false,
+  });
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
       <h1 className="text-2xl font-extrabold text-white">Tu carrito</h1>
+      {compra.isSuccess && <p role="status" className="mt-4">
+        Pedido #{compra.data.id} confirmado por {formatPrice(Number(compra.data.total))}.
+      </p>}
+      {compra.isError && <p role="alert" className="mt-4 text-rose-300">{compra.error.message}</p>}
 
       {isLoading ? (
         <p className="mt-6 text-sm text-slate-400">Cargando carrito…</p>
@@ -51,6 +68,11 @@ export function CarritoPage() {
           <p className="mt-6 text-right text-lg font-extrabold text-white">
             Total: {formatPrice(cart.subtotal)}
           </p>
+          <div className="mt-4 flex justify-end">
+            <Button disabled={compra.isPending || !token} onClick={() => compra.mutate()}>
+              {compra.isPending ? "Confirmando…" : "Confirmar pedido"}
+            </Button>
+          </div>
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import type { CatalogCategory, CatalogGenre, Product } from "./types";
 
@@ -34,21 +35,6 @@ interface RawVideojuego {
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
-}
-
-function pickArray(json: unknown): unknown[] {
-  if (Array.isArray(json)) return json;
-  const rec = asRecord(json);
-  if (!rec) return [];
-  const data = rec.data;
-  const dataRec = asRecord(data);
-  if (dataRec) {
-    if (Array.isArray(dataRec.results)) return dataRec.results;
-    if (Array.isArray(dataRec.data)) return dataRec.data;
-  }
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(rec.results)) return rec.results;
-  return [];
 }
 
 function isAlreadyProduct(raw: unknown): raw is Product {
@@ -204,42 +190,22 @@ function mapToProduct(raw: unknown, index: number): Product {
   };
 }
 
-async function fetchProducts(params: {
-  ordering?: string;
-  page_size?: number;
-}): Promise<Product[]> {
-  const search = new URLSearchParams();
-  if (params.ordering) search.set("ordering", params.ordering);
-  if (params.page_size) search.set("page_size", String(params.page_size));
-  const qs = search.toString();
-  const url = `${API_URL}/catalogo/videojuegos/${qs ? `?${qs}` : ""}`;
+const seccion = z.array(z.object({ id: z.union([z.number(), z.string()]) }).passthrough()).transform(items => items.map(mapToProduct));
+const escaparate = z.object({
+  success: z.literal(true),
+  data: z.object({ destacados: seccion, novedades: seccion }),
+});
 
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!res.ok) throw new Error(`No se pudo cargar el catálogo (${res.status}).`);
-  const json: unknown = await res.json();
-  return pickArray(json).map((raw, i) => mapToProduct(raw, i));
-}
-
-export function useNovedades() {
+export function useEscaparate() {
   return useQuery({
-    queryKey: ["home", "novedades"],
-    queryFn: () => fetchProducts({ ordering: "-creado_en", page_size: 5 }),
-  });
-}
-
-export function useMasVendidos() {
-  // NOTA (AZ-S2-FE-01): la API todavía no expone un criterio de "más vendidos".
-  // Orden provisional: id descendente. Reemplazar cuando exista endpoint
-  // GET /catalogo/videojuegos/mas-vendidos/ o ?ordering=-ventas.
-  return useQuery({
-    queryKey: ["home", "mas-vendidos"],
-    queryFn: () => fetchProducts({ ordering: "-id", page_size: 5 }),
-  });
-}
-
-export function useHeroCandidates() {
-  return useQuery({
-    queryKey: ["home", "hero"],
-    queryFn: () => fetchProducts({ page_size: 5 }),
+    queryKey: ["home", "escaparate"],
+    queryFn: async ({ signal }) => {
+      const params = "limite_destacados=5&limite_novedades=5&limite_ofertas=0";
+      const response = await fetch(`${API_URL}/catalogo/escaparate/?${params}`, {
+        signal, headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(`No se pudo cargar el escaparate (${response.status}).`);
+      return escaparate.parse(await response.json()).data;
+    },
   });
 }

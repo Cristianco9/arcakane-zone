@@ -1,4 +1,5 @@
 import type { AddToCartResult, Cart, CartItem } from "./types";
+import { z } from "zod";
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? "/api/v1";
 const USE_MOCK =
@@ -107,7 +108,27 @@ export function normalizeCart(raw: unknown): Cart {
   };
 }
 
-export async function fetchCart(): Promise<Cart> {
+function headers(token?: string | null) {
+  const result = new Headers({ Accept: "application/json" });
+  if (token) result.set("Authorization", `Token ${token}`);
+  return result;
+}
+
+export async function confirmCart(token: string, signal?: AbortSignal) {
+  const response = await fetch(`${API_URL}/carrito/confirmar/`, {
+    method: "POST", credentials: "omit", headers: headers(token), signal,
+  });
+  const body: unknown = await response.json();
+  if (!response.ok) {
+    const error = z.object({ error: z.object({ message: z.string() }) }).safeParse(body);
+    throw new Error(error.success ? error.data.error.message : "No se pudo confirmar el pedido.");
+  }
+  return z.object({ success: z.literal(true), data: z.object({
+    id: z.number().int(), estado: z.literal("confirmado"), total: z.string(),
+  }) }).parse(body).data;
+}
+
+export async function fetchCart(token?: string | null): Promise<Cart> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 80));
     return readMockCart();
@@ -117,7 +138,7 @@ export async function fetchCart(): Promise<Cart> {
   try {
     res = await fetch(`${API_URL}/carrito/`, {
       credentials: "include",
-      headers: { Accept: "application/json" },
+      headers: headers(token),
     });
   } catch {
     return emptyCart();
@@ -137,6 +158,7 @@ export async function fetchCart(): Promise<Cart> {
 export async function addToCart(
   offerId: string | number,
   quantity = 1,
+  token?: string | null,
 ): Promise<AddToCartResult> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 150));
@@ -171,10 +193,12 @@ export async function addToCart(
 
   let res: Response;
   try {
+    const requestHeaders = headers(token);
+    requestHeaders.set("Content-Type", "application/json");
     res = await fetch(`${API_URL}/carrito/items/`, {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: requestHeaders,
       body: JSON.stringify({ oferta: offerId, cantidad: quantity }),
     });
   } catch {
@@ -217,7 +241,7 @@ export async function addToCart(
 
   // ``POST /carrito/items/`` devuelve solo la línea creada, no el carrito
   // completo. Si la respuesta no trae líneas, recargamos el carrito real.
-  return { ok: true, cart: await fetchCart() };
+  return { ok: true, cart: await fetchCart(token) };
 }
 
 /** Solo para tests / modo mock. */
