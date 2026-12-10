@@ -33,7 +33,6 @@ function renderPagina(state?: { from?: string; notice?: string }) {
         <Route path="/catalogo" element={<div>Catalogo destino</div>} />
         <Route path="/carrito" element={<div>Carrito destino</div>} />
         <Route path="/perfil" element={<div>Perfil destino</div>} />
-        <Route path="/cuentas/password_reset/" element={<div>Recuperar destino</div>} />
         <Route path="/registro" element={<div>Registro destino</div>} />
       </Routes>
     </MemoryRouter>,
@@ -55,7 +54,7 @@ describe("LoginPage (WF-05)", () => {
     expect(screen.getByLabelText(/^Contraseña$/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /¿Olvidaste tu contraseña\?/i })).toHaveAttribute(
       "href",
-      "/recuperar-contrasena",
+      "/cuentas/password_reset/",
     );
     expect(screen.getByRole("button", { name: /^Entrar$/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Regístrate/i })).toHaveAttribute("href", "/registro");
