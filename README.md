@@ -297,6 +297,30 @@ concurrencia que cancela ejecuciones obsoletas de la misma rama y
 arranca Compose en desarrollo y producción, verifica la compra y el inventario
 por HTTP y comprueba que la foto sobreviva a la recreación de los contenedores.
 
+### Imágenes de producción en GHCR
+
+Después de pasar los checks de frontend y Docker en un push a `main`, el
+workflow publica ambas imágenes para Linux amd64 y arm64 con el SHA completo
+del commit como etiqueta. Otro job descarga las imágenes de GHCR y ejecuta la
+verificación de producción con Docker Compose.
+
+En un servidor con Docker Compose 2.24.4 o posterior, prepara el `.env` de
+producción. Usa el mismo SHA para las dos imágenes. Si los paquetes son
+privados, inicia sesión en `ghcr.io` con una cuenta que tenga acceso de lectura
+a los paquetes. Configura el proxy TLS del servidor para reenviar al puerto
+`FRONTEND_PUBLISHED_PORT` de localhost.
+
+```bash
+export IMAGE_TAG=REEMPLAZA_POR_EL_SHA_COMPLETO
+docker compose -f compose.yaml -f compose.prod.yaml -f compose.ghcr.yaml \
+  up -d --no-build --pull always --wait frontend
+```
+
+Compose arranca el frontend, el backend y PostgreSQL. El override usa las
+imágenes publicadas y deja el backend y PostgreSQL en la red interna. Mantén
+el mismo nombre de proyecto para que Compose reutilice los volúmenes de datos
+y fotos al cambiar de versión.
+
 Para reproducir los chequeos del backend localmente:
 
 ```bash
