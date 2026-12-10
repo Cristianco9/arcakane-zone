@@ -67,4 +67,8 @@ if is_true "${SEED_CATALOGO:-false}" || ! catalogo_vacio; then
   python manage.py seed_catalogo
 fi
 
+if is_true "${SEED_VENTAS_DEMO:-false}"; then
+  python manage.py seed_ventas_demo
+fi
+
 exec "$@"

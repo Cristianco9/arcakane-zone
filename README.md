@@ -85,6 +85,12 @@ producción deshabilita el alta automática. Para crear un superusuario propio:
 docker compose exec backend python manage.py createsuperuser
 ```
 
+En desarrollo, Compose carga 10 clientes de demostración y 30 compras
+confirmadas mediante el mismo flujo de checkout de la tienda. Las ventas
+aparecen en el panel administrativo y descuentan inventario. Volver a arrancar
+con el mismo volumen conserva las compras existentes. El perfil de producción
+deshabilita la carga y `SEED_VENTAS_DEMO=false` la desactiva en desarrollo.
+
 Para cargar datos de ejemplo del catálogo:
 
 ```bash
