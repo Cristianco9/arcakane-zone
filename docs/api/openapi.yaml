@@ -1140,8 +1140,9 @@ paths:
   /api/v1/carrito/items/:
     post:
       operationId: carrito_items_create
-      description: Crea el pedido pendiente si aún no existe e incrementa la cantidad
-        cuando la oferta ya está en el carrito.
+      description: Add a positive integer quantity (default 1) to the current cart
+        line. The resulting total must fit current stock. A stock conflict returns
+        409 with the current stock and the number of units still available to add.
       summary: Agregar una oferta al carrito
       tags:
       - carrito
@@ -1321,8 +1322,9 @@ paths:
           description: El recurso solicitado no existe.
     patch:
       operationId: carrito_items_partial_update
-      description: 'Cantidad 0 elimina la línea y responde con `data: null`; cualquier
-        otro valor actualiza la línea existente.'
+      description: Replace the line quantity with a positive integer. Invalid quantities
+        return 400. Insufficient stock returns 409 with current stock in the error
+        message. Use DELETE to remove the line.
       summary: Cambiar la cantidad de una línea
       parameters:
       - in: path
@@ -10266,7 +10268,7 @@ components:
       properties:
         cantidad:
           type: integer
-          minimum: 0
+          minimum: 1
     PatchedCategoriaRequest:
       type: object
       properties:

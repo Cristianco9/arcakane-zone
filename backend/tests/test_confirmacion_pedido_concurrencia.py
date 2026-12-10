@@ -10,7 +10,9 @@ from django.db import connection
 from rest_framework.test import APIClient
 
 from pagos.models import IntentoPago, Venta
+from inventario.models import MovimientoInventarioOfertaVideojuego
 from pedidos.models import Pedido
+from pedidos.services import agregar_o_incrementar
 
 pytestmark = [
     pytest.mark.skipif(
@@ -77,3 +79,23 @@ def test_confirmacion_concurrente_no_duplica_pedido_ni_venta(
     assert Venta.objects.filter(pedido=pedido_con_item).count() == 1
     assert IntentoPago.objects.filter(pedido=pedido_con_item).count() == 1
     assert Pedido.objects.filter(cliente=usuario_cliente).count() == 1
+
+
+def test_two_customers_compete_for_last_units(usuario_cliente, usuario_admin, oferta):
+    quantity = oferta.stock
+    for customer in (usuario_cliente, usuario_admin):
+        assert agregar_o_incrementar(customer, oferta.pk, quantity)[0]
+
+    responses = _ejecutar_en_paralelo(
+        lambda: _confirmar(usuario_cliente),
+        lambda: _confirmar(usuario_admin),
+    )
+    winner, loser = sorted(responses, key=lambda response: response.status_code)
+    assert winner.status_code == 201
+    assert loser.status_code == 409
+    assert loser.json()["error"]["details"]["ajustes"][0]["stock"] == 0
+    oferta.refresh_from_db()
+    assert oferta.stock == 0
+    assert Venta.objects.count() == 1
+    movement = MovimientoInventarioOfertaVideojuego.objects.get(oferta=oferta, tipo_movimiento__codigo="SALIDA")
+    assert movement.cantidad == quantity

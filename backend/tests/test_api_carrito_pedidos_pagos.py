@@ -167,18 +167,46 @@ def test_actualizar_por_encima_del_stock_devuelve_409(
     assert response.status_code == 409
 
 
-def test_cantidad_cero_elimina_el_item(usuario_cliente, pedido_con_item):
-    detalle = pedido_con_item.detalles.first()
+@pytest.mark.parametrize("quantity", [0, -1, 1.5, 2.0, "2.0", False, None, "two"])
+def test_invalid_quantities_leave_cart_unchanged(usuario_cliente, pedido_con_item, quantity):
+    client = _auth(usuario_cliente)
+    line = pedido_con_item.detalles.get()
+    original = line.cantidad
+    payload = {"cantidad": quantity}
+    responses = [
+        client.post("/api/v1/carrito/items/", {**payload, "oferta": line.oferta_id}, format="json"),
+        client.patch(f"/api/v1/carrito/items/{line.pk}/", payload, format="json"),
+    ]
+    for response in responses:
+        assert response.status_code == 400
+        assert "cantidad" in response.json()["error"]["details"]
+    line.refresh_from_db()
+    assert line.cantidad == original
 
-    response = _auth(usuario_cliente).patch(
-        f"/api/v1/carrito/items/{detalle.pk}/",
-        {"cantidad": 0},
-        format="json",
-    )
 
-    assert response.status_code == 200
-    assert response.json()["data"] is None
-    assert not DetallePedido.objects.filter(pk=detalle.pk).exists()
+def test_cart_uses_server_stock_until_confirmation(usuario_cliente, oferta):
+    client = _auth(usuario_cliente)
+    url = "/api/v1/carrito/items/"
+    quantity = oferta.stock
+    payload = {"oferta": oferta.pk, "cantidad": quantity, "stock": quantity + 50}
+    created = client.post(url, payload, format="json")
+    assert created.status_code == 201
+    line = created.json()["data"]
+    assert line["cantidad"] == quantity
+    excess = client.post(url, {**payload, "cantidad": 1}, format="json")
+    assert excess.status_code == 409
+    assert "Available to add: 0" in excess.json()["error"]["message"]
+    updated = client.patch(f"{url}{line['id']}/", {"cantidad": quantity - 1}, format="json")
+    assert updated.status_code == 200
+    oferta.refresh_from_db()
+    assert oferta.stock == quantity
+    assert not MovimientoInventarioOfertaVideojuego.objects.filter(detalle_pedido_id=line["id"]).exists()
+    confirmed = client.post("/api/v1/carrito/confirmar/", {}, format="json")
+    assert confirmed.status_code == 201
+    movement = MovimientoInventarioOfertaVideojuego.objects.get(detalle_pedido_id=line["id"])
+    assert movement.cantidad == quantity - 1
+    oferta.refresh_from_db()
+    assert oferta.stock == 1
 
 
 def test_no_se_puede_modificar_item_de_otro_usuario(usuario_cliente, pedido_con_item):

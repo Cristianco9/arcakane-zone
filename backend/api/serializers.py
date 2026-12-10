@@ -568,13 +568,22 @@ class _LimiteCantidadCarrito:
         return value
 
 
+class CartQuantityField(serializers.IntegerField):
+    """Accept integer values and digit strings from form submissions."""
+
+    def to_internal_value(self, data):
+        if type(data) is not int and not (isinstance(data, str) and data.isascii() and data.isdigit()):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
 class CarritoItemCreateSerializer(_LimiteCantidadCarrito, serializers.Serializer):
     oferta = serializers.PrimaryKeyRelatedField(queryset=OfertaVideojuego.objects.all())
-    cantidad = serializers.IntegerField(min_value=1, default=1)
+    cantidad = CartQuantityField(min_value=1, default=1)
 
 
 class CarritoItemUpdateSerializer(_LimiteCantidadCarrito, serializers.Serializer):
-    cantidad = serializers.IntegerField(min_value=0)
+    cantidad = CartQuantityField(min_value=1)
 
 
 class CarritoSerializer(serializers.ModelSerializer):
