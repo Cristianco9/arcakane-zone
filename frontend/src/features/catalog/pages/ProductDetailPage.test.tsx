@@ -9,8 +9,9 @@ import { PreferencesProvider } from '../../preferences';
 import { WishlistProvider } from '../../wishlist/WishlistContext';
 
 const addItemMock = vi.fn();
+const items: { offerId: string; quantity: number }[] = [];
 vi.mock('@/features/cart/CartContext', () => ({
-  useCart: () => ({ addItem: addItemMock }),
+  useCart: () => ({ addItem: addItemMock, cart: { items }, isLoading: false }),
 }));
 
 const getDetalleMock = vi.fn();
@@ -81,8 +82,9 @@ const DETALLE: VideojuegoDetalle = {
 };
 
 beforeEach(() => {
+  items.length = 0;
   localStorage.clear();
-  addItemMock.mockReset().mockResolvedValue(undefined);
+  addItemMock.mockReset().mockResolvedValue({ ok: true, cart: { items } });
   getDetalleMock.mockReset();
 });
 
@@ -126,6 +128,8 @@ describe('ProductDetailPage (WF-03)', () => {
 
     await screen.findByRole('heading', { name: 'Chrono Forge' });
     expect(screen.getByText('Sin stock')).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Cantidad' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Aumentar cantidad' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Añadir al carrito/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Comprar ahora/i })).toBeDisabled();
   });
@@ -136,26 +140,72 @@ describe('ProductDetailPage (WF-03)', () => {
     renderPagina();
 
     await screen.findByRole('heading', { name: 'Chrono Forge' });
+    expect(screen.getByRole('button', { name: 'Disminuir cantidad' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Aumentar cantidad' }));
+    await user.click(screen.getByRole('button', { name: 'Aumentar cantidad' }));
+    await user.click(screen.getByRole('button', { name: 'Disminuir cantidad' }));
     await user.click(screen.getByRole('button', { name: /Añadir al carrito/i }));
 
     await waitFor(() =>
-      expect(addItemMock).toHaveBeenCalledWith({ ofertaId: 10, cantidad: 1 }),
+      expect(addItemMock).toHaveBeenCalledWith({ ofertaId: 10, cantidad: 2 }),
     );
     expect(screen.queryByText('Carrito destino')).not.toBeInTheDocument();
   });
 
   it('comprar ahora agrega y navega al carrito', async () => {
+    items.push({ offerId: '10', quantity: 8 });
     getDetalleMock.mockResolvedValue(DETALLE);
     const user = userEvent.setup();
     renderPagina();
 
     await screen.findByRole('heading', { name: 'Chrono Forge' });
+    const campo = screen.getByRole('spinbutton', { name: 'Cantidad' });
+    await user.clear(campo);
+    await user.type(campo, '4');
+    expect(campo).toHaveAttribute('max', '4');
+    expect(screen.getByRole('button', { name: 'Aumentar cantidad' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: /Comprar ahora/i }));
 
     await waitFor(() =>
-      expect(addItemMock).toHaveBeenCalledWith({ ofertaId: 10, cantidad: 1 }),
+      expect(addItemMock).toHaveBeenCalledWith({ ofertaId: 10, cantidad: 4 }),
     );
     expect(await screen.findByText('Carrito destino')).toBeInTheDocument();
+  });
+
+  it.each(['', '0', '-1', '1.5', '13', 'abc'])('impide comprar con la cantidad «%s»', async (valor) => {
+    getDetalleMock.mockResolvedValue(DETALLE);
+    const user = userEvent.setup();
+    renderPagina();
+    const campo = await screen.findByRole('spinbutton', { name: 'Cantidad' });
+    await user.clear(campo);
+    if (valor) await user.type(campo, valor);
+    expect(campo).toHaveAccessibleDescription('Introduce un número entero entre 1 y 12.');
+    expect(campo).toBeInvalid();
+    expect(screen.getByRole('button', { name: 'Aumentar cantidad' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Comprar ahora/i })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /Añadir al carrito/i }));
+    expect(addItemMock).not.toHaveBeenCalled();
+  });
+
+  it('actualiza el stock tras un rechazo del carrito y permite corregir la cantidad', async () => {
+    const oferta = DETALLE.ofertas[0];
+    getDetalleMock.mockResolvedValueOnce(DETALLE).mockResolvedValue({
+      ...DETALLE, ofertas: [{ ...oferta, stock: 1 }],
+    });
+    addItemMock.mockResolvedValueOnce({ ok: false, kind: 'validation', errors: ['Stock insuficiente'] });
+    const user = userEvent.setup();
+    renderPagina();
+    await user.click(await screen.findByRole('button', { name: 'Aumentar cantidad' }));
+    await user.click(screen.getByRole('button', { name: /Comprar ahora/i }));
+    expect(await screen.findByText('Stock insuficiente')).toBeInTheDocument();
+    expect(await screen.findByText('¡Pocas unidades! (1 disponible)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Comprar ahora/i })).toBeDisabled();
+    const campo = screen.getByRole('spinbutton', { name: 'Cantidad' });
+    await user.clear(campo);
+    await user.type(campo, '1');
+    await user.click(screen.getByRole('button', { name: /Comprar ahora/i }));
+    expect(await screen.findByText('Carrito destino')).toBeInTheDocument();
+    expect(addItemMock).toHaveBeenLastCalledWith({ ofertaId: 10, cantidad: 1 });
   });
 
   it('muestra estado no encontrado con 404', async () => {
