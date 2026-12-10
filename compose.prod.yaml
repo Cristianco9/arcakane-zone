@@ -33,6 +33,7 @@ services:
     environment:
       DEBUG: "False"
       ADMIN_LOCAL_HABILITADO: "false"
+      SEED_VENTAS_DEMO: "false"
       SECURE_SSL_REDIRECT: "True"
 
   frontend:

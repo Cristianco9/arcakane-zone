@@ -83,6 +83,7 @@ services:
       RUN_MIGRATIONS: ${RUN_MIGRATIONS:?RUN_MIGRATIONS is required}
       COLLECTSTATIC: ${COLLECTSTATIC:?COLLECTSTATIC is required}
       SEED_CATALOGO: ${SEED_CATALOGO:?SEED_CATALOGO is required}
+      SEED_VENTAS_DEMO: ${SEED_VENTAS_DEMO:-true}
       TZ: ${TZ:?TZ is required}
     ports:
       - "${BACKEND_PUBLISHED_PORT:?BACKEND_PUBLISHED_PORT is required}:${BACKEND_PORT:?BACKEND_PORT is required}"
