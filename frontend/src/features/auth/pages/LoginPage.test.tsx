@@ -33,7 +33,7 @@ function renderPagina(state?: { from?: string; notice?: string }) {
         <Route path="/catalogo" element={<div>Catalogo destino</div>} />
         <Route path="/carrito" element={<div>Carrito destino</div>} />
         <Route path="/perfil" element={<div>Perfil destino</div>} />
-        <Route path="/recuperar-contrasena" element={<div>Recuperar destino</div>} />
+        <Route path="/cuentas/password_reset/" element={<div>Recuperar destino</div>} />
         <Route path="/registro" element={<div>Registro destino</div>} />
       </Routes>
     </MemoryRouter>,

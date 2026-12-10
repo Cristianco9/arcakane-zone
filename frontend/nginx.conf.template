@@ -34,6 +34,12 @@ server {
         proxy_set_header X-Forwarded-Proto $forwarded_proto;
     }
 
+    location /cuentas/ {
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT};
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    }
+
     # SPA: cualquier ruta desconocida devuelve index.html.
     location / {
         try_files $uri $uri/ /index.html;

@@ -19,6 +19,7 @@ export default defineConfig({
     port: devPort,
     strictPort: true,
     proxy: {
+      "/cuentas/": { target: apiProxyTarget },
       "/media/": {
         target: apiProxyTarget,
         changeOrigin: true,

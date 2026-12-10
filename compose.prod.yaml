@@ -33,6 +33,7 @@ services:
     environment:
       DEBUG: "False"
       ADMIN_LOCAL_HABILITADO: "false"
+      SECURE_SSL_REDIRECT: "True"
 
   frontend:
     restart: ${PROD_RESTART_POLICY:?PROD_RESTART_POLICY is required}

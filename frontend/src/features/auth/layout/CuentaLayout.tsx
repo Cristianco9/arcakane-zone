@@ -121,7 +121,7 @@ export function CuentaLayout() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
         <aside className="rounded-2xl border border-white/10 bg-ink-950/60 p-2 shadow-xl shadow-black/20 lg:sticky lg:top-20 lg:p-4">
           <div className="hidden items-center gap-3 px-2 pb-4 lg:flex">
             <Avatar user={user} size="md" />

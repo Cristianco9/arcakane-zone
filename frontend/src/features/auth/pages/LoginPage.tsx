@@ -172,12 +172,12 @@ export function LoginPage() {
           />
 
           <div className="text-right">
-            <Link
-              to={routes.forgotPassword}
+            <a
+              href="/cuentas/password_reset/"
               className="text-sm font-medium text-cyan-400 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
             >
               ¿Olvidaste tu contraseña?
-            </Link>
+            </a>
           </div>
 
           <button

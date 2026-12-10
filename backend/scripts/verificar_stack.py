@@ -107,12 +107,14 @@ def main():
     base = opciones.base.rstrip("/")
     assert b'id="root"' in solicitar(base, "/")
     solicitar(base, "/api/v1/health/ready/")
+    formulario = solicitar(base, "/cuentas/password_reset/")
+    assert b'name="email"' in formulario and b'csrfmiddlewaretoken' in formulario
     verificar_admin(base, opciones.produccion)
     credenciales = {"username": opciones.cliente, "password": "Compra!Verificada2026"}
     if opciones.tras_reinicio:
         sesion = api(base, "auth/login/", metodo="POST", datos=credenciales)
         verificar_foto(base, sesion["token"])
-        print("Foto y acceso verificados después de recrear los contenedores.")
+        print("Foto y acceso verificados después del reinicio.")
     else:
         sesion = api(base, "auth/registro/", metodo="POST", datos={
             **credenciales,
