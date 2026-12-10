@@ -77,9 +77,9 @@ docker compose logs -f pgadmin
 | PostgreSQL | `localhost:5432` | Solo para clientes externos; los contenedores usan `db:5432` |
 
 En Docker de desarrollo, la migración y el arranque preparan la cuenta
-`admin 01` con contraseña `password 1234`. Entra desde `/admin/login`.
+`admin 01` con contraseña `password 1234`. Entra desde `/#/admin/login`.
 Si la cuenta ya existe, el arranque conserva su contraseña. El override de
-producción deshabilita esta cuenta inicial. Para crear un superusuario propio:
+producción deshabilita el alta automática. Para crear un superusuario propio:
 
 ```bash
 docker compose exec backend python manage.py createsuperuser
@@ -276,7 +276,8 @@ Las variables marcadas como obligatorias usan la sintaxis `${VAR:?mensaje}` de C
 
 Flujo: abre un PR desde tu rama → CI en verde → revisión y aprobación de otro
 integrante → fusión a `main`. `.github/workflows/backend-ci.yml` se dispara en
-`push` y `pull_request` hacia `main`, con `permissions: contents: read`,
+`push` a `main` y a las ramas `AZ-S3-FE-*`, y en `pull_request` hacia `main`.
+Usa `permissions: contents: read`,
 concurrencia que cancela ejecuciones obsoletas de la misma rama y
 `timeout-minutes` por job. Usa Python **3.12.9** (el del `Dockerfile`;
 `render.yaml` fija 3.12.0) y trabaja desde `backend/`.
@@ -286,7 +287,11 @@ concurrencia que cancela ejecuciones obsoletas de la misma rama y
 | `tests` | `ruff check .` (sin `ruff format`), suite en SQLite con cobertura (`coverage.xml` y `htmlcov/` se suben como artefacto `cobertura-backend` aunque falle) y `makemigrations --check --dry-run`. |
 | `tests-postgres` | Servicio `postgres:16` con healthcheck; `check --deploy --fail-level WARNING` con variables tipo producción (clave aleatoria generada en el job) y la **suite completa** contra PostgreSQL. Las dos pruebas de `EXPLAIN QUERY PLAN` se omiten con `skipif` explícito porque solo aplican a SQLite. |
 
-Para reproducirlo localmente:
+`frontend-ci.yml` comprueba TypeScript, lint, pruebas y compilación. También
+arranca Compose en desarrollo y producción, verifica la compra y el inventario
+por HTTP y comprueba que la foto sobreviva a la recreación de los contenedores.
+
+Para reproducir los chequeos del backend localmente:
 
 ```bash
 cd backend

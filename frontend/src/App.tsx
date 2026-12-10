@@ -9,6 +9,7 @@ import { LoadingFallback } from "./app/LoadingFallback";
 import { PageLayout } from "./components/layout/PageLayout";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { CartProvider } from "./features/cart";
+import { PreferencesProvider } from "./features/preferences";
 
 import { ThemeProvider } from "./features/theme/ThemeContext";
 import { WishlistProvider } from "./features/wishlist/WishlistContext";
@@ -67,11 +68,13 @@ export function App() {
                     <Route
                       path="*"
                       element={
-                        <CartProvider>
-                          <PageLayout>
-                            <AnimatedRoutes />
-                          </PageLayout>
-                        </CartProvider>
+                        <PreferencesProvider>
+                          <CartProvider>
+                            <PageLayout>
+                              <AnimatedRoutes />
+                            </PageLayout>
+                          </CartProvider>
+                        </PreferencesProvider>
                       }
                     />
                   </Routes>
