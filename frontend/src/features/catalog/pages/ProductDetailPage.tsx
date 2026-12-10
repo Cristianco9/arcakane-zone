@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { useCart } from '@/features/cart/CartContext';
@@ -37,25 +37,21 @@ export function ProductDetailPage() {
     if (data) registrarVisita(String(data.id));
   }, [data, registrarVisita]);
 
-  const handleAdd = useCallback(
-    async (oferta: Oferta) => {
-      const resultado = await cart.addItem({ ofertaId: oferta.id, cantidad: 1 });
-      if (!resultado || resultado.ok) return;
+  async function handleAdd(oferta: Oferta, cantidad: number) {
+    const resultado = await cart.addItem({ ofertaId: oferta.id, cantidad });
+    if (resultado.ok) return;
 
-      if (resultado.kind === "unauthorized") {
-        throw new Error("Inicia sesión para agregar productos al carrito.");
-      }
-      if (resultado.kind === "validation") {
-        throw new Error(
-          resultado.errors[0] ?? "No se pudo agregar el producto al carrito.",
-        );
-      }
-      throw new Error(resultado.message);
-    },
-    [cart],
-  );
+    if (resultado.kind === 'unauthorized') {
+      throw new Error('Inicia sesión para agregar productos al carrito.');
+    }
+    if (resultado.kind === 'validation') {
+      recargar();
+      throw new Error(resultado.errors[0] ?? 'No se pudo agregar el producto al carrito.');
+    }
+    throw new Error(resultado.message);
+  }
 
-  if (estado === 'loading' || estado === 'idle') {
+  if ((estado === 'loading' && !data) || estado === 'idle') {
     return (
       <main className="mx-auto max-w-6xl px-4 py-10" aria-busy="true">
         <p className="text-slate-300">Cargando videojuego…</p>
@@ -104,7 +100,13 @@ export function ProductDetailPage() {
         </div>
 
         <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <PurchasePanel key={data.id} videojuego={data} onAdd={handleAdd}>
+          <PurchasePanel
+            key={data.id}
+            videojuego={data}
+            onAdd={handleAdd}
+            items={cart.cart.items}
+            actualizando={estado === 'loading' || cart.isLoading}
+          >
             <header className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <h1 className="text-3xl font-bold text-white">{data.titulo}</h1>
