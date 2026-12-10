@@ -146,6 +146,7 @@ export interface VideojuegoDetalle {
   clasificacion_edad: ClasificacionEdadRef | null;
   categorias: CategoriaRef[];
   generos: GeneroRef[];
+  desarrollador?: string;
   desarrolladoras: DesarrolladoraRef[];
   distribuidoras: DistribuidoraRef[];
   idiomas: IdiomaVideojuegoRef[];

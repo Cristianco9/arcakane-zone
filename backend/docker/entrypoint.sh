@@ -45,6 +45,10 @@ if is_true "${RUN_MIGRATIONS:-true}"; then
   python manage.py migrate --noinput
 fi
 
+if is_true "${ADMIN_LOCAL_HABILITADO:-false}"; then
+  python manage.py asegurar_admin_local
+fi
+
 if is_true "${COLLECTSTATIC:-true}"; then
   echo "Collecting static files..."
   python manage.py collectstatic --noinput

@@ -8,7 +8,6 @@ import type {
   VideojuegoDetalle
 } from "./types";
 
-const API_BASE = '/api/v1';
 const BASE_URL = "/api/v1/catalogo";
 const PAGE_SIZE = 100;
 
@@ -90,8 +89,9 @@ type CatalogoMaestroApi = z.infer<typeof CatalogoMaestroApiSchema>;
 async function fetchEnvelope<T>(
   url: string,
   schema: z.ZodType<T>,
+  signal?: AbortSignal,
 ): Promise<T> {
-  const respuesta = await fetch(url, { headers: { Accept: "application/json" } });
+  const respuesta = await fetch(url, { headers: { Accept: "application/json" }, signal });
   if (!respuesta.ok) {
     throw new Error(`No se pudo cargar ${url} (HTTP ${respuesta.status}).`);
   }
@@ -107,6 +107,7 @@ async function fetchEnvelope<T>(
 async function fetchPaginas<T>(
   path: string,
   schema: z.ZodType<T>,
+  signal?: AbortSignal,
 ): Promise<T[]> {
   const resultados: T[] = [];
   let pagina = 1;
@@ -114,7 +115,7 @@ async function fetchPaginas<T>(
   for (;;) {
     const separador = path.includes("?") ? "&" : "?";
     const url = `${path}${separador}page=${pagina}&page_size=${PAGE_SIZE}`;
-    const respuesta = await fetchEnvelope(url, envelope(z.array(schema)));
+    const respuesta = await fetchEnvelope(url, envelope(z.array(schema)), signal);
     resultados.push(...respuesta.data);
     const totalPaginas = respuesta.pagination?.total_pages ?? 1;
     pagina += 1;
@@ -267,10 +268,6 @@ export class ApiError extends Error {
   }
 }
 
-interface EnvelopeSuccess<T> {
-  success: true;
-  data: T;
-}
 interface EnvelopeFailure {
   success: false;
   error?: ApiEnvelopeError;
@@ -289,13 +286,13 @@ export async function getVideojuegoDetalle(
   id: number,
   signal?: AbortSignal,
 ): Promise<VideojuegoDetalle> {
-  const res = await fetch(`${API_BASE}/catalogo/videojuegos/${id}/`, {
+  const res = await fetch(`${BASE_URL}/videojuegos/${id}/`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
     signal,
   });
 
-  let body: EnvelopeSuccess<VideojuegoDetalle> | EnvelopeFailure | null;
+  let body: unknown;
   try {
     body = await res.json();
   } catch {
@@ -312,5 +309,53 @@ export async function getVideojuegoDetalle(
     );
   }
 
-  return (body as EnvelopeSuccess<VideojuegoDetalle>).data;
+  const parsed = envelope(VideojuegoApiSchema).safeParse(body);
+  if (!parsed.success || !parsed.data.success) {
+    throw new ApiError('La ficha del videojuego tiene un formato inesperado.', res.status);
+  }
+
+  const juego = parsed.data.data;
+  const [categorias, generos] = await Promise.all([
+    referencias('categorias', juego.categorias, juego.categoria, juego.categoria_nombre, signal),
+    referencias('generos', juego.generos, juego.genero, juego.genero_nombre, signal),
+  ]);
+
+  return {
+    id: juego.id,
+    titulo: juego.titulo,
+    descripcion: juego.descripcion,
+    imagen_url: juego.imagen_url || juego.portada,
+    fecha_lanzamiento: juego.fecha_lanzamiento,
+    categorias,
+    generos,
+    clasificacion_edad: null,
+    desarrollador: juego.desarrollador,
+    desarrolladoras: [],
+    distribuidoras: [],
+    idiomas: [],
+    ofertas: juego.ofertas
+      .filter((oferta) => oferta.estado_publicacion === 'publicado')
+      .map((oferta) => ({
+        ...oferta,
+        precio_vigente: String(oferta.precio_vigente),
+        plataforma: { id: oferta.plataforma, nombre: oferta.plataforma_nombre },
+      })),
+  };
+}
+
+async function referencias(
+  recurso: 'categorias' | 'generos',
+  ids: number[],
+  principalId: number | null,
+  nombre: string | null,
+  signal?: AbortSignal,
+) {
+  const principal = principalId !== null && nombre ? [{ id: principalId, nombre }] : [];
+  if (ids.every((id) => id === principalId) && principal.length > 0) return principal;
+  if (!ids.length) return principal;
+
+  const valores = await fetchPaginas(`${BASE_URL}/${recurso}/`, CatalogoMaestroApiSchema, signal);
+  const seleccionados = new Set(ids);
+  const asociados = valores.filter(({ id }) => seleccionados.has(id) && id !== principal[0]?.id);
+  return [...principal, ...asociados];
 }

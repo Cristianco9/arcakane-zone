@@ -1,0 +1,73 @@
+name: Frontend y Docker
+
+on:
+  push:
+    branches: [main, "AZ-S3-FE-**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: TypeScript, lint, tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.2"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+
+  docker:
+    name: Docker Compose (${{ matrix.entorno }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - entorno: desarrollo
+            archivos: -f compose.yaml
+            modo: ""
+          - entorno: producción
+            archivos: -f compose.yaml -f compose.prod.yaml
+            modo: --produccion
+    env:
+      COMPOSE_PROJECT_NAME: arcakane-ci
+      PGADMIN_DEFAULT_EMAIL: verificacion@arcakanezone.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar entorno aislado
+        run: |
+          cp .env.example .env
+          echo "DJANGO_SECRET_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Arrancar y verificar compra, perfil y administración
+        run: |
+          docker compose ${{ matrix.archivos }} up --build --wait --wait-timeout 180
+          python3 backend/scripts/verificar_stack.py http://127.0.0.1:5173 --cliente cliente-ci ${{ matrix.modo }}
+      - name: Recrear contenedores y comprobar persistencia
+        run: |
+          docker compose ${{ matrix.archivos }} up --force-recreate --wait --wait-timeout 180
+          python3 backend/scripts/verificar_stack.py http://127.0.0.1:5173 --cliente cliente-ci --tras-reinicio ${{ matrix.modo }}
+      - name: Diagnóstico del stack
+        if: failure()
+        run: docker compose ${{ matrix.archivos }} logs --no-color --tail=120
+      - name: Retirar el stack de pruebas
+        if: always()
+        run: docker compose ${{ matrix.archivos }} down --volumes

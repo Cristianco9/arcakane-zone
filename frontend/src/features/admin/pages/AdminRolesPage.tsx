@@ -27,9 +27,9 @@ function RoleEditor({ role, done, cancel }: { role?: Role; done: () => void; can
   return <form onSubmit={submit} className={panel}>
     <h2 className="text-xl font-semibold">{role ? "Editar rol" : "Crear rol"}</h2>
     <fieldset disabled={save.isPending} className="grid gap-4 sm:grid-cols-2">
-      <Input name="nombre" label="Nombre del rol" defaultValue={role?.etiqueta} required maxLength={50} pattern=".*\S.*" error={fieldError(save.error, "nombre")} />
-      <Input name="codigo" label="Código" defaultValue={role?.codigo} readOnly={role?.es_base} required maxLength={50} pattern="[a-z][a-z0-9_]*" error={fieldError(save.error, "codigo")} />
-      <Input name="descripcion" label="Descripción" defaultValue={role?.descripcion} error={fieldError(save.error, "descripcion")} />
+      <Input name="nombre" label="Nombre del rol" placeholder="Ej. Gestor de inventario" defaultValue={role?.etiqueta} required maxLength={50} pattern=".*\S.*" error={fieldError(save.error, "nombre")} />
+      <Input name="codigo" label="Código" placeholder="Ej. gestor_inventario" defaultValue={role?.codigo} readOnly={role?.es_base} required maxLength={50} pattern="[a-z][a-z0-9_]*" error={fieldError(save.error, "codigo")} />
+      <Input name="descripcion" label="Descripción" placeholder="Responsabilidades del rol" defaultValue={role?.descripcion} error={fieldError(save.error, "descripcion")} />
       <label><input type="checkbox" name="activo" defaultChecked={role?.activo ?? true} disabled={role?.es_base} /> Rol activo</label>
     </fieldset>
     <Failure error={save.error} />

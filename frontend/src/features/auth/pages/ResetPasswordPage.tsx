@@ -83,6 +83,7 @@ function PasswordField({
           id={id}
           type={visible ? "text" : "password"}
           autoComplete="new-password"
+          placeholder={id === "confirm-password" ? "Repite la contraseña" : "Mínimo 8 caracteres"}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           disabled={disabled}

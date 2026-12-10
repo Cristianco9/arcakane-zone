@@ -67,6 +67,7 @@ export function AdminOfertaFields({
           id={id("sku")}
           className={inputClass}
           value={draft.sku}
+          placeholder="Ej. AZ-001-PC"
           disabled={disabled}
           required
           maxLength={50}
@@ -83,6 +84,7 @@ export function AdminOfertaFields({
           id={id("precio")}
           className={inputClass}
           value={draft.precio_vigente}
+          placeholder="Ej. 49900.00"
           disabled={disabled}
           required
           inputMode="decimal"
@@ -99,6 +101,7 @@ export function AdminOfertaFields({
           id={id("stock")}
           className={inputClass}
           value={draft.stock}
+          placeholder="Ej. 12"
           disabled={disabled}
           required
           type="number"

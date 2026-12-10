@@ -31,7 +31,7 @@ export function AdminPedidosPage() {
     <h1 className="text-3xl font-extrabold">Pedidos</h1>
     <form className={panel} onSubmit={e => { e.preventDefault(); aplicar(campos); }}>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Input label="Identificador o cliente" type="search" value={campos.q}
+        <Input label="Identificador o cliente" type="search" placeholder="Número de pedido o nombre del cliente" value={campos.q}
           onChange={e => setCampos({ ...campos, q: e.target.value })} />
         <Input label="Fecha de creación" type="date" value={campos.fecha}
           onChange={e => setCampos({ ...campos, fecha: e.target.value })} />

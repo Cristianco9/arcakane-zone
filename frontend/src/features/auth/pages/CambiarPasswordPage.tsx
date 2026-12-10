@@ -123,6 +123,7 @@ export function CambiarPasswordPage() {
           <TextField
             label="Contraseña actual"
             name="old_password"
+            placeholder="Introduce tu contraseña actual"
             type="password"
             value={form.old_password}
             onChange={(valor) => actualizar("old_password", valor)}
@@ -133,6 +134,7 @@ export function CambiarPasswordPage() {
           <TextField
             label="Nueva contraseña"
             name="new_password"
+            placeholder="Mínimo 8 caracteres"
             type="password"
             value={form.new_password}
             onChange={(valor) => actualizar("new_password", valor)}
@@ -144,6 +146,7 @@ export function CambiarPasswordPage() {
           <TextField
             label="Confirmar nueva contraseña"
             name="new_password_confirm"
+            placeholder="Repite la nueva contraseña"
             type="password"
             value={form.new_password_confirm}
             onChange={(valor) => actualizar("new_password_confirm", valor)}

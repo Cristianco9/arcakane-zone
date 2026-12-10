@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "AZ-S2-BE-**"
+      - "AZ-S3-FE-**"
   pull_request:
 
 jobs:

@@ -19,6 +19,11 @@ export default defineConfig({
     port: devPort,
     strictPort: true,
     proxy: {
+      "/media/": {
+        target: apiProxyTarget,
+        changeOrigin: true,
+        headers: { "X-Forwarded-Proto": "https" },
+      },
       // Conserva el prefijo /api; la API versionada vive en /api/v1.
       "/api": {
         target: apiProxyTarget,

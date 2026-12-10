@@ -32,6 +32,7 @@ services:
       ]
     environment:
       DEBUG: "False"
+      ADMIN_LOCAL_HABILITADO: "false"
 
   frontend:
     restart: ${PROD_RESTART_POLICY:?PROD_RESTART_POLICY is required}
@@ -43,6 +44,8 @@ services:
       BACKEND_HOST: ${BACKEND_HOST:?BACKEND_HOST is required}
       BACKEND_PORT: ${BACKEND_PORT:?BACKEND_PORT is required}
       FRONTEND_PORT: ${FRONTEND_PORT:?FRONTEND_PORT is required}
+    volumes:
+      - backend_media:/usr/share/nginx/media:ro
 
   pgadmin:
     restart: ${PROD_RESTART_POLICY:?PROD_RESTART_POLICY is required}

@@ -220,6 +220,7 @@ export function AdminVideojuegoEditor({
         <Input
           label="Título"
           name="titulo"
+          placeholder="Ej. Chrono Forge"
           defaultValue={juego?.titulo}
           required
           maxLength={200}
@@ -228,6 +229,7 @@ export function AdminVideojuegoEditor({
         <Input
           label="Desarrollador"
           name="desarrollador"
+          placeholder="Nombre del estudio"
           defaultValue={juego?.desarrollador}
           maxLength={150}
           error={errors.desarrollador ?? fieldError(error, "desarrollador")}
@@ -260,6 +262,7 @@ export function AdminVideojuegoEditor({
           <textarea
             id="videojuego-descripcion"
             name="descripcion"
+            placeholder="Historia, modos de juego y características"
             className={textareaClass}
             defaultValue={juego?.descripcion}
             rows={4}

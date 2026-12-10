@@ -68,7 +68,7 @@ export function PedidoDetalle({ id, volver }: { id: number; volver: (modificado:
             <h2 className="text-lg font-semibold">¿Cancelar el pedido #{id}?</h2>
             <p>{pedido.estado === "pendiente" ? "La cancelación es definitiva."
               : "La cancelación es definitiva. Se repondrá el inventario y se registrará el ajuste correspondiente."}</p>
-            <Input label="Observación (opcional)" value={nota} disabled={cancelar.isPending}
+            <Input label="Observación (opcional)" placeholder="Motivo de la cancelación" value={nota} disabled={cancelar.isPending}
               error={fieldError(cancelar.error, "observacion")} onChange={e => setNota(e.target.value)} />
             <div className="flex flex-wrap gap-2">
               <Button disabled={cancelar.isPending} onClick={() => cancelar.mutate()}>Confirmar cancelación</Button>

@@ -55,10 +55,13 @@ export function Avatar({ user, size = "md", className = "" }: AvatarProps) {
   ].join(" ");
 
   if (user?.foto) {
+    // Django puede incluir la dirección interna del proxy en las fotos locales.
+    const fotoLocal = user.foto.match(/^(?:https?:\/\/[^/]+)?(\/media\/usuarios\/[^?#]+)/i);
+    const foto = fotoLocal?.[1] ?? user.foto;
     return (
       <img
         key={user.foto}
-        src={user.foto}
+        src={foto}
         alt={etiqueta}
         className={[base, "object-cover"].join(" ")}
       />

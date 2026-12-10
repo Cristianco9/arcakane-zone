@@ -1,7 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { routes } from '@/app/routes';
 import { formatPrice } from '@/lib/format';
 
 import type { Oferta, VideojuegoDetalle } from '../types';
@@ -10,6 +11,7 @@ import { StockIndicator } from './StockIndicator';
 
 interface Props {
   videojuego: VideojuegoDetalle;
+  children: ReactNode;
   /**
    * Debe llamar a `POST /api/v1/carrito/items/`.
    * Lo inyecta la página (normalmente desde `useCart().addItem`).
@@ -17,7 +19,7 @@ interface Props {
   onAdd: (oferta: Oferta) => Promise<void>;
 }
 
-export function PurchasePanel({ videojuego, onAdd }: Props) {
+export function PurchasePanel({ videojuego, onAdd, children }: Props) {
   const navigate = useNavigate();
   const reduce = useReducedMotion();
 
@@ -25,6 +27,7 @@ export function PurchasePanel({ videojuego, onAdd }: Props) {
     () => videojuego.ofertas[0] ?? null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [agregado, setAgregado] = useState(false);
   const [enviando, setEnviando] = useState(false);
 
   const precioFormateado = useMemo(() => {
@@ -41,9 +44,11 @@ export function PurchasePanel({ videojuego, onAdd }: Props) {
     if (!ofertaSel) return;
     setEnviando(true);
     setError(null);
+    setAgregado(false);
     try {
       await onAdd(ofertaSel);
-      if (irAlCarrito) navigate('/carrito');
+      if (irAlCarrito) navigate(routes.cart);
+      else setAgregado(true);
     } catch (e) {
       setError(
         e instanceof Error ? e.message : 'No se pudo agregar al carrito',
@@ -55,6 +60,22 @@ export function PurchasePanel({ videojuego, onAdd }: Props) {
 
   return (
     <aside className="space-y-4 rounded-xl border border-slate-700 bg-slate-900/60 p-6">
+      {children}
+      <div>
+        <span className="mb-2 block text-xs uppercase tracking-wide text-slate-400">
+          Plataforma
+        </span>
+        <PlatformSelector
+          ofertas={videojuego.ofertas}
+          seleccionadaId={ofertaSel?.id ?? null}
+          onChange={(oferta) => {
+            setOfertaSel(oferta);
+            setAgregado(false);
+            setError(null);
+          }}
+        />
+      </div>
+
       <div>
         <span className="text-xs uppercase tracking-wide text-slate-400">
           Precio
@@ -64,18 +85,9 @@ export function PurchasePanel({ videojuego, onAdd }: Props) {
         </div>
       </div>
 
-      <div>
-        <span className="mb-2 block text-xs uppercase tracking-wide text-slate-400">
-          Plataforma
-        </span>
-        <PlatformSelector
-          ofertas={videojuego.ofertas}
-          seleccionadaId={ofertaSel?.id ?? null}
-          onChange={(o) => setOfertaSel(o)}
-        />
-      </div>
-
       {ofertaSel && <StockIndicator stock={ofertaSel.stock} />}
+
+      {agregado && <p role="status" className="text-sm text-emerald-300">Producto añadido al carrito.</p>}
 
       <AnimatePresence>
         {error && (

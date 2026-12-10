@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { Button } from "../../../components/ui/Button";
+import { Button, ButtonLink } from "../../../components/ui/Button";
 import { useAuth } from "../../auth/AuthContext";
 import { confirmCart } from "../api";
 import { routes } from "../../../app/routes";
 import { formatPrice } from "../../../lib/format";
 import { useCart } from "../index";
 
-export function CarritoPage() {
+export function CarritoPage({ checkout = false }: { checkout?: boolean }) {
   const { cart, isLoading, error, refresh } = useCart();
   const { token } = useAuth();
   const compra = useMutation({
@@ -20,14 +20,27 @@ export function CarritoPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-extrabold text-white">Tu carrito</h1>
-      {compra.isSuccess && <p role="status" className="mt-4">
-        Pedido #{compra.data.id} confirmado por {formatPrice(Number(compra.data.total))}.
-      </p>}
+    <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+      <ol aria-label="Pasos de la compra" className="mb-4 flex flex-wrap gap-3 text-sm text-slate-300">
+        <li aria-current={!checkout ? "step" : undefined}>
+          <Link to={routes.cart} className="underline">Carrito</Link>
+        </li>
+        <li aria-current={checkout && !compra.isSuccess ? "step" : undefined}>Revisión</li>
+        <li aria-current={compra.isSuccess ? "step" : undefined}>Confirmación</li>
+      </ol>
+      <h1 className="text-2xl font-extrabold text-white">
+        {compra.isSuccess ? "Compra confirmada" : checkout ? "Revisar pedido" : "Tu carrito"}
+      </h1>
       {compra.isError && <p role="alert" className="mt-4 text-rose-300">{compra.error.message}</p>}
 
-      {isLoading ? (
+      {compra.isSuccess ? (
+        <section className="mt-6 space-y-4 rounded-xl border border-white/10 bg-ink-900/60 p-5">
+          <p role="status">
+            Pedido #{compra.data.id} confirmado por {formatPrice(Number(compra.data.total))}.
+          </p>
+          <ButtonLink to={routes.pedidos}>Ver mis pedidos</ButtonLink>
+        </section>
+      ) : isLoading ? (
         <p className="mt-6 text-sm text-slate-400">Cargando carritoÔÇª</p>
       ) : error ? (
         <p role="alert" className="mt-6 rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
@@ -44,8 +57,8 @@ export function CarritoPage() {
           </Link>
         </div>
       ) : (
-        <>
-          <ul className="mt-6 space-y-2">
+        <div className="mt-6 grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
+          <ul aria-label="Productos del pedido" className="space-y-2">
             {cart.items.map((item) => (
               <li
                 key={item.id}
@@ -65,15 +78,23 @@ export function CarritoPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-right text-lg font-extrabold text-white">
-            Total: {formatPrice(cart.subtotal)}
-          </p>
-          <div className="mt-4 flex justify-end">
-            <Button disabled={compra.isPending || !token} onClick={() => compra.mutate()}>
-              {compra.isPending ? "ConfirmandoÔÇª" : "Confirmar pedido"}
-            </Button>
-          </div>
-        </>
+          <section aria-labelledby="resumen-pedido" className="h-fit space-y-4 rounded-xl border border-white/10 bg-ink-900/60 p-5">
+            <h2 id="resumen-pedido" className="font-bold text-white">Resumen del pedido</h2>
+            <p className="text-lg font-extrabold text-white">
+              Total: {formatPrice(cart.subtotal)}
+            </p>
+            {checkout ? (
+              <>
+                <Button className="w-full" disabled={compra.isPending || !token} onClick={() => compra.mutate()}>
+                  {compra.isPending ? "Confirmando…" : "Confirmar pedido"}
+                </Button>
+                <Link to={routes.cart} className="block text-center text-sm text-brand-300 underline">Volver al carrito</Link>
+              </>
+            ) : (
+              <ButtonLink to={routes.checkout} className="w-full">Continuar al checkout</ButtonLink>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

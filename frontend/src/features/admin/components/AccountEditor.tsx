@@ -5,6 +5,15 @@ import { useAccountMutation } from "../hooks/useAccounts";
 import { Failure, Input, panel } from "./AccountFields";
 import { fieldError } from "../api/client";
 
+const accountFieldHints = {
+  username: "ana.torres",
+  email: "ana@ejemplo.com",
+  first_name: "Ana",
+  last_name: "Torres",
+  telefono: "+57 300 000 0000",
+  direccion: "Calle, número, ciudad",
+};
+
 const fields = [
   ["username", "Nombre de usuario"], ["email", "Correo electrónico"], ["first_name", "Nombre"],
   ["last_name", "Apellido"], ["telefono", "Teléfono"], ["direccion", "Dirección"],
@@ -49,13 +58,13 @@ export function AccountEditor({ account, roles, done, cancel }: {
   return <form className={panel} onSubmit={submit}>
     <h2 className="text-xl font-semibold">{account ? `Editar a ${account.username}` : "Crear usuario"}</h2>
     <fieldset disabled={save.isPending} className="grid gap-4 sm:grid-cols-2">
-      {fields.map(([key, label]) => <Input key={key} name={key} label={label} defaultValue={account?.[key]}
+      {fields.map(([key, label]) => <Input key={key} name={key} label={label} defaultValue={account?.[key]} placeholder={accountFieldHints[key]}
         type={key === "email" ? "email" : key === "telefono" ? "tel" : "text"}
         required={key === "username"} pattern={key === "username" ? ".*\\S.*" : undefined}
         error={fieldError(save.error, key)} />)}
       {!account && <>
-        <Input label="Contraseña" name="password" type="password" autoComplete="new-password" required minLength={8} error={fieldError(save.error, "password")} />
-        <Input label="Confirmar contraseña" name="password_confirm" type="password" autoComplete="new-password" required error={fieldError(save.error, "password_confirm")} />
+        <Input label="Contraseña" placeholder="Mínimo 8 caracteres" name="password" type="password" autoComplete="new-password" required minLength={8} error={fieldError(save.error, "password")} />
+        <Input label="Confirmar contraseña" placeholder="Repite la contraseña" name="password_confirm" type="password" autoComplete="new-password" required error={fieldError(save.error, "password_confirm")} />
       </>}
     </fieldset>
     <fieldset disabled={save.isPending} className="flex flex-wrap gap-4">

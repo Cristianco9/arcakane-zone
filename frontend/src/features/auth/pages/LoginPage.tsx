@@ -152,6 +152,7 @@ export function LoginPage() {
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <Campo
             id="username"
+            placeholder="usuario o correo@ejemplo.com"
             label="Usuario o correo"
             value={form.username}
             onChange={(v) => setCampo("username", v)}
@@ -161,6 +162,7 @@ export function LoginPage() {
 
           <Campo
             id="password"
+            placeholder="Introduce tu contraseña"
             label="Contraseña"
             type="password"
             value={form.password}
@@ -204,6 +206,7 @@ export function LoginPage() {
 interface CampoProps {
   id: string;
   label: string;
+  placeholder: string;
   value: string;
   onChange: (valor: string) => void;
   errores?: string[];
@@ -214,6 +217,7 @@ interface CampoProps {
 function Campo({
   id,
   label,
+  placeholder,
   value,
   onChange,
   errores,
@@ -234,6 +238,7 @@ function Campo({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
+        placeholder={placeholder}
         aria-invalid={invalido}
         aria-describedby={invalido ? errorId : undefined}
         className={`w-full rounded-lg border bg-slate-950 px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${

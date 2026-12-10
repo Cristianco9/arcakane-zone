@@ -13,12 +13,13 @@ import { useProductDetail } from '../useProductDetail';
 
 function formatearFecha(iso: string | null): string | null {
   if (!iso) return null;
-  const fecha = new Date(iso);
+  const fecha = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(fecha.getTime())) return iso;
   return fecha.toLocaleDateString('es-CO', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
+    timeZone: 'UTC',
   });
 }
 
@@ -92,43 +93,48 @@ export function ProductDetailPage() {
   }
 
   const generos = data.generos.map((g) => g.nombre).join(', ') || null;
-  const desarrolladora = data.desarrolladoras[0]?.nombre ?? null;
+  const desarrolladora = data.desarrolladoras.map(({ nombre }) => nombre).join(', ') || data.desarrollador || null;
   const lanzamiento = formatearFecha(data.fecha_lanzamiento);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,380px)_1fr]">
-        <ProductGallery videojuego={data} />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
+          <ProductGallery videojuego={data} />
+        </div>
 
-        <div className="space-y-8">
-          <header className="space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h1 className="text-3xl font-bold text-white">{data.titulo}</h1>
-              <WishlistButton
-                productId={String(data.id)}
-                productTitle={data.titulo}
-                withLabel
-              />
-            </div>
-            <div className="flex flex-wrap gap-2 text-xs">
-              {data.clasificacion_edad && (
-                <span className="rounded bg-slate-800 px-2 py-1 text-slate-300">
-                  {data.clasificacion_edad.nombre}
-                </span>
-              )}
-              {data.categorias.map((c) => (
-                <span
-                  key={c.id}
-                  className="rounded bg-slate-800 px-2 py-1 text-slate-300"
-                >
-                  {c.nombre}
-                </span>
-              ))}
-            </div>
-          </header>
+        <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <PurchasePanel key={data.id} videojuego={data} onAdd={handleAdd}>
+            <header className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h1 className="text-3xl font-bold text-white">{data.titulo}</h1>
+                <WishlistButton
+                  productId={String(data.id)}
+                  productTitle={data.titulo}
+                  withLabel
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                {data.clasificacion_edad && (
+                  <span className="rounded bg-slate-800 px-2 py-1 text-slate-300">
+                    {data.clasificacion_edad.nombre}
+                  </span>
+                )}
+                {data.categorias.map((c) => (
+                  <span
+                    key={c.id}
+                    className="rounded bg-slate-800 px-2 py-1 text-slate-300"
+                  >
+                    {c.nombre}
+                  </span>
+                ))}
+              </div>
+            </header>
+          </PurchasePanel>
 
-          <PurchasePanel videojuego={data} onAdd={handleAdd} />
+        </div>
 
+        <div className="space-y-6 lg:col-start-1 lg:row-start-2">
           <section aria-labelledby="acerca-heading">
             <h2 id="acerca-heading" className="text-xl font-semibold text-white">
               Acerca del juego

@@ -1,5 +1,6 @@
 import type { AddToCartResult, Cart, CartItem } from "./types";
 import { z } from "zod";
+import { apiRequest } from "@/lib/http";
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? "/api/v1";
 const USE_MOCK =
@@ -115,17 +116,14 @@ function headers(token?: string | null) {
 }
 
 export async function confirmCart(token: string, signal?: AbortSignal) {
-  const response = await fetch(`${API_URL}/carrito/confirmar/`, {
-    method: "POST", credentials: "omit", headers: headers(token), signal,
-  });
-  const body: unknown = await response.json();
-  if (!response.ok) {
-    const error = z.object({ error: z.object({ message: z.string() }) }).safeParse(body);
-    throw new Error(error.success ? error.data.error.message : "No se pudo confirmar el pedido.");
-  }
-  return z.object({ success: z.literal(true), data: z.object({
-    id: z.number().int(), estado: z.literal("confirmado"), total: z.string(),
-  }) }).parse(body).data;
+  const data = await apiRequest<unknown>("/carrito/confirmar/", { method: "POST", token, signal });
+  const parsed = z.object({
+    id: z.number().int(),
+    estado: z.literal("confirmado"),
+    total: z.string(),
+  }).safeParse(data);
+  if (!parsed.success) throw new Error("No se pudo leer la confirmación. Consulta tus pedidos.");
+  return parsed.data;
 }
 
 export async function fetchCart(token?: string | null): Promise<Cart> {
@@ -134,25 +132,8 @@ export async function fetchCart(token?: string | null): Promise<Cart> {
     return readMockCart();
   }
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}/carrito/`, {
-      credentials: "include",
-      headers: headers(token),
-    });
-  } catch {
-    return emptyCart();
-  }
-
-  if (res.status === 401 || res.status === 403) return emptyCart();
-  if (!res.ok) return emptyCart();
-
-  try {
-    const body: unknown = await res.json();
-    return normalizeCart(body);
-  } catch {
-    return emptyCart();
-  }
+  const data = await apiRequest<unknown>("/carrito/", { token });
+  return normalizeCart(data);
 }
 
 export async function addToCart(

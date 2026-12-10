@@ -46,6 +46,7 @@ def _validar_secret_key(valor: str, debug: bool) -> str:
 
 SECRET_KEY = _validar_secret_key(env("SECRET_KEY", default=""), env("DEBUG"))
 DEBUG = env("DEBUG")
+ADMIN_LOCAL_HABILITADO = env.bool("ADMIN_LOCAL_HABILITADO", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "backend"])
 
 # Render expone el hostname del servicio en esta variable; lo agregamos automáticamente.

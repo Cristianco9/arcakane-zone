@@ -100,6 +100,7 @@ function AppRouteElements() {
           />
         </Route>
         <Route path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />
+        <Route path={routes.checkout} element={<PageTransition><CarritoPage checkout /></PageTransition>} />
       </Route>
       <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
     </>

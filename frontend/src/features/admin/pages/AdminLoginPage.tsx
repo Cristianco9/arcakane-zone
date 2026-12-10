@@ -75,11 +75,11 @@ export function AdminLoginPage() {
         <form onSubmit={submit} aria-busy={pending} className="space-y-4">
           <div>
             <label htmlFor="admin-user">Usuario</label>
-            <input id="admin-user" name="username" autoComplete="username" required className={fieldClass} />
+            <input id="admin-user" name="username" placeholder="Nombre de usuario" autoComplete="username" required className={fieldClass} />
           </div>
           <div>
             <label htmlFor="admin-password">Contraseña</label>
-            <input id="admin-password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required className={fieldClass} />
+            <input id="admin-password" name="password" placeholder="Introduce tu contraseña" type={visible ? "text" : "password"} autoComplete="current-password" required className={fieldClass} />
             <button type="button" aria-controls="admin-password" onClick={() => setVisible(!visible)} className="mt-2 text-sm text-brand-300 underline">
               {visible ? "Ocultar contraseña" : "Mostrar contraseña"}
             </button>

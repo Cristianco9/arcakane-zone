@@ -76,7 +76,10 @@ docker compose logs -f pgadmin
 | pgAdmin | <http://localhost:5050> | Usuario y contraseña de `.env` |
 | PostgreSQL | `localhost:5432` | Solo para clientes externos; los contenedores usan `db:5432` |
 
-Para crear un superusuario:
+En Docker de desarrollo, la migración y el arranque preparan la cuenta
+`admin 01` con contraseña `password 1234`. Entra desde `/admin/login`.
+Si la cuenta ya existe, el arranque conserva su contraseña. El override de
+producción deshabilita esta cuenta inicial. Para crear un superusuario propio:
 
 ```bash
 docker compose exec backend python manage.py createsuperuser

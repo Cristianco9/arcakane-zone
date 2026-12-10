@@ -6,6 +6,7 @@ import { HomePage } from "../catalog/pages/HomePage";
 import { ProductDetailPage } from "../catalog/pages/ProductDetailPage";
 import { renderHome } from "../../test/renderHome";
 import { server } from "../../test/server";
+import { videojuegosApi } from "../../test/handlers";
 import { PREFERENCES_STORAGE_KEY } from "./storage";
 
 function guardarContexto(extra: Record<string, unknown>) {
@@ -63,20 +64,7 @@ describe("preferencias de navegación en la UI", () => {
       http.get("*/api/v1/catalogo/videojuegos/1/", () =>
         HttpResponse.json({
           success: true,
-          data: {
-            id: 1,
-            titulo: "Neon Drift",
-            descripcion: "Un juego de carreras.",
-            imagen_url: "",
-            fecha_lanzamiento: null,
-            clasificacion_edad: null,
-            categorias: [{ id: 1, nombre: "Acción" }],
-            generos: [{ id: 1, nombre: "RPG" }],
-            desarrolladoras: [],
-            distribuidoras: [],
-            idiomas: [],
-            ofertas: [],
-          },
+          data: videojuegosApi.find(({ id }) => id === 1),
         }),
       ),
     );

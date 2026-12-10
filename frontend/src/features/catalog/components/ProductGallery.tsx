@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { COVER_FALLBACK, coverUrl } from '../cover';
+import { alFallarPortada, COVER_FALLBACK, coverUrl } from '../cover';
 import type { VideojuegoDetalle } from '../types';
 
 const PLACEHOLDER = COVER_FALLBACK;
@@ -25,7 +25,7 @@ export function ProductGallery({ videojuego }: Props) {
   if (imagenes.length === 0) {
     return (
       <div
-        className="flex aspect-[3/4] w-full items-center justify-center rounded-xl bg-slate-800 text-sm text-slate-400"
+        className="flex aspect-video w-full items-center justify-center rounded-xl bg-slate-800 text-sm text-slate-400"
         aria-label="Sin imágenes disponibles"
       >
         Sin imágenes disponibles
@@ -44,25 +44,23 @@ export function ProductGallery({ videojuego }: Props) {
       <img
         src={principal}
         alt={`Portada de ${videojuego.titulo}`}
-        className="aspect-[3/4] w-full rounded-xl bg-slate-800 object-cover"
-        onError={(e) => {
-          e.currentTarget.src = PLACEHOLDER;
-        }}
+        className="aspect-video w-full rounded-xl bg-slate-800 object-contain"
+        key={principal}
+        onError={alFallarPortada}
       />
 
       {imagenes.length > 1 && (
         <div
           className="grid grid-cols-4 gap-2"
-          role="list"
+          role="group"
           aria-label="Miniaturas"
         >
-          {imagenes.slice(0, 4).map((url, i) => {
+          {imagenes.map((url, i) => {
             const seleccionada = i === activa;
             return (
               <button
                 key={`${url}-${i}`}
                 type="button"
-                role="listitem"
                 onClick={() => setSeleccion({ id: videojuego.id, indice: i })}
                 aria-label={`Ver imagen ${i + 1} de ${videojuego.titulo}`}
                 aria-pressed={seleccionada}
@@ -76,9 +74,7 @@ export function ProductGallery({ videojuego }: Props) {
                   src={url}
                   alt=""
                   className="h-full w-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.src = PLACEHOLDER;
-                  }}
+                  onError={alFallarPortada}
                 />
               </button>
             );

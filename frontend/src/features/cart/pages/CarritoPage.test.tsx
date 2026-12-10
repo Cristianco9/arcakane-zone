@@ -1,6 +1,7 @@
 ﻿import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { Route, Routes } from "react-router-dom";
 import { expect, it } from "vitest";
 import { renderHome } from "../../../test/renderHome";
 import { server } from "../../../test/server";
@@ -23,7 +24,16 @@ it.each([201, 409])("confirma con el token y actualiza el carrito después de HT
         : { success: false, error: { message: "Stock insuficiente" } }, { status });
     }),
   );
-  renderHome(<CarritoPage />);
+  renderHome(
+    <Routes>
+      <Route path="/carrito" element={<CarritoPage />} />
+      <Route path="/checkout" element={<CarritoPage checkout />} />
+    </Routes>,
+    ["/carrito"],
+  );
+  expect(screen.queryByRole("button", { name: "Confirmar pedido" })).toBeNull();
+  await userEvent.click(await screen.findByRole("link", { name: "Continuar al checkout" }));
+  expect(await screen.findByRole("heading", { name: "Revisar pedido" })).toBeVisible();
   await userEvent.click(await screen.findByRole("button", { name: "Confirmar pedido" }));
   if (status === 201) {
     expect(await screen.findByRole("status")).toHaveTextContent("Pedido #16 confirmado");

@@ -13,6 +13,10 @@ const ESTADOS: Record<string, { etiqueta: string; clase: string }> = {
     etiqueta: "Pendiente",
     clase: "border-amber-400/40 bg-amber-400/10 text-amber-200",
   },
+  confirmado: {
+    etiqueta: "Confirmado",
+    clase: "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
+  },
   pagado: {
     etiqueta: "Pagado",
     clase: "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
