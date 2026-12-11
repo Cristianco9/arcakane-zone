@@ -210,3 +210,24 @@ class HistorialEstadoPedido(ModeloInmutable):
 
     def __str__(self):
         return f"Pedido #{self.pedido_id} → {self.estado_id} ({self.fecha:%Y-%m-%d %H:%M})"
+
+
+class CheckoutDetails(models.Model):
+    """Delivery and offline payment selection captured at confirmation."""
+
+    class PaymentMethod(models.TextChoices):
+        CASH_ON_DELIVERY = "cash_on_delivery", "Cash on delivery"
+        BANK_TRANSFER = "bank_transfer", "Bank transfer"
+
+    order = models.OneToOneField(Pedido, on_delete=models.PROTECT, related_name="checkout_details")
+    recipient_name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=30)
+    country = models.CharField(max_length=100)
+    region = models.CharField(max_length=100)
+    city = models.CharField(max_length=100)
+    street_address = models.CharField(max_length=250)
+    address_details = models.CharField(max_length=150, blank=True)
+    delivery_instructions = models.CharField(max_length=500, blank=True)
+    postal_code = models.CharField(max_length=20, blank=True)
+    payment_method = models.CharField(max_length=32, choices=PaymentMethod.choices)

@@ -4872,6 +4872,132 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Formato distinto de JSON o multipart/form-data.
+  /api/v1/checkout/:
+    get:
+      operationId: checkout_retrieve
+      description: Returns current prices, availability, and supported offline payment
+        methods.
+      summary: Review the cart for checkout
+      tags:
+      - carrito
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/CheckoutReview'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+    post:
+      operationId: checkout_create
+      description: Submit the cart ID and revision from GET and the delivery details.
+        The server calculates the total. Repeating checkout for the same cart returns
+        the existing order. Stale revisions and stock conflicts require a new review.
+      summary: Confirm an order with offline payment
+      tags:
+      - carrito
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequestRequest'
+        required: true
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/CheckoutConfirmation'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/CheckoutConfirmation'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Datos de entrada inválidos (código `datos_invalidos`).
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Conflicto de negocio o de idempotencia.
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -8651,6 +8777,148 @@ components:
           type: boolean
       required:
       - nombre
+    CheckoutCart:
+      type: object
+      properties:
+        id:
+          type: integer
+          nullable: true
+        estado:
+          type: string
+          description: Estado actual del pedido (catálogo pedidos.EstadoPedido).
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        total_items:
+          type: integer
+          readOnly: true
+        detalles:
+          type: array
+          items:
+            $ref: '#/components/schemas/CarritoDetalle'
+          readOnly: true
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        actualizado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        advertencias:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - actualizado_en
+      - advertencias
+      - creado_en
+      - detalles
+      - id
+      - total
+      - total_items
+    CheckoutConfirmation:
+      type: object
+      properties:
+        order_id:
+          type: integer
+        order_status:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payment_status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentOption'
+      required:
+      - order_id
+      - order_status
+      - payment_method
+      - payment_status
+      - total
+    CheckoutRequestRequest:
+      type: object
+      properties:
+        cart_id:
+          type: integer
+          minimum: 1
+        revision:
+          type: string
+          minLength: 1
+          pattern: ^[a-f0-9]{64}$
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        postal_code:
+          type: string
+          maxLength: 20
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 -]*$
+        recipient_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        country:
+          type: string
+          minLength: 1
+          maxLength: 100
+        region:
+          type: string
+          minLength: 1
+          maxLength: 100
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        street_address:
+          type: string
+          minLength: 1
+          maxLength: 250
+        address_details:
+          type: string
+          maxLength: 150
+        delivery_instructions:
+          type: string
+          maxLength: 500
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+      required:
+      - cart_id
+      - city
+      - country
+      - email
+      - payment_method
+      - phone
+      - recipient_name
+      - region
+      - revision
+      - street_address
+    CheckoutReview:
+      type: object
+      properties:
+        cart:
+          $ref: '#/components/schemas/CheckoutCart'
+        revision:
+          type: string
+          nullable: true
+        payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentOption'
+      required:
+      - cart
+      - payment_methods
+      - revision
     Contacto:
       type: object
       properties:
@@ -10472,6 +10740,37 @@ components:
             type: integer
         activo:
           type: boolean
+    PaymentMethodEnum:
+      enum:
+      - cash_on_delivery
+      - bank_transfer
+      type: string
+      description: |-
+        * `cash_on_delivery` - Cash on delivery
+        * `bank_transfer` - Bank transfer
+    PaymentOption:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        instructions:
+          type: string
+      required:
+      - code
+      - instructions
+      - label
+    PaymentStatusEnum:
+      enum:
+      - pending
+      - paid
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - pending
+        * `paid` - paid
+        * `cancelled` - cancelled
     Pedido:
       type: object
       properties:

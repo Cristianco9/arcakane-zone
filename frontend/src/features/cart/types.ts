@@ -7,6 +7,7 @@ export interface CartItem {
   price: number;
   quantity: number;
   cover?: string | null;
+  unavailableReason?: string;
 }
 
 export interface Cart {

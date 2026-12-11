@@ -127,6 +127,7 @@ MATRIZ = [
         nota="propietario",
     ),
     _simple("carrito-confirmar", "carrito/confirmar/", AUTENTICADO, nota="propietario"),
+    _simple("checkout", "checkout/", AUTENTICADO, nota="propietario"),
     _simple("inventario-ajuste", "inventario/ajustes/", ROLES_GESTION_INVENTARIO),
     _simple("reporte-dashboard", "reportes/dashboard/", ROL_ADMIN),
     _simple("reporte-ventas", "reportes/ventas/", ROL_ADMIN),

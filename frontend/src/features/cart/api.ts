@@ -1,5 +1,4 @@
 import type { AddToCartResult, Cart, CartItem } from "./types";
-import { z } from "zod";
 import { apiRequest } from "@/lib/http";
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? "/api/v1";
@@ -88,6 +87,11 @@ export function normalizeCart(raw: unknown): Cart {
           firstDefined(it.precio_unitario, it.precio, it.price) ?? 0,
         ),
         quantity: Number(firstDefined(it.cantidad, it.quantity) ?? 1),
+        unavailableReason: it.disponible === false
+          ? it.motivo_no_disponible === "sin_stock"
+            ? "Stock insuficiente para la cantidad solicitada."
+            : "Este producto ya no está disponible."
+          : undefined,
         cover:
           typeof it.portada === "string"
             ? it.portada
@@ -115,15 +119,12 @@ function headers(token?: string | null) {
   return result;
 }
 
-export async function confirmCart(token: string, signal?: AbortSignal) {
-  const data = await apiRequest<unknown>("/carrito/confirmar/", { method: "POST", token, signal });
-  const parsed = z.object({
-    id: z.number().int(),
-    estado: z.literal("confirmado"),
-    total: z.string(),
-  }).safeParse(data);
-  if (!parsed.success) throw new Error("No se pudo leer la confirmación. Consulta tus pedidos.");
-  return parsed.data;
+export async function updateCartLine(token: string, id: CartItem["id"], quantity: number) {
+  await apiRequest(`/carrito/items/${encodeURIComponent(id)}/`, {
+    method: quantity === 0 ? "DELETE" : "PATCH",
+    token,
+    body: quantity === 0 ? undefined : JSON.stringify({ cantidad: quantity }),
+  });
 }
 
 export async function fetchCart(token?: string | null): Promise<Cart> {

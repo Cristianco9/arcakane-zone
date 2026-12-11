@@ -49,6 +49,10 @@ const PedidosPage = lazy(() =>
     default: module.PedidosPage,
   })),
 );
+const CheckoutPage = lazy(() =>
+  import("../features/cart/pages/CheckoutPage").then((module) => ({ default: module.CheckoutPage })),
+);
+
 const CarritoPage = lazy(() =>
   import("../features/cart/pages/CarritoPage").then((module) => ({ default: module.CarritoPage })),
 );
@@ -100,7 +104,7 @@ function AppRouteElements() {
           />
         </Route>
         <Route path={routes.cart} element={<PageTransition><CarritoPage /></PageTransition>} />
-        <Route path={routes.checkout} element={<PageTransition><CarritoPage checkout /></PageTransition>} />
+        <Route path={routes.checkout} element={<PageTransition><CheckoutPage /></PageTransition>} />
       </Route>
       <Route path="*" element={<PageTransition><NotFoundPage /></PageTransition>} />
     </>
