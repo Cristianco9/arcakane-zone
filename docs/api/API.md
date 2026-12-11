@@ -199,6 +199,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/pedidos/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pedidos/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pedidos/{id}/invoice/` | autenticado | autenticado | autenticado | autenticado | owner or administrator |
+| `/api/v1/pedidos/{id}/invoice/metadata/` | autenticado | autenticado | autenticado | autenticado | owner or administrator |
 | `/api/v1/pedidos/{pk}/cancelar/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/pedidos/{pk}/transicion/` | administrador | administrador | administrador | administrador | acción `transicion` |
 | `/api/v1/pedidos/{pk}/historial/` | autenticado | autenticado | autenticado | autenticado | acción `historial`; admin/soporte o propietario |
@@ -656,9 +657,14 @@ See [the checkout requests](./http/checkout.http) for the exact payload.
 `GET /api/v1/pedidos/{id}/invoice/` returns a PDF attachment. The authenticated order owner and administrators can download it. Unknown orders, orders belonging to another customer, and orders without an eligible invoice return `404`. Authentication and other API errors remain JSON.
 
 - Confirming an order with items issues one invoice in the same database transaction. The database sequence assigns an `AZ-` invoice number. Numbers are unique and may contain gaps after rollbacks.
-- Previously confirmed orders with items receive their invoice on the first authorized download. Orders created before shipping details were introduced use the available account name and email. An issued invoice remains available after cancellation and shows payment status at issuance.
+- Previously confirmed orders with items receive their invoice on the first authorized invoice request. Orders created before shipping details were introduced use the available account name and email. An issued invoice remains available after cancellation and shows payment status at issuance.
 - PDF generation uses the saved business, delivery, payment, and order-line data. The total uses the stored prices and quantities. Shipping charges, taxes, and discounts have no separate amounts in the current checkout. Confirmation leaves payment pending, and the invoice states that it does not prove payment.
 - Configure `INVOICE_SELLER_NAME`, `INVOICE_SELLER_TAX_ID`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_EMAIL`, and `INVOICE_SELLER_PHONE` to include available business details on newly issued invoices.
+
+`GET /api/v1/pedidos/{id}/invoice/metadata/` returns JSON with `number`,
+`issued_on` (ISO calendar date), `order_id`, and `payment_status` at issuance
+(currently `pending`). It applies the same permissions and `404` behavior and can
+be used to check availability without rendering a PDF.
 
 See [the checkout and invoice requests](./http/checkout.http) for an authenticated example.
 

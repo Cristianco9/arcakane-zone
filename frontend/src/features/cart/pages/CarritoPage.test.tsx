@@ -117,6 +117,10 @@ it("submits the reviewed cart once and focuses the pending payment confirmation"
   let submissions = 0;
   server.use(
     http.get("*/api/v1/checkout/", () => reviewResponse()),
+    http.get("*/api/v1/pedidos/16/invoice/metadata/", () => HttpResponse.json({
+      success: true,
+      data: { number: "AZ-00000073", issued_on: "2026-12-11", order_id: 16, payment_status: "pending" },
+    })),
     http.post("*/api/v1/checkout/", async ({ request }) => {
       submissions++;
       expect(request.headers.get("Authorization")).toBe("Bearer customer-token");
@@ -143,6 +147,8 @@ it("submits the reviewed cart once and focuses the pending payment confirmation"
   expect(screen.getByText(/Pedido #16/)).toBeVisible();
   expect(screen.getByText(/Pago pendiente mediante/)).toBeVisible();
   expect(screen.getByRole("link", { name: "Ver mis pedidos" })).toBeVisible();
+  expect(await screen.findByRole("button", { name: "Descargar PDF" })).toBeVisible();
+  expect(screen.getByText("AZ-00000073")).toBeVisible();
   expect(submissions).toBe(1);
 });
 

@@ -5492,6 +5492,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Se superó el límite de solicitudes.
+  /api/v1/pedidos/{id}/invoice/metadata/:
+    get:
+      operationId: pedidos_invoice_metadata_retrieve
+      description: Returns the stored invoice number, issue date, order reference,
+        and payment status at issuance for the owner or an administrator. Previously
+        confirmed orders with items receive their invoice on the first authorized
+        invoice request.
+      summary: Get order invoice metadata
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - pedidos
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/InvoiceMetadata'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Se superó el límite de solicitudes.
   /api/v1/pedidos/{id}/:
     get:
       operationId: pedidos_retrieve
@@ -9218,6 +9276,23 @@ components:
       - desde
       - fecha
       - hacia
+    InvoiceMetadata:
+      type: object
+      properties:
+        number:
+          type: string
+        issued_on:
+          type: string
+          format: date
+        order_id:
+          type: integer
+        payment_status:
+          type: string
+      required:
+      - issued_on
+      - number
+      - order_id
+      - payment_status
     LoginRequest:
       type: object
       properties:
