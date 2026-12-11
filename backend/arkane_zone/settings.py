@@ -355,8 +355,7 @@ MERCHANDISING_REGISTRAR_DECISIONES = env.bool(
 )
 
 # ── API REST ─────────────────────────────────────────────────────────────────
-# Autenticación por token propio (clientes desacoplados) y por sesión/cookie
-# (misma sesión que usa el sitio y el admin de Django).
+# Application API endpoints authenticate through the Authorization header.
 def ttl_token_desde_entorno() -> int:
     """Días de vigencia de los tokens de API; mínimo 1 día."""
     return max(1, env.int("API_TOKEN_TTL_DAYS", default=7))
@@ -372,7 +371,6 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         # Primero: un token inválido/vencido debe dar 401, no 403.
         "api.authentication.ApiTokenAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
     ],
     # Por defecto todo exige autenticación; cada vista pública lo declara.
     "DEFAULT_PERMISSION_CLASSES": [
@@ -415,7 +413,7 @@ SPECTACULAR_SETTINGS = {
         "API REST v1 de Arcakane Zone. Todas las respuestas exitosas usan el "
         "sobre `{success: true, data: ...}` y los listados añaden "
         "`pagination`. Los errores usan `{success: false, error: {code, message}}`. "
-        "La autenticación es `Authorization: Token <clave>` o sesión/cookie."
+        "Protected endpoints require `Authorization: Bearer <token>`."
     ),
     "VERSION": "1.0.0",
     "SCHEMA_PATH_PREFIX": r"/api/v[0-9]",

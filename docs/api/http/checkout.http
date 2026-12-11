@@ -6,12 +6,12 @@
 
 ### Review checkout. Copy data.cart.id and data.revision into the variables above.
 GET {{baseUrl}}/checkout/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ### Confirm the reviewed cart. Replay the same request to verify HTTP 200 and the same order reference.
 POST {{baseUrl}}/checkout/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 Accept: application/json
 
@@ -33,7 +33,7 @@ Accept: application/json
 
 ### Inspect the persisted order snapshot. The reviewed cart ID is the order reference.
 GET {{baseUrl}}/pedidos/{{cartId}}/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ### Check invoice availability and payment status without downloading the PDF.
@@ -43,5 +43,5 @@ Accept: application/json
 
 ### Download the issued commercial invoice as a PDF attachment.
 GET {{baseUrl}}/pedidos/{{cartId}}/invoice/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Accept: application/pdf

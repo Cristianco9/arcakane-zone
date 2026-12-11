@@ -7,16 +7,21 @@ anónimos, 403 para usuarios sin ese rol) y ``API_DOCS_HABILITADA=False`` lo cie
 con 403 en cualquier entorno.
 """
 from django.conf import settings
+from drf_spectacular.utils import extend_schema
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import NotAuthenticated, PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 
+from ..authentication import ApiTokenAuthentication
 from ..utils import es_administrador
 
 
 class _DocumentacionAccesoMixin:
     permission_classes = [AllowAny]
+    # Let a signed-in Django admin open Swagger and its schema with browser navigation.
+    authentication_classes = [ApiTokenAuthentication, SessionAuthentication]
 
     def handle_exception(self, exc):
         """Los errores de acceso usan el mismo sobre JSON que el resto de la API."""
@@ -51,6 +56,13 @@ class SwaggerView(_DocumentacionAccesoMixin, SpectacularSwaggerView):
     """Swagger UI servido en `/api/v1/docs/`."""
 
     url_name = "api-schema"
+
+    @extend_schema(exclude=True)
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        # Swagger authenticates API writes with Bearer; its template needs no CSRF token.
+        response.data["csrf_token"] = ""
+        return response
 
 
 __all__ = ["SchemaView", "SwaggerView"]

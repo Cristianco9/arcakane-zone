@@ -51,7 +51,7 @@ ESQUEMA_TOKEN = {
     "type": "object",
     "required": ["token", "expires_at"],
     "properties": {
-        "token": {"type": "string", "description": "Clave para `Authorization: Token`."},
+        "token": {"type": "string", "description": "Opaque token for the Bearer authorization scheme."},
         "expires_at": {"type": "string", "format": "date-time"},
     },
 }
@@ -61,7 +61,7 @@ ESQUEMA_SESION = {
     "required": ["token", "expires_at"],
     "properties": {
         "usuario": {"type": "object", "description": "Perfil devuelto por `UsuarioSerializer`."},
-        "token": {"type": "string", "description": "Clave para `Authorization: Token`."},
+        "token": {"type": "string", "description": "Opaque token for the Bearer authorization scheme."},
         "expires_at": {"type": "string", "format": "date-time"},
     },
 }
@@ -100,7 +100,7 @@ _ESQUEMA_ERROR_DETALLE = {
 
 
 class ApiTokenScheme(OpenApiAuthenticationExtension):
-    """Documenta el esquema propio ``Authorization: Token <clave>``."""
+    """Document header authentication with an opaque bearer token."""
 
     target_class = "api.authentication.ApiTokenAuthentication"
     name = "TokenAuth"
@@ -112,12 +112,11 @@ class ApiTokenScheme(OpenApiAuthenticationExtension):
 
     def get_security_definition(self, auto_schema):
         return {
-            "type": "apiKey",
-            "in": "header",
-            "name": "Authorization",
+            "type": "http",
+            "scheme": "bearer",
             "description": (
-                "Token de API emitido por `/api/v1/auth/login/`. "
-                "Formato: `Authorization: Token <clave>`."
+                "Opaque API token issued by `/api/v1/auth/login/`. "
+                "The legacy Token authorization scheme remains accepted."
             ),
         }
 

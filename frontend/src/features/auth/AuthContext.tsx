@@ -91,8 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (sesion?.token) {
       await fetch("/api/v1/auth/logout/", {
         method: "POST",
-        headers: { Authorization: `Token ${sesion.token}` },
-        credentials: "same-origin",
+        headers: { Authorization: `Bearer ${sesion.token}` },
+        credentials: "omit",
         keepalive: true,
       }).catch(() => undefined);
     }

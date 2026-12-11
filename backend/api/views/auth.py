@@ -1,15 +1,7 @@
-"""Autenticación y perfil de usuario.
-
-Se mantienen los dos mecanismos del sistema:
-
-- Sesión/cookie de Django (el mismo que usa el sitio HTML y el admin).
-- Token propio de la API, con vencimiento, para clientes desacoplados.
-"""
-from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
-from django.middleware.csrf import get_token
+"""Token-based API sign-in, token revocation, and account profiles."""
+from django.contrib.auth import authenticate
+from django.contrib.auth.models import update_last_login
 from drf_spectacular.utils import extend_schema
-from django.views.decorators.csrf import ensure_csrf_cookie
-from django.utils.decorators import method_decorator
 from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -67,9 +59,8 @@ def _emitir_token(usuario):
     tags=["auth"],
     summary="Registrar una cuenta nueva",
     description=(
-        "Crea un usuario con rol de cliente, inicia sesión y emite un token "
-        "de API con vencimiento. La misma clave puede enviarse después como "
-        "`Authorization: Token <clave>`."
+        "Creates a customer account and returns an expiring API token. "
+        "Use the token in the Authorization header with the Bearer scheme."
     ),
     request=RegistroSerializer,
     responses={201: ESQUEMA_SESION, **errores(400, 429, ejemplos=_EJEMPLOS_ERROR)},
@@ -83,7 +74,7 @@ class RegistroView(APIView):
         serializer = RegistroSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         usuario = serializer.save()
-        login(request, usuario)
+        update_last_login(None, usuario)
         return respuesta_exitosa(
             {
                 "usuario": UsuarioSerializer(usuario, context={"request": request}).data,
@@ -98,8 +89,8 @@ class RegistroView(APIView):
     tags=["auth"],
     summary="Iniciar sesión y obtener token",
     description=(
-        "Verifica credenciales, crea la sesión y devuelve un token de API. "
-        "Tras varios fallos la ruta responde 429 con `demasiadas_solicitudes`."
+        "Verifies credentials and returns an expiring API token. "
+        "Repeated failed attempts are rate-limited."
     ),
     request=LoginSerializer,
     responses={200: ESQUEMA_TOKEN, **errores(400, 401, 429, ejemplos=_EJEMPLOS_ERROR)},
@@ -129,7 +120,7 @@ class LoginView(APIView):
             raise AuthenticationFailed("Usuario o contraseña incorrectos.")
 
         reiniciar_intentos_login(request, username)
-        login(request, usuario)
+        update_last_login(None, usuario)
         return respuesta_exitosa(
             {
                 "usuario": UsuarioSerializer(usuario, context={"request": request}).data,
@@ -143,10 +134,8 @@ class LoginView(APIView):
     tags=["auth"],
     summary="Iniciar sesion administrativa",
     description=(
-        "Autentica exclusivamente cuentas administrativas activas (rol administrador, "
-        "is_staff o is_superuser). Reutiliza el mismo mecanismo de credenciales, token "
-        "con vencimiento, sesion/cookie, throttling y bloqueo por intentos fallidos "
-        "del login general. No revela si la cuenta existe o si tiene privilegios."
+        "Authenticates active administrators and returns an expiring API token. "
+        "Uses the same rate limiting and login lockout as customer sign-in."
     ),
     request=LoginSerializer,
     responses={200: ESQUEMA_TOKEN, **errores(400, 401, 429, ejemplos=_EJEMPLOS_ERROR)},
@@ -177,7 +166,7 @@ class AdminLoginView(APIView):
             raise AuthenticationFailed("Usuario o contraseña incorrectos.")
 
         reiniciar_intentos_login(request, username)
-        login(request, usuario)
+        update_last_login(None, usuario)
         return respuesta_exitosa(
             {
                 "usuario": UsuarioSerializer(usuario, context={"request": request}).data,
@@ -190,7 +179,7 @@ class AdminLoginView(APIView):
 @extend_schema(
     tags=["auth"],
     summary="Cerrar sesión actual",
-    description="Revoca el token usado en la petición y cierra la sesión/cookie.",
+    description="Revokes the API token used for this request.",
     request=None,
     responses={200: ESQUEMA_MENSAJE, **errores(401, 403, ejemplos=_EJEMPLOS_ERROR)},
 )
@@ -201,7 +190,6 @@ class LogoutView(APIView):
         # Revoca solo el token usado en esta petición; no los demás.
         if isinstance(request.auth, Token):
             request.auth.delete()
-        logout(request)
         return respuesta_exitosa(message="Sesión cerrada correctamente.")
 
 
@@ -219,8 +207,6 @@ class TokenRefreshView(APIView):
 
     def post(self, request):
         if not isinstance(request.auth, Token):
-            # El usuario ya está autenticado (sesión/cookie): lo que falta es
-            # un token de API que poder rotar, así que es un error de solicitud.
             raise ValidationError(
                 "Se requiere un token de API vigente para renovarlo."
             )
@@ -233,7 +219,7 @@ class TokenRefreshView(APIView):
 @extend_schema(
     tags=["auth"],
     summary="Cerrar todas las sesiones",
-    description="Revoca todos los tokens del usuario y cierra la sesión actual.",
+    description="Revokes all API tokens issued to the current user.",
     request=None,
     responses={200: ESQUEMA_MENSAJE, **errores(401, ejemplos=_EJEMPLOS_ERROR)},
 )
@@ -244,34 +230,9 @@ class LogoutAllView(APIView):
 
     def post(self, request):
         Token.objects.filter(usuario=request.user).delete()
-        logout(request)
         return respuesta_exitosa(
             message="Sesiones cerradas en todos los dispositivos."
         )
-
-
-@extend_schema(
-    tags=["auth"],
-    summary="Obtener cookie CSRF",
-    description=(
-        "Devuelve el token CSRF y fija la cookie `csrftoken` para clientes que "
-        "autentican con sesión."
-    ),
-    responses={
-        200: {
-            "type": "object",
-            "properties": {"csrfToken": {"type": "string"}},
-        }
-    },
-)
-@method_decorator(ensure_csrf_cookie, name="dispatch")
-class CsrfView(APIView):
-    """Entrega la cookie ``csrftoken`` para clientes que usan sesión."""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        return respuesta_exitosa({"csrfToken": get_token(request)})
 
 
 @extend_schema(
@@ -320,8 +281,7 @@ class MeView(APIView):
     tags=["auth"],
     summary="Cambiar la contraseña propia",
     description=(
-        "Valida la contraseña actual y las reglas de complejidad, y mantiene "
-        "la sesión activa después del cambio."
+        "Validates the current password, updates it, and revokes all API tokens for the user."
     ),
     request=CambioPasswordSerializer,
     responses={200: ESQUEMA_MENSAJE, **errores(400, 401, ejemplos=_EJEMPLOS_ERROR)},
@@ -336,5 +296,4 @@ class CambioPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data["new_password"])
         request.user.save(update_fields=["password"])
-        update_session_auth_hash(request, request.user)
         return respuesta_exitosa(message="Contraseña actualizada correctamente.")

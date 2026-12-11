@@ -117,7 +117,6 @@ MATRIZ = [
     _simple("auth-logout-all", "auth/logout-all/", AUTENTICADO),
     _simple("auth-me", "auth/me/", AUTENTICADO),
     _simple("auth-cambiar-password", "auth/me/password/", AUTENTICADO),
-    _simple("auth-csrf", "auth/csrf/", PUBLICO),
     _simple("carrito", "carrito/", AUTENTICADO, nota="propietario"),
     _simple("carrito-items", "carrito/items/", AUTENTICADO, nota="propietario"),
     _simple(

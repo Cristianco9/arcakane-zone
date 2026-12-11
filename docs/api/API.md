@@ -57,7 +57,7 @@ ejecuta `--check` y pide regenerar el archivo si hay diferencias.
 
 - **Postman:** File → Import → selecciona `docs/api/openapi.yaml` (o arrástralo).
   Se crea una colección con operaciones y ejemplos; define la variable `token` y
-  usa `Authorization: Token {{token}}`. La colección histórica
+  usa `Authorization: Bearer {{token}}`. La colección histórica
   [`Arcakane_Zone.postman_collection.json`](./Arcakane_Zone.postman_collection.json)
   sigue disponible.
 - **Insomnia:** Create → Import file → `docs/api/openapi.yaml`.
@@ -87,26 +87,38 @@ El nivel se controla con `LOG_LEVEL` (`INFO` por defecto).
 
 ## Autenticación y autorización
 
-La API acepta dos mecanismos:
+Protected application endpoints require an expiring opaque API token.
 
-1. **Token propio con vencimiento**
+```http
+Authorization: Bearer <token>
+```
 
-   ```http
-   Authorization: Token <clave>
-   ```
+Login and registration return the token and `expires_at`. The default lifetime
+is seven days and is configurable with `API_TOKEN_TTL_DAYS`. Invalid or expired
+tokens return `401 no_autenticado`. The legacy `Authorization: Token <token>`
+scheme is still accepted for the same tokens.
 
-   La clave se obtiene en `POST /api/v1/auth/login/` o
-   `POST /api/v1/auth/registro/` y se devuelve junto a `expires_at`.
-   Vigencia por defecto: 7 días, configurable con `API_TOKEN_TTL_DAYS`.
-   Un token inexistente o vencido responde `401 no_autenticado`.
-   **Los tokens antiguos de `rest_framework.authtoken` ya no son válidos:** hay
-   que iniciar sesión de nuevo para obtener una clave del modelo propio.
+### Cookie audit
 
-2. **Sesión/cookie de Django**
+API login, registration, refresh, logout, and profile endpoints use the
+existing hashed token store. They do not create a Django session. Cart,
+checkout, order, and invoice endpoints use the same header authentication.
+None of these flows writes a cookie or stores checkout or payment data in one.
+The former `GET /api/v1/auth/csrf/` endpoint was removed. API logout revokes
+API tokens, while the Django web logout closes the separate browser session.
 
-   Es la misma sesión del sitio HTML y del admin. Para peticiones que modifican
-   datos hay que enviar la cookie `csrftoken` en la cabecera `X-CSRFToken`.
-   `GET /api/v1/auth/csrf/` garantiza la creación de la cookie.
+Django's account pages, HTML checkout and admin still need their existing
+session and CSRF middleware. When enabled, the read-only Swagger UI and its schema
+also accept an administrator's Django session so they can be opened directly
+in a browser. That session cannot authorize business API requests.
+
+| Cookie | Why it remains | Scope and lifetime |
+|---|---|---|
+| `sessionid` | Django web login and admin, including enabled administrative API documentation. | Host-only, path `/`, HttpOnly, 14 days by default, Secure outside DEBUG. |
+| `csrftoken` | Django checks the CSRF token on unsafe requests from web and admin forms. | Host-only, path `/`, 52 weeks by default, Secure outside DEBUG. |
+| `messages` | Django's message middleware can carry short-lived status messages across web redirects. | Host-only, path `/`, browser-session lifetime, consumed by the next page that displays messages. |
+
+`SESSION_COOKIE_SAMESITE` and `CSRF_COOKIE_SAMESITE` default to `Lax`.
 
 | Recurso | Acceso |
 |---|---|
@@ -151,7 +163,6 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/auth/logout-all/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/me/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/auth/me/password/` | autenticado | autenticado | autenticado | autenticado |  |
-| `/api/v1/auth/csrf/` | público | público | público | público |  |
 | `/api/v1/carrito/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/carrito/items/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/carrito/items/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
@@ -327,10 +338,9 @@ Django); con `0`, una cabecera falsificada no puede cambiar la clave.
 | `POST` | `/api/v1/auth/registro/` | `username`, `email`, `password`, `password_confirm` y datos opcionales |
 | `POST` | `/api/v1/auth/login/` | `username`, `password` |
 | `POST` | `/api/v1/auth/admin/login/` | `username`, `password` (solo cuentas admin activas) |
-| `POST` | `/api/v1/auth/logout/` | Revoca solo el token de esta sesión y cierra la sesión |
+| `POST` | `/api/v1/auth/logout/` | Revokes the API token used for the request |
 | `POST` | `/api/v1/auth/token/refresh/` | Rota el token vigente; devuelve `token` y `expires_at` |
-| `POST` | `/api/v1/auth/logout-all/` | Revoca todos los tokens del usuario y cierra la sesión |
-| `GET` | `/api/v1/auth/csrf/` | Devuelve `csrfToken` y crea la cookie |
+| `POST` | `/api/v1/auth/logout-all/` | Revokes all API tokens issued to the user |
 | `GET` | `/api/v1/auth/me/` | Perfil del usuario autenticado |
 | `PATCH`/`PUT` | `/api/v1/auth/me/` | Actualiza el perfil |
 | `POST` | `/api/v1/auth/me/password/` | `old_password`, `new_password`, `new_password_confirm` |
@@ -979,7 +989,7 @@ curl -s http://localhost:8000/api/v1/catalogo/videojuegos/?q=zelda
 
 ```bash
 curl -s -X POST http://localhost:8000/api/v1/carrito/confirmar/ \
-  -H "Authorization: Token $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json"
 ```
 

@@ -7,7 +7,7 @@ import { useAuth } from "../../auth/AuthContext";
 async function verifyAccess(token: string, signal: AbortSignal) {
   // Roles exige EsAdministrador, la misma regla que el login administrativo.
   const response = await fetch("/api/v1/roles/?page_size=1", {
-    headers: { Authorization: `Token ${token}`, Accept: "application/json" },
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     credentials: "omit", cache: "no-store", signal,
   });
   if (response.status === 401 || response.status === 403) return response.status;

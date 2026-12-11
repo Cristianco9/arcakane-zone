@@ -34,7 +34,7 @@ beforeEach(() => {
   vi.spyOn(window, "confirm").mockReturnValue(true);
   server.use(
     http.get(rolesURL, () => list([customer, support])),
-    http.get(usersURL, ({ request }) => request.headers.get("Authorization") === "Token test" ? list([ana]) : fail(401, "Sesión inválida")),
+    http.get(usersURL, ({ request }) => request.headers.get("Authorization") === "Bearer test" ? list([ana]) : fail(401, "Sesión inválida")),
     http.get(usersURL + "2/", () => success(ana)),
   );
 });

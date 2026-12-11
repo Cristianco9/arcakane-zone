@@ -54,10 +54,16 @@ export function normalizeOrder(raw: unknown): Order | null {
   };
 }
 
-async function fetchJson(url: string): Promise<unknown> {
+function orderHeaders(token?: string | null) {
+  const headers = new Headers({ Accept: "application/json" });
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return headers;
+}
+
+async function fetchJson(url: string, token?: string | null): Promise<unknown> {
   const res = await fetch(url, {
-    credentials: "include",
-    headers: { Accept: "application/json" },
+    credentials: "omit",
+    headers: orderHeaders(token),
   });
   if (!res.ok) {
     throw new Error(`No se pudieron cargar tus pedidos (HTTP ${res.status}).`);
@@ -66,13 +72,14 @@ async function fetchJson(url: string): Promise<unknown> {
 }
 
 /** Recorre todas las p├íginas del listado de pedidos del usuario. */
-export async function fetchOrders(pageSize = 50): Promise<Order[]> {
+export async function fetchOrders(pageSize = 50, token?: string | null): Promise<Order[]> {
   const orders: Order[] = [];
   let page = 1;
 
   for (;;) {
     const body = await fetchJson(
       `${API_URL}/pedidos/?page=${page}&page_size=${pageSize}`,
+      token,
     );
     const root = asRecord(body) ?? {};
     const data = root.data;
@@ -93,10 +100,10 @@ export async function fetchOrders(pageSize = 50): Promise<Order[]> {
 }
 
 /** Devuelve `null` cuando el pedido no existe o no pertenece al usuario. */
-export async function fetchOrder(id: string | number): Promise<Order | null> {
+export async function fetchOrder(id: string | number, token?: string | null): Promise<Order | null> {
   const res = await fetch(
     `${API_URL}/pedidos/${encodeURIComponent(String(id))}/`,
-    { credentials: "include", headers: { Accept: "application/json" } },
+    { credentials: "omit", headers: orderHeaders(token) },
   );
   if (res.status === 404) return null;
   if (!res.ok) {
@@ -112,11 +119,9 @@ export async function listarPedidos(
   token: string | null,
   signal?: AbortSignal,
 ): Promise<PedidoResumen[]> {
-  const headers = new Headers({ Accept: "application/json" });
-  if (token) headers.set("Authorization", `Token ${token}`);
   const res = await fetch(`${API_URL}/pedidos/`, {
     credentials: "omit",
-    headers,
+    headers: orderHeaders(token),
     signal,
   });
   if (!res.ok) {

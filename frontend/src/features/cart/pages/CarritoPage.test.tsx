@@ -123,7 +123,7 @@ it("submits the reviewed cart once and focuses the pending payment confirmation"
     })),
     http.post("*/api/v1/checkout/", async ({ request }) => {
       submissions++;
-      expect(request.headers.get("Authorization")).toBe("Token customer-token");
+      expect(request.headers.get("Authorization")).toBe("Bearer customer-token");
       expect(await request.json()).toEqual({
         cart_id: 16, revision,
         recipient_name: "Avery Rivera", email: "customer@example.com", phone: "+57 300 555 0123",

@@ -121,7 +121,7 @@ curl -s http://localhost:5173/api/v1/
 # Catálogo público
 curl -s "http://localhost:5173/api/v1/catalogo/videojuegos/?q=zelda"
 
-# Login: devuelve token y también inicia sesión por cookie
+# API login returns an expiring token
 curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
   -H "Content-Type: application/json" \
   -d '{"username":"cliente","password":"secreto"}'
@@ -129,8 +129,7 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
 
 - Respuestas: `{"success": true, "data": ...}`; errores:
   `{"success": false, "error": {"code", "message", "details"}}`.
-- Autenticación: token propio con vencimiento (`Authorization: Token <clave>`)
-  o sesión de Django con `X-CSRFToken`.
+- API authentication uses an expiring token in the `Authorization: Bearer <token>` header.
 - El login/registro devuelve `token` y `expires_at`; usa
   `POST /api/v1/auth/token/refresh/` para rotar la clave y
   `POST /api/v1/auth/logout-all/` para cerrar todas las sesiones.
@@ -166,7 +165,7 @@ curl -s -X POST http://localhost:5173/api/v1/auth/login/ \
 - **Importar:** File → Import en Postman o Create → Import file en Insomnia,
   seleccionando `docs/api/openapi.yaml`; las colecciones no incluyen cuentas ni
   credenciales predeterminadas. Para rutas protegidas define una variable y
-  envía `Authorization: Token {{token}}`. También hay peticiones
+  envía `Authorization: Bearer {{token}}`. También hay peticiones
   listas para VS Code REST Client o IntelliJ HTTP Client en
   [`docs/api/http/`](docs/api/http/README.md), sin credenciales reales.
 

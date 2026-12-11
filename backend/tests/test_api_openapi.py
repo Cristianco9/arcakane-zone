@@ -89,8 +89,9 @@ def test_servidores_y_seguridad_son_deterministas():
         {"url": "https://arkanezone.co", "description": "Producción"},
     ]
     seguridad = esquema["components"]["securitySchemes"]
-    assert seguridad["TokenAuth"]["name"] == "Authorization"
-    assert seguridad["TokenAuth"]["in"] == "header"
+    assert seguridad["TokenAuth"]["type"] == "http"
+    assert seguridad["TokenAuth"]["scheme"] == "bearer"
+    assert "cookieAuth" not in seguridad
     # El webhook no exige TokenAuth: se autentica por firma HMAC. drf-spectacular
     # omite la clave `security` cuando la lista de esquemas está vacía.
     assert esquema["paths"]["/api/v1/pagos/webhook/"]["post"].get("security", []) == []

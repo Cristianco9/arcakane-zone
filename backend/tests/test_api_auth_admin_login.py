@@ -218,14 +218,6 @@ def test_admin_login_token_expirado_y_revocado(db):
 
 
 @pytest.mark.django_db
-def test_admin_login_csrf_endpoint_disponible():
-    client = APIClient()
-    res = client.get("/api/v1/auth/csrf/")
-    assert res.status_code == 200
-    assert "csrfToken" in res.data["data"]
-
-
-@pytest.mark.django_db
 def test_login_general_sigue_funcionando(usuario_cliente):
     client = APIClient()
     res = client.post(
@@ -264,24 +256,11 @@ def test_admin_login_token_expira_según_mecanismo_actual(db):
 
 
 @pytest.mark.django_db
-def test_admin_login_crea_sesion_para_csrf(db):
-    Usuario.objects.create_user(
-        username="admin_csrf",
-        password="pass1234!",
-        email="csrf@test.com",
-        is_staff=True,
-    )
-    client = APIClient()
-    # obtiene csrf cookie
-    csrf = client.get("/api/v1/auth/csrf/")
-    assert csrf.status_code == 200
-    token = csrf.data["data"]["csrfToken"]
-    assert token
-
-    res = _post_login(client, "admin_csrf")
-    assert res.status_code == 200
-
-    # la sesión queda autenticada (mecanismo de sesión/cookie)
-    me = client.get("/api/v1/auth/me/")
-    assert me.status_code == 200
-    assert me.data["data"]["username"] == "admin_csrf"
+def test_admin_api_login_authenticates_without_cookies(usuario_admin):
+    client = APIClient(enforce_csrf_checks=True)
+    response = _post_login(client, usuario_admin.username)
+    assert response.status_code == 200
+    assert not response.cookies
+    assert client.get("/api/v1/auth/me/").status_code == 401
+    token = response.json()["data"]["token"]
+    assert client.get("/api/v1/auth/me/", HTTP_AUTHORIZATION=f"Bearer {token}").status_code == 200

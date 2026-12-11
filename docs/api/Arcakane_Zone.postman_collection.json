@@ -17,11 +17,6 @@
       "type": "string"
     },
     {
-      "key": "csrftoken",
-      "value": "",
-      "type": "string"
-    },
-    {
       "key": "username",
       "value": "",
       "type": "string"
@@ -227,42 +222,6 @@
       "description": "Registro, login, perfil y cambio de contraseña. Termina con el token de admin configurado.",
       "item": [
         {
-          "name": "Obtener CSRF",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/auth/csrf/",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "auth",
-                "csrf",
-                ""
-              ]
-            },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "Crea la cookie csrftoken para clientes que usan sesión. Con token no es necesario."
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status esperado: 200', function () {",
-                  "  pm.expect([200]).to.include(pm.response.code);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "Registrar usuario",
           "request": {
             "method": "POST",
@@ -305,19 +264,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('demo_suffix', Date.now().toString().slice(-6));",
-                  "pm.sendRequest({",
-                  "  url: pm.collectionVariables.get('base_url') + '/auth/csrf/',",
-                  "  method: 'GET'",
-                  "}, function (err, res) {",
-                  "  if (err) { console.error(err); return; }",
-                  "  const body = res.json();",
-                  "  const csrf = body && body.data && body.data.csrfToken;",
-                  "  if (csrf) {",
-                  "    pm.collectionVariables.set('csrftoken', csrf);",
-                  "    pm.request.headers.upsert({ key: 'X-CSRFToken', value: csrf });",
-                  "  }",
-                  "});"
+                  "pm.collectionVariables.set('demo_suffix', Date.now().toString().slice(-6));"
                 ]
               }
             },
@@ -333,7 +280,10 @@
                   "if (body && body.data && body.data.token) {",
                   "  pm.collectionVariables.set('token', body.data.token);",
                   "  console.log('Token guardado en la variable token');",
-                  "}"
+                  "}",
+                  "pm.test('API sign-in does not set cookies', function () {",
+                  "  pm.expect(pm.response.headers.has('Set-Cookie')).to.equal(false);",
+                  "});"
                 ]
               }
             }
@@ -378,26 +328,6 @@
           "response": [],
           "event": [
             {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.sendRequest({",
-                  "  url: pm.collectionVariables.get('base_url') + '/auth/csrf/',",
-                  "  method: 'GET'",
-                  "}, function (err, res) {",
-                  "  if (err) { console.error(err); return; }",
-                  "  const body = res.json();",
-                  "  const csrf = body && body.data && body.data.csrfToken;",
-                  "  if (csrf) {",
-                  "    pm.collectionVariables.set('csrftoken', csrf);",
-                  "    pm.request.headers.upsert({ key: 'X-CSRFToken', value: csrf });",
-                  "  }",
-                  "});"
-                ]
-              }
-            },
-            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -409,7 +339,10 @@
                   "if (body && body.data && body.data.token) {",
                   "  pm.collectionVariables.set('token', body.data.token);",
                   "  console.log('Token guardado en la variable token');",
-                  "}"
+                  "}",
+                  "pm.test('API sign-in does not set cookies', function () {",
+                  "  pm.expect(pm.response.headers.has('Set-Cookie')).to.equal(false);",
+                  "});"
                 ]
               }
             }
@@ -689,26 +622,6 @@
           "response": [],
           "event": [
             {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.sendRequest({",
-                  "  url: pm.collectionVariables.get('base_url') + '/auth/csrf/',",
-                  "  method: 'GET'",
-                  "}, function (err, res) {",
-                  "  if (err) { console.error(err); return; }",
-                  "  const body = res.json();",
-                  "  const csrf = body && body.data && body.data.csrfToken;",
-                  "  if (csrf) {",
-                  "    pm.collectionVariables.set('csrftoken', csrf);",
-                  "    pm.request.headers.upsert({ key: 'X-CSRFToken', value: csrf });",
-                  "  }",
-                  "});"
-                ]
-              }
-            },
-            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -720,7 +633,10 @@
                   "if (body && body.data && body.data.token) {",
                   "  pm.collectionVariables.set('token', body.data.token);",
                   "  console.log('Token guardado en la variable token');",
-                  "}"
+                  "}",
+                  "pm.test('API sign-in does not set cookies', function () {",
+                  "  pm.expect(pm.response.headers.has('Set-Cookie')).to.equal(false);",
+                  "});"
                 ]
               }
             }
@@ -737,7 +653,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -2072,7 +1988,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -2417,7 +2333,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -2659,7 +2575,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -3018,7 +2934,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -3255,7 +3171,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -3341,26 +3257,6 @@
           },
           "response": [],
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.sendRequest({",
-                  "  url: pm.collectionVariables.get('base_url') + '/auth/csrf/',",
-                  "  method: 'GET'",
-                  "}, function (err, res) {",
-                  "  if (err) { console.error(err); return; }",
-                  "  const body = res.json();",
-                  "  const csrf = body && body.data && body.data.csrfToken;",
-                  "  if (csrf) {",
-                  "    pm.collectionVariables.set('csrftoken', csrf);",
-                  "    pm.request.headers.upsert({ key: 'X-CSRFToken', value: csrf });",
-                  "  }",
-                  "});"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
@@ -3580,26 +3476,6 @@
           "response": [],
           "event": [
             {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.sendRequest({",
-                  "  url: pm.collectionVariables.get('base_url') + '/auth/csrf/',",
-                  "  method: 'GET'",
-                  "}, function (err, res) {",
-                  "  if (err) { console.error(err); return; }",
-                  "  const body = res.json();",
-                  "  const csrf = body && body.data && body.data.csrfToken;",
-                  "  if (csrf) {",
-                  "    pm.collectionVariables.set('csrftoken', csrf);",
-                  "    pm.request.headers.upsert({ key: 'X-CSRFToken', value: csrf });",
-                  "  }",
-                  "});"
-                ]
-              }
-            },
-            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -3623,7 +3499,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -3829,7 +3705,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
@@ -3890,7 +3766,7 @@
           },
           {
             "key": "value",
-            "value": "Token {{token}}",
+            "value": "Bearer {{token}}",
             "type": "string"
           },
           {
