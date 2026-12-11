@@ -420,6 +420,9 @@ def _reembolsar_y_reponer(pedido: Pedido, actor, observacion: str) -> None:
             movimiento_compensado=salidas.get(detalle.pk),
         )
 
+    if hasattr(pedido, "checkout_details") and not pedido.pago:
+        return
+
     venta = Venta.objects.filter(pedido_id=pedido.pk).first()
     importe = venta.total if venta is not None else pedido.total
     # Nunca se modifica el intento aprobado: el reembolso es una fila nueva.

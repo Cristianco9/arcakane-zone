@@ -1,4 +1,4 @@
-import { useId, type HTMLInputTypeAttribute } from "react";
+import { useId, type HTMLInputTypeAttribute, type Ref } from "react";
 
 interface TextFieldProps {
   label: string;
@@ -13,6 +13,7 @@ interface TextFieldProps {
   disabled?: boolean;
   maxLength?: number;
   helpText?: string;
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 const CLASE_INPUT =
@@ -35,6 +36,7 @@ export function TextField({
   disabled = false,
   maxLength,
   helpText,
+  inputRef,
 }: TextFieldProps) {
   const reactId = useId();
   const inputId = `campo-${name ?? reactId}`;
@@ -58,6 +60,7 @@ export function TextField({
         )}
       </label>
       <input
+        ref={inputRef}
         id={inputId}
         name={name ?? inputId}
         type={type}
@@ -81,7 +84,7 @@ export function TextField({
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-rose-300">
+        <p id={errorId} className="mt-1.5 text-sm text-rose-300 [.light_&]:text-rose-800">
           {error}
         </p>
       )}
