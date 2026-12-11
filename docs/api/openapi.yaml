@@ -8715,6 +8715,11 @@ components:
         plataforma_snapshot:
           type: string
           readOnly: true
+        sku_snapshot:
+          type: string
+          readOnly: true
+          nullable: true
+          description: SKU captured at checkout confirmation.
         subtotal:
           type: string
           format: decimal
@@ -8734,6 +8739,7 @@ components:
       - oferta_detalle
       - plataforma_snapshot
       - precio_unitario
+      - sku_snapshot
       - subtotal
       - titulo_snapshot
     CarritoItemCreateRequest:
@@ -8998,6 +9004,11 @@ components:
         plataforma_snapshot:
           type: string
           readOnly: true
+        sku_snapshot:
+          type: string
+          readOnly: true
+          nullable: true
+          description: SKU captured at checkout confirmation.
         subtotal:
           type: string
           format: decimal
@@ -9009,6 +9020,7 @@ components:
       - oferta_detalle
       - plataforma_snapshot
       - precio_unitario
+      - sku_snapshot
       - subtotal
       - titulo_snapshot
     EscaparateCache:

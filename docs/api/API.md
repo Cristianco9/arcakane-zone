@@ -636,6 +636,8 @@ La configuración se define con `MERCHANDISING_PERIODO_DIAS`,
 - `201` returns the order reference, total, selected method, and `payment_status: pending`. Retrying the same cart returns the existing order with `200`, including when the first response was lost. Only the owning customer may confirm or replay a cart.
 - `400` returns validation errors under `error.details`. On `409`, request a new review and show the updated items and total before submitting again. Stock and price conflicts include line adjustments under `error.details.ajustes`.
 
+- `GET /api/v1/pedidos/{id}/` returns each confirmed checkout line with its product title, SKU, unit price, quantity, and subtotal as captured on the order. These values are independent of later catalog edits. `sku_snapshot` can be `null` on carts and historical orders whose SKU was never captured.
+
 See [the checkout requests](./http/checkout.http) for the exact payload.
 
 ### Carrito

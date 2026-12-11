@@ -7,7 +7,7 @@ from rest_framework.exceptions import NotFound
 
 from api.exceptions import ErrorDeNegocio
 
-from .models import CheckoutDetails, Pedido
+from .models import CheckoutDetails, DetallePedido, Pedido
 from .services import (
     _descontar_stock_confirmacion,
     cambiar_estado_pedido,
@@ -42,7 +42,12 @@ def submit_checkout(customer, cart_id, revision, details):
             extra={"ajustes": changes},
         )
 
-    _descontar_stock_confirmacion(order, order.detalles.all(), offers, customer)
+    lines = list(order.detalles.order_by("pk"))
+    for line in lines:
+        line.sku_snapshot = offers[line.oferta_id].sku
+    DetallePedido.objects.bulk_update(lines, ["sku_snapshot"])
+
+    _descontar_stock_confirmacion(order, lines, offers, customer)
     checkout = CheckoutDetails.objects.create(order=order, **details)
     order = cambiar_estado_pedido(
         order.pk,
