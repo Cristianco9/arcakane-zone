@@ -35,3 +35,8 @@ Accept: application/json
 GET {{baseUrl}}/pedidos/{{cartId}}/
 Authorization: Token {{token}}
 Accept: application/json
+
+### Download the issued commercial invoice as a PDF attachment.
+GET {{baseUrl}}/pedidos/{{cartId}}/invoice/
+Authorization: Token {{token}}
+Accept: application/pdf

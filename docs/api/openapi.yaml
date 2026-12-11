@@ -5550,6 +5550,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: No autenticado o firma inválida (código `no_autenticado`).
+  /api/v1/pedidos/{id}/invoice/:
+    get:
+      operationId: pedidos_invoice_retrieve
+      description: Downloads the commercial invoice for a confirmed order, accessible
+        to its owner or an administrator. The invoice preserves payment status at
+        issuance.
+      summary: Download the order invoice
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - pedidos
+      security:
+      - TokenAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: Attachment disposition with the invoice filename.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El recurso solicitado no existe.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Se superó el límite de solicitudes.
   /api/v1/pedidos/{id}/:
     get:
       operationId: pedidos_retrieve

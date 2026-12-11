@@ -522,7 +522,9 @@ def envolver_respuestas(result, generator=None, request=None, public=None, **kwa
                             "application/json": {"schema": _esquema_error()}
                         }
                     continue
-                for medio in contenido.values():
+                for media_type, medio in contenido.items():
+                    if media_type != "application/json":
+                        continue
                     esquema = medio.get("schema")
                     if not esquema:
                         continue

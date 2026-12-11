@@ -207,6 +207,14 @@ DEFAULT_FROM_EMAIL = "Arcakane Zone <noreply@arkanezone.co>"
 # Notificaciones opcionales de cambios de estado del pedido (AZ-S2-BE-13).
 PEDIDOS_NOTIFICAR_CAMBIOS = env.bool("PEDIDOS_NOTIFICAR_CAMBIOS", default=False)
 
+INVOICE_SELLER = {
+    "name": env.str("INVOICE_SELLER_NAME", default="Arcakane Zone").strip() or "Arcakane Zone",
+    "tax_id": env.str("INVOICE_SELLER_TAX_ID", default="").strip(),
+    "address": env.str("INVOICE_SELLER_ADDRESS", default="").strip(),
+    "email": env.str("INVOICE_SELLER_EMAIL", default="").strip(),
+    "phone": env.str("INVOICE_SELLER_PHONE", default="").strip(),
+}
+
 # CSRF: permite peticiones desde el dominio de Render en producción.
 CSRF_TRUSTED_ORIGINS = env.list(
     "CSRF_TRUSTED_ORIGINS",

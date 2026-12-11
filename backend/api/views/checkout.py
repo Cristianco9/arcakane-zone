@@ -9,23 +9,13 @@ from rest_framework.views import APIView
 
 from pedidos.checkout import cart_revision, submit_checkout
 from pedidos.models import CheckoutDetails
+from pedidos.payment_options import PAYMENT_METHODS
 from pedidos.services import revalidar_carrito
 
 from ..exceptions import respuesta_exitosa
 from ..schema import errores
 from ..serializers import CarritoSerializer
 from .carrito import _carrito_pendiente, _serializar_carrito
-
-PAYMENT_METHODS = {
-    CheckoutDetails.PaymentMethod.CASH_ON_DELIVERY: {
-        "label": "Pago contra entrega",
-        "instructions": "Paga al recibir el pedido.",
-    },
-    CheckoutDetails.PaymentMethod.BANK_TRANSFER: {
-        "label": "Transferencia bancaria",
-        "instructions": "Contacta a soporte con el número de pedido para recibir las instrucciones de transferencia.",
-    },
-}
 
 
 class CheckoutRequestSerializer(serializers.ModelSerializer):

@@ -506,6 +506,11 @@ def cambiar_estado_pedido(
         actor=actor,
         observacion=observacion or "",
     )
+    if estado_nuevo == "confirmado":
+        from .invoices import get_or_issue_invoice
+
+        get_or_issue_invoice(bloqueado.pk)
+
     from .notificaciones import notificar_cambio_estado
 
     transaction.on_commit(

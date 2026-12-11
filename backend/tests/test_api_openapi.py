@@ -130,6 +130,18 @@ def test_sobre_exitoso_y_error_en_las_operaciones():
     assert error_componente["properties"]["error"]["required"] == ["code", "message"]
 
 
+def test_invoice_success_is_a_pdf_attachment_and_errors_are_json():
+    schema = _generar_esquema()
+    responses = schema["paths"]["/api/v1/pedidos/{id}/invoice/"]["get"]["responses"]
+    assert responses["200"]["content"]["application/pdf"]["schema"] == {
+        "type": "string", "format": "binary",
+    }
+    assert "Content-Disposition" in responses["200"]["headers"]
+    assert responses["404"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/Error",
+    }
+
+
 def test_listados_incluyen_paginacion_real():
     esquema = _generar_esquema()
     pedidos = esquema["paths"]["/api/v1/pedidos/"]["get"]
