@@ -525,6 +525,7 @@ class DetallePedidoSerializer(serializers.ModelSerializer):
             "precio_unitario",
             "titulo_snapshot",
             "plataforma_snapshot",
+            "sku_snapshot",
             "subtotal",
         ]
         read_only_fields = [

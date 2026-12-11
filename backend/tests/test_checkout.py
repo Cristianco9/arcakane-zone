@@ -1,13 +1,16 @@
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from django.db import connection
+from django.urls import reverse
 from rest_framework.test import APIClient
 
 from inventario.models import MovimientoInventarioOfertaVideojuego
 from pagos.models import IntentoPago, Venta
+from pedidos.checkout import submit_checkout
 from pedidos.models import CheckoutDetails
-from pedidos.services import cambiar_estado_pedido
+from pedidos.services import agregar_o_incrementar, cambiar_estado_pedido
 
 URL = "/api/v1/checkout/"
 
@@ -53,6 +56,22 @@ def test_checkout_persists_details_and_replays_without_charging(
         if name not in {"cart_id", "revision"}:
             assert getattr(details, name) == value
     assert client.get(URL).json()["data"]["cart"]["id"] is None
+    order_url = f"/api/v1/pedidos/{pedido_con_item.pk}/"
+    line = client.get(order_url).json()["data"]["detalles"][0]
+    assert line["sku_snapshot"] == oferta.sku
+    assert line["titulo_snapshot"] == oferta.videojuego.titulo
+    assert line["cantidad"] == quantity
+    assert line["precio_unitario"] == f"{oferta.precio_vigente:.2f}"
+    assert line["subtotal"] == confirmation["total"]
+
+    oferta.sku = "UPDATED-SKU"
+    oferta.precio_vigente += 100
+    oferta.save(update_fields=["sku", "precio_vigente"])
+    oferta.videojuego.titulo = "Updated product name"
+    oferta.videojuego.save(update_fields=["titulo"])
+    updated = client.get(order_url).json()["data"]["detalles"][0]
+    for key in ("sku_snapshot", "titulo_snapshot", "cantidad", "precio_unitario", "subtotal"):
+        assert updated[key] == line[key]
     replay = client.post(URL, {**payload, "payment_method": "cash_on_delivery"}, format="json")
     assert replay.status_code == 200
     assert replay.json()["data"] == confirmation
@@ -122,29 +141,103 @@ def test_checkout_surfaces_stock_conflict_without_persisting_order(
     assert not CheckoutDetails.objects.exists()
 
 
+@pytest.mark.django_db
+def test_admin_can_view_confirmed_checkout_without_editing_its_snapshot(
+    client, usuario_admin, usuario_cliente, pedido_con_item,
+):
+    customer = authenticated_client(usuario_cliente)
+    assert customer.post(URL, checkout_payload(customer), format="json").status_code == 201
+    usuario_admin.is_superuser = True
+    usuario_admin.save(update_fields=["is_superuser"])
+    client.force_login(usuario_admin)
+
+    response = client.get(reverse("admin:pedidos_pedido_change", args=[pedido_con_item.pk]))
+    assert response.status_code == 200
+    assert {"cliente", "estado"} <= set(response.context["adminform"].readonly_fields)
+    lines, shipping = response.context["inline_admin_formsets"]
+    assert lines.has_view_permission
+    assert not lines.has_add_permission
+    assert not lines.has_change_permission
+    assert not lines.has_delete_permission
+    assert "sku_snapshot" in lines.readonly_fields
+    assert "street_address" in shipping.readonly_fields
+
+
+@pytest.mark.django_db
+def test_checkout_rolls_back_snapshot_inventory_and_metadata_on_confirmation_failure(
+    usuario_cliente, pedido_con_item, oferta, monkeypatch,
+):
+    payload = checkout_payload(authenticated_client(usuario_cliente))
+    cart_id = payload.pop("cart_id")
+    revision = payload.pop("revision")
+    initial_stock = oferta.stock
+
+    def fail_after_transition(*args, **kwargs):
+        cambiar_estado_pedido(*args, **kwargs)
+        raise RuntimeError("Checkout interrupted after state change")
+
+    monkeypatch.setattr("pedidos.checkout.cambiar_estado_pedido", fail_after_transition)
+    with pytest.raises(RuntimeError, match="Checkout interrupted"):
+        submit_checkout(usuario_cliente, cart_id, revision, payload)
+
+    pedido_con_item.refresh_from_db()
+    oferta.refresh_from_db()
+    assert pedido_con_item.estado_id == "pendiente"
+    assert pedido_con_item.detalles.get().sku_snapshot is None
+    assert oferta.stock == initial_stock
+    assert not CheckoutDetails.objects.filter(order=pedido_con_item).exists()
+    assert not MovimientoInventarioOfertaVideojuego.objects.filter(
+        detalle_pedido__pedido=pedido_con_item,
+    ).exists()
+    assert not pedido_con_item.historial_estados.filter(estado_id="confirmado").exists()
+
+
+def submit_concurrently(*submissions):
+    barrier = threading.Barrier(len(submissions), timeout=5)
+
+    def submit(customer, payload):
+        try:
+            client = authenticated_client(customer)
+            barrier.wait()
+            return client.post(URL, payload, format="json")
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=len(submissions)) as executor:
+        futures = [executor.submit(submit, customer, payload) for customer, payload in submissions]
+        return [future.result(timeout=15) for future in futures]
+
+
 @pytest.mark.skipif(connection.vendor != "postgresql", reason="Requires PostgreSQL row locks.")
 @pytest.mark.django_db(transaction=True)
 def test_concurrent_checkout_replays_the_same_order(usuario_cliente, pedido_con_item, oferta):
     payload = checkout_payload(authenticated_client(usuario_cliente))
-    barrier = threading.Barrier(2, timeout=5)
-    results = []
-
-    def submit():
-        try:
-            client = authenticated_client(usuario_cliente)
-            barrier.wait()
-            results.append(client.post(URL, payload, format="json"))
-        finally:
-            connection.close()
-
-    threads = [threading.Thread(target=submit) for _ in range(2)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(timeout=15)
+    results = submit_concurrently((usuario_cliente, payload), (usuario_cliente, payload))
     assert sorted(response.status_code for response in results) == [200, 201]
     assert {response.json()["data"]["order_id"] for response in results} == {pedido_con_item.pk}
     assert CheckoutDetails.objects.count() == 1
     assert MovimientoInventarioOfertaVideojuego.objects.filter(
         detalle_pedido__pedido=pedido_con_item,
+    ).count() == 1
+
+
+@pytest.mark.skipif(connection.vendor != "postgresql", reason="Requires PostgreSQL row locks.")
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_checkouts_cannot_oversell_the_same_offer(usuario_cliente, usuario_admin, oferta):
+    for customer in (usuario_cliente, usuario_admin):
+        assert agregar_o_incrementar(customer, oferta.pk, oferta.stock)[0]
+    first = checkout_payload(authenticated_client(usuario_cliente))
+    second = checkout_payload(authenticated_client(usuario_admin))
+    results = submit_concurrently((usuario_cliente, first), (usuario_admin, second))
+    winner, loser = sorted(results, key=lambda response: response.status_code)
+
+    assert winner.status_code == 201
+    assert loser.status_code == 409
+    assert loser.json()["error"]["details"]["ajustes"][0]["stock"] == 0
+    oferta.refresh_from_db()
+    assert oferta.stock == 0
+    assert CheckoutDetails.objects.count() == 1
+    assert CheckoutDetails.objects.get().order.detalles.get().sku_snapshot == oferta.sku
+    assert MovimientoInventarioOfertaVideojuego.objects.filter(
+        oferta=oferta, tipo_movimiento__codigo="SALIDA",
     ).count() == 1

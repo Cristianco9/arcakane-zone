@@ -30,3 +30,8 @@ Accept: application/json
   "postal_code": "110111",
   "payment_method": "cash_on_delivery"
 }
+
+### Inspect the persisted order snapshot. The reviewed cart ID is the order reference.
+GET {{baseUrl}}/pedidos/{{cartId}}/
+Authorization: Token {{token}}
+Accept: application/json

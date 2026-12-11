@@ -113,6 +113,13 @@ class DetallePedido(models.Model):
     precio_unitario = models.DecimalField(max_digits=10, decimal_places=2)
     titulo_snapshot = models.CharField(max_length=200)
     plataforma_snapshot = models.CharField(max_length=100)
+    sku_snapshot = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="SKU captured at checkout confirmation.",
+    )
 
     class Meta:
         verbose_name = "Detalle de pedido"
