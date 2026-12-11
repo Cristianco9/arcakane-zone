@@ -1,4 +1,4 @@
-"""Autenticación por token propio de la API, con vencimiento."""
+"""Authenticate API requests using expiring opaque tokens."""
 from django.utils import timezone
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import NotAuthenticated
@@ -7,22 +7,16 @@ from .models import Token
 
 
 class ApiTokenAuthentication(BaseAuthentication):
-    """Mismo encabezado ``Authorization: Token <clave>`` de siempre.
+    """Accept Bearer and preserve the legacy Token authorization scheme."""
 
-    Un token inexistente, vencido o de un usuario inactivo se rechaza con
-    ``NotAuthenticated`` (401, ``no_autenticado``). La consulta trae el usuario
-    con ``select_related`` para evitar N+1 en las vistas que lo serializan.
-    """
-
-    keyword = b"Token"
+    schemes = {b"bearer", b"token"}
 
     def authenticate_header(self, request):
-        """Indica a DRF que debe responder 401 (no 403) cuando falte token."""
-        return "Token"
+        return "Bearer"
 
     def authenticate(self, request):
         cabecera = get_authorization_header(request).split()
-        if not cabecera or cabecera[0].lower() != self.keyword.lower():
+        if not cabecera or cabecera[0].lower() not in self.schemes:
             return None
         if len(cabecera) == 1:
             raise NotAuthenticated("Falta la clave del token.")

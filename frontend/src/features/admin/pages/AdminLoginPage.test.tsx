@@ -42,7 +42,7 @@ beforeEach(() => {
   localStorage.clear();
   server.use(
     http.get("*/api/v1/roles/", ({ request }) => HttpResponse.json(
-      { success: true, data: [] }, { status: request.headers.get("Authorization") === "Token token-prueba" ? 200 : 401 },
+      { success: true, data: [] }, { status: request.headers.get("Authorization") === "Bearer token-prueba" ? 200 : 401 },
     )),
     http.get("*/api/v1/reportes/ventas/", () => HttpResponse.json({ success: true, data: {} })),
     http.post("*/api/v1/auth/admin/login/", () => HttpResponse.json({ success: true, data: session })),
@@ -75,7 +75,7 @@ it("retoma ventas, revoca el token y bloquea Atrás después del cierre", async 
   await user.click(screen.getByRole("button", { name: "Entrar al panel" }));
   await screen.findByRole("heading", { name: "Informe de ventas" });
   await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
-  await waitFor(() => expect(logout).toHaveBeenCalledWith("Token token-prueba"));
+  await waitFor(() => expect(logout).toHaveBeenCalledWith("Bearer token-prueba"));
   expect(localStorage.getItem(key)).toBeNull();
   await act(() => router.navigate(-1));
   await screen.findByRole("heading", { name: "Acceso administrativo" });

@@ -65,7 +65,6 @@ class ApiRootView(APIView):
                 "logout": url("auth-logout"),
                 "perfil": url("auth-me"),
                 "cambiar_password": url("auth-cambiar-password"),
-                "csrf": url("auth-csrf"),
                 "usuarios": url("usuario-list"),
                 "roles": url("rol-list"),
             },

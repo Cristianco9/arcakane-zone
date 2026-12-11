@@ -1,14 +1,5 @@
-/**
- * Cliente HTTP común para la API versionada de Arcakane Zone.
- *
- * El backend responde con el sobre `{ success, data }` y los errores con
- * `{ success: false, error }`. Aquí se normaliza ese contrato, se adjunta el
- * token de sesión y se cubre la alternativa de autenticación por cookie con
- * el token CSRF que exige Django.
- */
-
+/** Shared HTTP client for the token-authenticated API. */
 const API_ROOT = "/api/v1";
-const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "TRACE"]);
 
 export interface ApiEnvelopeError {
   code?: string;
@@ -78,28 +69,6 @@ function extraerError(error: unknown): ApiEnvelopeError {
   };
 }
 
-function getCookie(name: string): string | null {
-  if (typeof document === "undefined") {
-    return null;
-  }
-  const prefix = `${name}=`;
-  const cookie = document.cookie
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix));
-  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null;
-}
-
-async function ensureCsrfCookie(): Promise<void> {
-  if (getCookie("csrftoken")) {
-    return;
-  }
-  await fetch(`${API_ROOT}/auth/csrf/`, {
-    method: "GET",
-    credentials: "same-origin",
-  });
-}
-
 async function parseBody(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) {
@@ -112,13 +81,7 @@ async function parseBody(response: Response): Promise<unknown> {
   }
 }
 
-/**
- * Ejecuta una petición contra `/api/v1` y devuelve el contenido de `data`.
- *
- * - `path` debe comenzar por `/` (por ejemplo `/auth/me/`).
- * - `token` es el token de DRF guardado en la sesión; si no se envía, se
- *   intenta la autenticación por cookie y se añade el token CSRF.
- */
+/** Unwraps a JSON response from the API. */
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -133,13 +96,7 @@ export async function apiRequest<T>(
   }
 
   if (options.token) {
-    headers.set("Authorization", `Token ${options.token}`);
-  } else if (!SAFE_METHODS.has(method)) {
-    await ensureCsrfCookie();
-    const csrfToken = getCookie("csrftoken");
-    if (csrfToken) {
-      headers.set("X-CSRFToken", csrfToken);
-    }
+    headers.set("Authorization", `Bearer ${options.token}`);
   }
 
   let response: Response;
@@ -148,7 +105,7 @@ export async function apiRequest<T>(
       method,
       headers,
       body: body ?? undefined,
-      credentials: "same-origin",
+      credentials: "omit",
       signal: options.signal,
     });
   } catch (error) {

@@ -42,8 +42,7 @@ export async function iniciarSesionAdmin(payload: LoginPayload, signal?: AbortSi
 
 async function login(endpoint: "login" | "admin/login", payload: LoginPayload, signal?: AbortSignal) {
   const res = await fetch(`${API_BASE}/auth/${endpoint}/`, {
-    // El portal administrativo utiliza el token, incluso si hay una cookie comercial.
-    credentials: endpoint === "admin/login" ? "omit" : "same-origin",
+    credentials: "omit",
     method: "POST",
     headers: {
       Accept: "application/json",

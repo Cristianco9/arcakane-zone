@@ -294,8 +294,7 @@ PostgreSQL, donde solo se omiten con `skipif` explícito las dos pruebas de
 - **Salud:** `GET /api/v1/health/` (*liveness*) y `GET /api/v1/health/ready/` (*readiness*, consulta la BD y responde `503` si falla).
 - **Trazabilidad:** cada respuesta `/api/` devuelve `X-Request-ID` (se acepta la cabecera del cliente); el mismo valor se incluye en los logs JSON de producción y en los errores `500`.
 - **Carrito:** `GET /carrito/` sincroniza precios y devuelve `advertencias` (`precio_cambiado`, `sin_stock`, `no_disponible`); el pago responde `409` con `error.details.ajustes` si el carrito cambió después de esa consulta.
-- **Autenticación:** token propio con vencimiento
-  (`Authorization: Token <clave>`) o sesión de Django con `X-CSRFToken`.
+- **API authentication:** expiring opaque tokens use `Authorization: Bearer <token>`. See the [API cookie audit](../docs/api/API.md#cookie-audit) for web and admin exceptions.
   Login y registro devuelven `token` y `expires_at`; existen
   `POST /api/v1/auth/token/refresh/` y `POST /api/v1/auth/logout-all/`.
   Los tokens antiguos de DRF ya no autentican: vuelve a iniciar sesión.

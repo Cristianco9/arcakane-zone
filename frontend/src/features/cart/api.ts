@@ -115,7 +115,7 @@ export function normalizeCart(raw: unknown): Cart {
 
 function headers(token?: string | null) {
   const result = new Headers({ Accept: "application/json" });
-  if (token) result.set("Authorization", `Token ${token}`);
+  if (token) result.set("Authorization", `Bearer ${token}`);
   return result;
 }
 
@@ -179,7 +179,7 @@ export async function addToCart(
     requestHeaders.set("Content-Type", "application/json");
     res = await fetch(`${API_URL}/carrito/items/`, {
       method: "POST",
-      credentials: "include",
+      credentials: "omit",
       headers: requestHeaders,
       body: JSON.stringify({ oferta: offerId, cantidad: quantity }),
     });

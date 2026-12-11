@@ -40,6 +40,9 @@ def _login(cliente=None, password="pass1234!"):
         {"username": "cliente_test", "password": password},
         format="json",
     )
+    if respuesta.status_code == 200:
+        token = respuesta.json()["data"]["token"]
+        cliente.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
     return respuesta, cliente
 
 
@@ -243,10 +246,12 @@ def test_rehash_automatico_al_login_no_invalida_el_token_emitido(usuario_cliente
     assert cliente.get(ME_URL).status_code == 200
 
 
-def test_la_sesion_por_cookie_sigue_funcionando(usuario_cliente):
-    respuesta, cliente = _login()
-    assert respuesta.status_code == 200
-    assert cliente.get(ME_URL).status_code == 200
+@pytest.mark.parametrize("scheme", ["Bearer", "Token"])
+def test_existing_opaque_tokens_support_both_authorization_schemes(usuario_cliente, scheme):
+    _, token = Token.emitir(usuario_cliente)
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"{scheme} {token}")
+    assert client.get(ME_URL).status_code == 200
 
 
 def test_en_base_de_datos_solo_guarda_el_hash(usuario_cliente):

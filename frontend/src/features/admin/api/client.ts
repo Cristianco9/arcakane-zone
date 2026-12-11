@@ -48,7 +48,7 @@ export async function requestAdmin(
   for (const [key, value] of Object.entries(options.params ?? {})) {
     if (value) url.searchParams.set(key, value);
   }
-  const headers = new Headers({ Accept: "application/json", Authorization: `Token ${token}` });
+  const headers = new Headers({ Accept: "application/json", Authorization: `Bearer ${token}` });
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
   const res = await fetch(url, {
     method: options.method, headers, body: JSON.stringify(options.body),

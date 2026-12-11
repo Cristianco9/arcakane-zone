@@ -12,10 +12,10 @@ import { fetchOrders } from "../api";
 import { estadoPedido, formatDateTime } from "../estados";
 
 export function OrdersPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const orders = useQuery({
-    queryKey: ["pedidos"],
-    queryFn: () => fetchOrders(),
+    queryKey: ["pedidos", user?.id],
+    queryFn: () => fetchOrders(50, token),
     enabled: Boolean(user),
   });
 

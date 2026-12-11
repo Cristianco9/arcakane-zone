@@ -25,11 +25,11 @@ Content-Type: application/json
 
 ### 2. Usuarios (filtros q, rol, activo, ordering)
 GET {{baseUrl}}/usuarios/?page=1&page_size=5
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 3. Crear usuario (opcional: roles es una lista de IDs)
 POST {{baseUrl}}/usuarios/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -42,28 +42,28 @@ Content-Type: application/json
 
 ### 4. Detalle de usuario y auditoría
 GET {{baseUrl}}/usuarios/{{usuarioId}}/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 5. Auditoría de ese usuario
 GET {{baseUrl}}/usuarios/{{usuarioId}}/auditoria/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 6. Roles
 GET {{baseUrl}}/roles/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 7. Libro mayor de inventario (filtros oferta, tipo, motivo, desde, hasta)
 GET {{baseUrl}}/inventario/movimientos/?page=1&page_size=5
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 8. Trazabilidad de una oferta
 GET {{baseUrl}}/catalogo/ofertas/{{ofertaId}}/movimientos/?page=1&page_size=5
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 9. Ajuste manual de stock (destructivo: positivo suma, negativo resta)
 # Repetir la misma Idempotency-Key no aplica dos veces el ajuste.
 POST {{baseUrl}}/inventario/ajustes/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 Idempotency-Key: demo-ajuste-{{ofertaId}}-1
 
@@ -76,24 +76,24 @@ Idempotency-Key: demo-ajuste-{{ofertaId}}-1
 
 ### 10. Dashboard
 GET {{baseUrl}}/reportes/dashboard/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 11. Reporte de ventas (filtros desde, hasta, cliente)
 GET {{baseUrl}}/reportes/ventas/?page=1&page_size=5
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 12. Reporte de inventario
 GET {{baseUrl}}/reportes/inventario/?filtro=bajo_stock&page=1&page_size=5
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 13. Ventas registradas
 GET {{baseUrl}}/ventas/?page=1&page_size=5
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 ### 14. Transición administrativa (destructivo: solo rutas permitidas)
 # { "estado": "cancelado", ... } es válido desde "pagado"; devuelve 409 si no lo es.
 POST {{baseUrl}}/pedidos/{{pedidoId}}/transicion/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -104,7 +104,7 @@ Content-Type: application/json
 ### Alta integral de un videojuego con dos ofertas
 # Usa IDs de catálogos activos. Repite la solicitud con la misma clave para obtener 200.
 POST {{baseUrl}}/catalogo/videojuegos/registro-integral/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 Idempotency-Key: demo-alta-jardines
 
@@ -120,7 +120,7 @@ Idempotency-Key: demo-alta-jardines
 
 ### Alta integral de una ficha sin ofertas
 POST {{baseUrl}}/catalogo/videojuegos/registro-integral/
-Authorization: Token {{adminToken}}
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 Idempotency-Key: demo-alta-orbita
 

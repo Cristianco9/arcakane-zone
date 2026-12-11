@@ -29,15 +29,15 @@ Content-Type: application/json
 
 ### 3. Listar contactos (propios; administración/soporte ve todos)
 GET {{baseUrl}}/soporte/contactos/?page=1&page_size=5
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 4. Ver un contacto
 GET {{baseUrl}}/soporte/contactos/{{contactoId}}/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 5. Marcar como atendido (solo administración/soporte)
 PATCH {{baseUrl}}/soporte/contactos/{{contactoId}}/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -46,4 +46,4 @@ Content-Type: application/json
 
 ### 6. Eliminar contacto (destructivo: propietario o administración)
 DELETE {{baseUrl}}/soporte/contactos/{{contactoId}}/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}

@@ -15,15 +15,15 @@ interface ConfirmationState {
 }
 
 export function OrderDetailPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const confirmado =
     (location.state as ConfirmationState | null)?.confirmado === true;
 
   const order = useQuery({
-    queryKey: ["pedido", id],
-    queryFn: () => fetchOrder(id ?? ""),
+    queryKey: ["pedido", user?.id, id],
+    queryFn: () => fetchOrder(id ?? "", token),
     enabled: Boolean(user) && Boolean(id),
   });
 

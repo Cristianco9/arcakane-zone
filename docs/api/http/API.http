@@ -36,7 +36,7 @@ Content-Type: application/json
 
 ### 3. Perfil autenticado
 GET {{baseUrl}}/auth/me/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 4. Catálogo público (paginado)
 GET {{baseUrl}}/catalogo/videojuegos/?q=zelda&page=1&page_size=5
@@ -48,11 +48,11 @@ Accept: application/json
 
 ### 6. Carrito: data.id es el pedido; data.detalles[0].id es la línea
 GET {{baseUrl}}/carrito/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 7. Agregar una oferta al carrito
 POST {{baseUrl}}/carrito/items/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -62,11 +62,11 @@ Content-Type: application/json
 
 ### 8. Ver la línea añadida (tras actualizar @itemId)
 GET {{baseUrl}}/carrito/items/{{itemId}}/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 9. Replace the line quantity with a positive integer
 PATCH {{baseUrl}}/carrito/items/{{itemId}}/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -75,7 +75,7 @@ Content-Type: application/json
 
 ### 10. Pagos externos deshabilitados: respuesta 410 pago_no_disponible
 POST {{baseUrl}}/pagos/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -84,27 +84,27 @@ Content-Type: application/json
 
 ### 11. Confirmar la compra desde el carrito
 POST {{baseUrl}}/carrito/confirmar/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 12. Detalle del pedido
 GET {{baseUrl}}/pedidos/{{pedidoId}}/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 13. Historial de estados
 GET {{baseUrl}}/pedidos/{{pedidoId}}/historial/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 14. Listado paginado de pedidos
 GET {{baseUrl}}/pedidos/?page=1&page_size=5
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 15. Webhook deshabilitado: respuesta 410 pago_no_disponible
 POST {{baseUrl}}/pagos/webhook/
 
 ### 16. Rotar el token (opcional: la clave anterior deja de valer)
 POST {{baseUrl}}/auth/token/refresh/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}
 
 ### 17. Cerrar la sesión actual (opcional: revoca el token usado)
 POST {{baseUrl}}/auth/logout/
-Authorization: Token {{token}}
+Authorization: Bearer {{token}}

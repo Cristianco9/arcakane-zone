@@ -32,8 +32,7 @@ REST Client sin configuración adicional.
 
 ## Autenticación y firma
 
-- Token propio: `Authorization: Token <clave>` (cabecera ya incluida en las
-  peticiones protegidas). La sesión/cookie de Django también es válida.
+- Protected application requests use `Authorization: Bearer <token>`. The Django web session is separate.
 - Los endpoints de pagos y webhook responden `410 pago_no_disponible`. Para
   terminar una compra utiliza `POST /carrito/confirmar/`.
 

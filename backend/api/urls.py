@@ -12,7 +12,6 @@ from rest_framework.routers import SimpleRouter
 from .views.auth import (
     AdminLoginView,
     CambioPasswordView,
-    CsrfView,
     LoginView,
     LogoutAllView,
     LogoutView,
@@ -113,7 +112,6 @@ urlpatterns = [
         CambioPasswordView.as_view(),
         name="auth-cambiar-password",
     ),
-    path("auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
     # Carrito
     path("carrito/", CarritoView.as_view(), name="carrito"),
     path("carrito/items/", CarritoItemsView.as_view(), name="carrito-items"),
