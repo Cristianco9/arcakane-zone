@@ -202,7 +202,7 @@ export function useEscaparate() {
     queryFn: async ({ signal }) => {
       const params = "limite_destacados=5&limite_novedades=5&limite_ofertas=0";
       const response = await fetch(`${API_URL}/catalogo/escaparate/?${params}`, {
-        signal, headers: { Accept: "application/json" },
+        signal, headers: { Accept: "application/json" }, credentials: "omit",
       });
       if (!response.ok) throw new Error(`No se pudo cargar el escaparate (${response.status}).`);
       return escaparate.parse(await response.json()).data;

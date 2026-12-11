@@ -81,11 +81,6 @@ async function parseBody(response: Response): Promise<unknown> {
   }
 }
 
-/** Unwraps a JSON response from the API. */
-export async function apiRequest<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
 async function request(path: string, options: RequestOptions, accept: string): Promise<Response> {
   const method = (options.method ?? "GET").toUpperCase();
   const headers = new Headers(options.headers);
@@ -129,13 +124,7 @@ function requestError(response: Response, payload: unknown): ApiError {
   );
 }
 
-/**
- * Ejecuta una petición contra `/api/v1` y devuelve el contenido de `data`.
- *
- * - `path` debe comenzar por `/` (por ejemplo `/auth/me/`).
- * - `token` es el token de DRF guardado en la sesión; si no se envía, se
- *   intenta la autenticación por cookie y se añade el token CSRF.
- */
+/** Unwraps a JSON response from the token-authenticated API. */
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},

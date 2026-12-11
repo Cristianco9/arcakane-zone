@@ -38,15 +38,17 @@ it("shows metadata and payment status before downloading the authenticated PDF",
   const pdfReady = new Promise<void>((resolve) => { releasePdf = resolve; });
   const save = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   let downloads = 0;
+  const writeCookies = vi.spyOn(document, "cookie", "set");
+  const fetchRequests = vi.spyOn(globalThis, "fetch");
   server.use(
     http.get(metadataEndpoint, async ({ request }) => {
-      expect(request.headers.get("Authorization")).toBe("Token customer-token");
+      expect(request.headers.get("Authorization")).toBe("Bearer customer-token");
       await metadataReady;
       return respondWithInvoice();
     }),
     http.get(downloadEndpoint, async ({ request }) => {
       downloads++;
-      expect(request.headers.get("Authorization")).toBe("Token customer-token");
+      expect(request.headers.get("Authorization")).toBe("Bearer customer-token");
       expect(request.headers.get("Accept")).toBe("application/pdf");
       await pdfReady;
       return new HttpResponse("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } });
@@ -72,6 +74,13 @@ it("shows metadata and payment status before downloading the authenticated PDF",
   expect(downloads).toBe(1);
   expect(save).toHaveBeenCalledTimes(1);
   expect(save.mock.instances[0]).toHaveAttribute("download", "factura-AZ-00000036.pdf");
+  const path = `/api/v1/pedidos/${orderId}/invoice/`;
+  for (const endpoint of [path, `${path}metadata/`]) {
+    expect(fetchRequests).toHaveBeenCalledWith(endpoint, expect.objectContaining({
+      method: "GET", credentials: "omit",
+    }));
+  }
+  expect(writeCookies).not.toHaveBeenCalled();
 });
 
 it.each([
@@ -172,7 +181,7 @@ function InvoiceWithAccountSwitch() {
 it("does not expose cached invoice data when changing accounts", async () => {
   const user = userEvent.setup();
   server.use(http.get(metadataEndpoint, ({ request }) => (
-    request.headers.get("Authorization") === "Token customer-token"
+    request.headers.get("Authorization") === "Bearer customer-token"
       ? respondWithInvoice()
       : new HttpResponse(null, { status: 404 })
   )));

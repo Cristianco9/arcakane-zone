@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { routes } from "@/app/routes";
@@ -102,17 +102,10 @@ const items: ItemMenu[] = [
 export function CuentaLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [cerrandoSesion, setCerrandoSesion] = useState(false);
-
-  const cerrarSesion = async (): Promise<void> => {
-    setCerrandoSesion(true);
-    try {
-      await logout();
-    } finally {
-      setCerrandoSesion(false);
-      navigate(routes.login, { replace: true });
-    }
-  };
+  function signOut(): void {
+    void logout();
+    navigate(routes.login, { replace: true });
+  }
 
   const nombre = [user?.first_name, user?.last_name]
     .filter(Boolean)
@@ -150,13 +143,12 @@ export function CuentaLayout() {
               <li className="ml-1 shrink-0 lg:ml-0 lg:mt-2 lg:w-full lg:border-t lg:border-white/10 lg:pt-2">
                 <button
                   type="button"
-                  onClick={() => void cerrarSesion()}
-                  disabled={cerrandoSesion}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none lg:justify-start"
+                  onClick={signOut}
+                  className="flex w-full items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900 motion-reduce:transition-none lg:justify-start"
                 >
                   <IconoSalir />
                   <span className="whitespace-nowrap">
-                    {cerrandoSesion ? "Cerrando sesión…" : "Cerrar sesión"}
+                    Cerrar sesión
                   </span>
                 </button>
               </li>

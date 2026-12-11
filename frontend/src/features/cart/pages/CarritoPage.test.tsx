@@ -2,11 +2,13 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router-dom";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { renderHome } from "@/test/renderHome";
 import { server } from "@/test/server";
 import { CarritoPage } from "./CarritoPage";
 import { CheckoutPage } from "./CheckoutPage";
+
+afterEach(() => vi.restoreAllMocks());
 
 const revision = "a".repeat(64);
 const paymentOption = {
@@ -115,6 +117,8 @@ it("submits the reviewed cart once and focuses the pending payment confirmation"
   let release = () => {};
   const responseReady = new Promise<void>((resolve) => { release = resolve; });
   let submissions = 0;
+  const writeCookies = vi.spyOn(document, "cookie", "set");
+  const fetchRequests = vi.spyOn(globalThis, "fetch");
   server.use(
     http.get("*/api/v1/checkout/", () => reviewResponse()),
     http.get("*/api/v1/pedidos/16/invoice/metadata/", () => HttpResponse.json({
@@ -150,6 +154,10 @@ it("submits the reviewed cart once and focuses the pending payment confirmation"
   expect(await screen.findByRole("button", { name: "Descargar PDF" })).toBeVisible();
   expect(screen.getByText("AZ-00000073")).toBeVisible();
   expect(submissions).toBe(1);
+  expect(fetchRequests).toHaveBeenCalledWith("/api/v1/checkout/", expect.objectContaining({
+    method: "POST", credentials: "omit",
+  }));
+  expect(writeCookies).not.toHaveBeenCalled();
 });
 
 it("preserves shipping on stock conflicts and blocks confirmation after refreshing", async () => {

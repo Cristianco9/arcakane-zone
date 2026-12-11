@@ -202,7 +202,7 @@ function mapToProduct(raw: unknown, index: number): Product {
 }
 
 async function fetchJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  const res = await fetch(url, { headers: { Accept: "application/json" }, credentials: "omit" });
   if (!res.ok) throw new Error(`Error ${res.status} al cargar ${url}`);
   return res.json() as Promise<unknown>;
 }

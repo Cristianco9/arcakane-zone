@@ -76,9 +76,9 @@ describe("CuentaLayout", () => {
     expect(screen.getByText("Contenido del perfil")).toBeInTheDocument();
   });
 
-  it("cierra la sesión con la API y redirige al inicio de sesión", async () => {
+  it("navigates to login without waiting for token revocation", async () => {
     const user = userEvent.setup();
-    const logout = vi.fn().mockResolvedValue(undefined);
+    const logout = vi.fn(() => new Promise<void>(() => {}));
     renderLayout(logout);
 
     await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
