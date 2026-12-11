@@ -14,9 +14,8 @@ export function ConsentBanner() {
     >
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
-          Usamos un identificador anónimo en tu navegador para medir el uso del
-          sitio. Puedes aceptarlo o rechazarlo, y cambiarlo después desde tu
-          perfil.
+          Puedes aceptar o rechazar las métricas anónimas del sitio. Tu elección
+          se guarda en este navegador.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button

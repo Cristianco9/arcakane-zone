@@ -63,7 +63,7 @@ en el Compose ni en el Dockerfile.
 El frontend llama a rutas relativas bajo `/api/v1/...`:
 
 ```ts
-const respuesta = await fetch("/api/v1/health/");
+const respuesta = await fetch("/api/v1/health/", { credentials: "omit" });
 ```
 
 - Desarrollo: Vite reenvía `/api/v1/...` a `http://backend:8000/api/v1/...` y
@@ -90,6 +90,25 @@ cada título tiene la suya. Si la URL no responde, se sustituye por
 `src/assets/covers/catalog-placeholder.svg` mediante `alFallarPortada`.
 
 Contrato completo: [`docs/api/API.md`](../docs/api/API.md).
+
+## Frontend cookie audit
+
+Storefront and admin API requests omit browser credentials. Protected operations
+use the existing expiring opaque token in the `Authorization: Bearer` header.
+Login, checkout, and invoice downloads do not read or set application cookies.
+
+The former analytics cookie `arkane_anon_id` was host-only with path `/`. No
+frontend API request consumed its value. The SPA keeps the existing metrics
+preference in local storage and no longer creates an anonymous identifier.
+On logout, it clears the local authentication record immediately and expires
+only that obsolete cookie on the current host. The server token revocation is
+attempted separately so a network failure does not leave the user signed in
+locally. Django's web session, CSRF, and message cookies retain their web and
+admin behavior. The [backend cookie audit](../docs/api/API.md#cookie-audit)
+describes their scope and lifetime.
+
+Cookie packages in the lockfile are transitive dependencies of React Router and
+the test tooling. The application has no direct cookie library.
 
 ## Desarrollo local sin Docker
 

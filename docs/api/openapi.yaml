@@ -5510,7 +5510,6 @@ paths:
       - pedidos
       security:
       - TokenAuth: []
-      - cookieAuth: []
       responses:
         '200':
           content:

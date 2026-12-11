@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ANON_COOKIE_NAME, METRICS_CONSENT_KEY, readAnonId } from "./consent";
+import { METRICS_CONSENT_KEY } from "./consent";
 import { PreferencesProvider, usePreferences } from "./PreferencesContext";
 import { PREFERENCES_STORAGE_KEY } from "./storage";
 
@@ -67,13 +67,6 @@ function renderProbe() {
   );
 }
 
-function limpiarCookies() {
-  for (const parte of document.cookie.split(";")) {
-    const nombre = parte.split("=")[0]?.trim();
-    if (nombre) document.cookie = `${nombre}=; path=/; max-age=0`;
-  }
-}
-
 function guardados(): Record<string, unknown> {
   return JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY) ?? "{}") as Record<
     string,
@@ -84,7 +77,6 @@ function guardados(): Record<string, unknown> {
 describe("PreferencesProvider", () => {
   beforeEach(() => {
     localStorage.clear();
-    limpiarCookies();
   });
 
   afterEach(() => {
@@ -131,30 +123,30 @@ describe("PreferencesProvider", () => {
     });
   });
 
-  it("aceptar crea la cookie anónima y rechazar la elimina", async () => {
+  it("persists consent changes without reading or writing cookies", async () => {
     const user = userEvent.setup();
+    const readCookies = vi.spyOn(document, "cookie", "get");
+    const writeCookies = vi.spyOn(document, "cookie", "set");
     renderProbe();
-
-    expect(readAnonId()).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "aceptar" }));
-
     expect(localStorage.getItem(METRICS_CONSENT_KEY)).toBe("granted");
-    expect(readAnonId()).toMatch(/^[a-f0-9]{32}$/);
 
     await user.click(screen.getByRole("button", { name: "rechazar" }));
-
     expect(localStorage.getItem(METRICS_CONSENT_KEY)).toBe("denied");
-    expect(readAnonId()).toBeNull();
+    expect(readCookies).not.toHaveBeenCalled();
+    expect(writeCookies).not.toHaveBeenCalled();
   });
 
-  it("conserva la cookie anónima existente si ya dio su consentimiento", () => {
-    const existente = "a".repeat(32);
+  it("restores a saved consent decision without accessing cookies", () => {
     localStorage.setItem(METRICS_CONSENT_KEY, "granted");
-    document.cookie = `${ANON_COOKIE_NAME}=${existente}; path=/`;
+    const readCookies = vi.spyOn(document, "cookie", "get");
+    const writeCookies = vi.spyOn(document, "cookie", "set");
     renderProbe();
 
-    expect(readAnonId()).toBe(existente);
+    expect(screen.getByTestId("consent")).toHaveTextContent("granted");
+    expect(readCookies).not.toHaveBeenCalled();
+    expect(writeCookies).not.toHaveBeenCalled();
   });
 
   it("limpia el contexto guardado", async () => {

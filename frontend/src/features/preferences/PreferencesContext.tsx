@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  aplicarConsentimiento,
   readConsent,
   writeConsent,
   type MetricConsent,
@@ -68,10 +67,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     writeContext(context);
   }, [context]);
-
-  useEffect(() => {
-    aplicarConsentimiento(consent);
-  }, [consent]);
 
   const registrarRuta = useCallback((ruta: string) => {
     setContext((prev) =>

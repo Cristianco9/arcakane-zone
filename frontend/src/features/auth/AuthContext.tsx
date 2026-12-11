@@ -59,6 +59,16 @@ function writeStoredSession(sesion: StoredSession | null): void {
   }
 }
 
+function expireLegacyAppCookie(): void {
+  try {
+    // The retired analytics cookie was host-only and always used the root path.
+    const secure = document.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `arkane_anon_id=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  } catch {
+    // Browser cookie restrictions must not prevent local sign-out.
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [sesion, setSesion] = useState<StoredSession | null>(() =>
     readStoredSession(),
@@ -88,15 +98,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    if (sesion?.token) {
+    const token = sesion?.token;
+    clearSession();
+    expireLegacyAppCookie();
+
+    if (token) {
       await fetch("/api/v1/auth/logout/", {
         method: "POST",
-        headers: { Authorization: `Bearer ${sesion.token}` },
+        headers: { Authorization: `Bearer ${token}` },
         credentials: "omit",
         keepalive: true,
       }).catch(() => undefined);
     }
-    clearSession();
   }, [sesion, clearSession]);
 
   useEffect(() => {

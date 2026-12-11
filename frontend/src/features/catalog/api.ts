@@ -91,7 +91,7 @@ async function fetchEnvelope<T>(
   schema: z.ZodType<T>,
   signal?: AbortSignal,
 ): Promise<T> {
-  const respuesta = await fetch(url, { headers: { Accept: "application/json" }, signal });
+  const respuesta = await fetch(url, { headers: { Accept: "application/json" }, credentials: "omit", signal });
   if (!respuesta.ok) {
     throw new Error(`No se pudo cargar ${url} (HTTP ${respuesta.status}).`);
   }
@@ -226,6 +226,7 @@ export function useCatalogProduct(productId: string | undefined) {
       if (!productId) return null;
       const url = `${BASE_URL}/videojuegos/${encodeURIComponent(productId)}/`;
       const respuesta = await fetch(url, {
+        credentials: "omit",
         headers: { Accept: "application/json" },
       });
       if (respuesta.status === 404) return null;
@@ -288,6 +289,7 @@ export async function getVideojuegoDetalle(
 ): Promise<VideojuegoDetalle> {
   const res = await fetch(`${BASE_URL}/videojuegos/${id}/`, {
     method: 'GET',
+    credentials: 'omit',
     headers: { Accept: 'application/json' },
     signal,
   });

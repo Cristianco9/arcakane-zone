@@ -71,6 +71,7 @@ async function confirmReal(
   try {
     response = await fetch(`${API_URL}/auth/password-reset/confirm/`, {
       method: "POST",
+      credentials: "omit",
       headers: { "Content-Type": "application/json" },
       // Nombres de campo acordados con el backend (AZ-S2-BE-06).
       body: JSON.stringify({
