@@ -636,9 +636,18 @@ La configuración se define con `MERCHANDISING_PERIODO_DIAS`,
 | `DELETE` | `/api/v1/carrito/` | Vacía el carrito |
 | `POST` | `/api/v1/carrito/items/` | `{ "oferta": 1, "cantidad": 2 }` |
 | `GET` | `/api/v1/carrito/items/{id}/` | Detalle de una línea |
-| `PATCH` | `/api/v1/carrito/items/{id}/` | `{ "cantidad": 3 }`; `0` elimina la línea |
+| `PATCH` | `/api/v1/carrito/items/{id}/` | `{ "cantidad": 3 }` replaces the line quantity |
 | `DELETE` | `/api/v1/carrito/items/{id}/` | Elimina la línea |
 | `POST` | `/api/v1/carrito/confirmar/` | Sin campos obligatorios. Devuelve `201` con el pedido confirmado. |
+
+POST adds units (default 1). PATCH requires the new line total. Both accept
+positive integers and return the saved line in `data`. Invalid quantities,
+including zero, return 400 with field errors under `error.details.cantidad`.
+For insufficient stock, 409 includes current stock in `error.message`. On
+POST this also includes how many more units fit. Use DELETE to remove a line.
+Cart edits do not reserve units. Confirmation rechecks all lines under lock
+and deducts each line once. Stock conflicts at confirmation include the
+current stock in `error.details.ajustes[].stock`.
 
 El botón **Confirmar pedido** de React envía el token del cliente. La API
 revalida el carrito y ejecuta el descuento de inventario, el registro interno

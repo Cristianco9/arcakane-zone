@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from api.exceptions import TransicionNoPermitida
@@ -13,8 +14,15 @@ from .transiciones import (
 )
 
 
+@transaction.atomic
 def get_or_create_carrito(usuario) -> Pedido:
-    pedido, creado = Pedido.objects.get_or_create(
+    carts = Pedido.objects.select_for_update()
+    existing = carts.filter(cliente=usuario, estado_id="pendiente").first()
+    if existing is not None:
+        return existing
+    # Serialize first-cart creation even when there is no order row to lock.
+    get_user_model().objects.select_for_update().only("pk").get(pk=usuario.pk)
+    pedido, creado = carts.get_or_create(
         cliente=usuario, estado_id="pendiente"
     )
     if creado:
@@ -127,6 +135,16 @@ def revalidar_carrito(pedido: Pedido, sincronizar: bool = True) -> list[dict]:
     return ajustes
 
 
+def lock_order_inventory(order):
+    """Lock offers in primary-key order before reading checkout prices and stock."""
+    offer_ids = order.detalles.values_list("oferta_id", flat=True)
+    return {
+        offer.pk: offer
+        for offer in OfertaVideojuego.objects.select_for_update()
+        .filter(pk__in=offer_ids).order_by("pk")
+    }
+
+
 def validar_para_checkout(pedido: Pedido) -> list[str]:
     """Errores legibles para el checkout HTML; vacía = todo OK."""
     if not pedido.detalles.exists():
@@ -171,6 +189,7 @@ def confirmar_pedido(usuario, pedido_id: int | None = None, *, clave_idempotenci
         raise ErrorDeNegocio("El carrito está vacío.")
 
     # Revalidación bajo bloqueo: sincroniza precios al valor vigente y detecta problemas.
+    ofertas = lock_order_inventory(bloqueado)
     ajustes = revalidar_carrito(bloqueado, sincronizar=True)
     bloqueantes = [
         a["mensaje"]
@@ -186,20 +205,6 @@ def confirmar_pedido(usuario, pedido_id: int | None = None, *, clave_idempotenci
     detalles = list(
         bloqueado.detalles.select_related("oferta__videojuego", "oferta__plataforma").all()
     )
-    ofertas_ids = sorted({d.oferta_id for d in detalles})
-    ofertas = {
-        o.pk: o
-        for o in OfertaVideojuego.objects.select_for_update()
-        .filter(pk__in=ofertas_ids)
-        .order_by("pk")
-    }
-    for detalle in detalles:
-        oferta = ofertas.get(detalle.oferta_id)
-        if oferta is None or oferta.stock < detalle.cantidad:
-            raise ErrorDeNegocio(
-                f"Sin stock suficiente para '{detalle.titulo_snapshot}'."
-            )
-
     # Idempotencia por pedido: si ya se generó venta/confirmación, no duplicar.
     if Venta.objects.filter(pedido_id=bloqueado.pk).exists():
         bloqueado.refresh_from_db()
@@ -245,9 +250,12 @@ def confirmar_pedido(usuario, pedido_id: int | None = None, *, clave_idempotenci
 @transaction.atomic
 def agregar_o_incrementar(usuario, oferta_id: int, cantidad: int = 1) -> tuple[bool, str]:
     """Agrega una oferta al carrito o incrementa su cantidad. Valida límites y stock."""
+    if type(cantidad) is not int or cantidad < 1:
+        return False, "Quantity must be a positive integer."
+    pedido = get_or_create_carrito(usuario)
     try:
         oferta = (
-            OfertaVideojuego.objects.select_for_update()
+            OfertaVideojuego.objects.select_for_update(of=("self",))
             .select_related("videojuego", "plataforma")
             .get(pk=oferta_id)
         )
@@ -261,10 +269,6 @@ def agregar_o_incrementar(usuario, oferta_id: int, cantidad: int = 1) -> tuple[b
         return False, f'"{oferta.videojuego.titulo}" no está disponible.'
     if not oferta.esta_publicada:
         return False, f'"{oferta.videojuego.titulo}" ya no está publicada.'
-    if oferta.stock <= 0:
-        return False, f'"{oferta.videojuego.titulo}" no tiene stock disponible.'
-
-    pedido = get_or_create_carrito(usuario)
     detalle = (
         DetallePedido.objects.select_for_update()
         .filter(pedido=pedido, oferta=oferta)
@@ -275,7 +279,8 @@ def agregar_o_incrementar(usuario, oferta_id: int, cantidad: int = 1) -> tuple[b
     if nueva_cantidad > limite:
         return False, f"La cantidad máxima por línea es {limite}."
     if nueva_cantidad > oferta.stock:
-        return False, f'Stock insuficiente. Máximo disponible: {oferta.stock}.'
+        remaining = max(0, oferta.stock - cantidad_actual)
+        return False, f"Insufficient stock. Available to add: {remaining}. Current stock: {oferta.stock}."
 
     if detalle is None:
         # La línea nueva nace con la cantidad solicitada: nunca con 0.
@@ -296,10 +301,14 @@ def agregar_o_incrementar(usuario, oferta_id: int, cantidad: int = 1) -> tuple[b
 
 @transaction.atomic
 def actualizar_cantidad(usuario, detalle_id: int, cantidad: int) -> tuple[bool, str]:
-    """Cambia la cantidad de un ítem. Si cantidad <= 0, lo elimina."""
+    """Replace a pending cart line's quantity while holding its order lock."""
+    if type(cantidad) is not int or cantidad < 1:
+        return False, "Quantity must be a positive integer."
+    if not lock_pending_line_order(usuario, detalle_id):
+        return False, "Cart item not found."
     try:
         detalle = (
-            DetallePedido.objects.select_for_update()
+            DetallePedido.objects.select_for_update(of=("self", "oferta"))
             .select_related("oferta__videojuego")
             .get(
                 pk=detalle_id,
@@ -310,10 +319,6 @@ def actualizar_cantidad(usuario, detalle_id: int, cantidad: int) -> tuple[bool, 
     except DetallePedido.DoesNotExist:
         return False, "Ítem no encontrado."
 
-    if cantidad <= 0:
-        detalle.delete()
-        return True, "Ítem eliminado del carrito."
-
     limite = limite_cantidad_por_linea()
     if cantidad > limite:
         return False, f"La cantidad máxima por línea es {limite}."
@@ -323,15 +328,23 @@ def actualizar_cantidad(usuario, detalle_id: int, cantidad: int) -> tuple[bool, 
 
     stock = oferta.stock
     if cantidad > stock:
-        return False, f'Stock insuficiente. Máximo disponible: {stock}.'
+        return False, f"Insufficient stock. Current stock: {stock}."
 
     detalle.cantidad = cantidad
     detalle.save(update_fields=["cantidad"])
     return True, "Cantidad actualizada."
 
 
+def lock_pending_line_order(customer, line_id):
+    return Pedido.objects.select_for_update(of=("self",)).filter(
+        cliente=customer, estado_id="pendiente", detalles__pk=line_id,
+    ).first()
+
+
 @transaction.atomic
 def quitar_item(usuario, detalle_id: int) -> tuple[bool, str]:
+    if not lock_pending_line_order(usuario, detalle_id):
+        return False, "Cart item not found."
     try:
         detalle = DetallePedido.objects.get(
             pk=detalle_id, pedido__cliente=usuario, pedido__estado_id="pendiente"

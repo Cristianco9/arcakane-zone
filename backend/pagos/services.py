@@ -12,9 +12,8 @@ from api.exceptions import (
     PedidoYaPagado,
 )
 from api.inventario_service import StockInsuficiente, registrar_movimiento
-from catalogo.models import OfertaVideojuego
 from pedidos.models import Pedido
-from pedidos.services import cambiar_estado_pedido, revalidar_carrito
+from pedidos.services import cambiar_estado_pedido, lock_order_inventory, revalidar_carrito
 from pedidos.transiciones import SISTEMA
 
 from .models import IntentoPago, Venta
@@ -80,6 +79,7 @@ def _preparar_pedido_para_cobro(pedido_id):
     if bloqueado.estado_id != "pendiente":
         raise PedidoNoPagable()
 
+    ofertas = lock_order_inventory(bloqueado)
     ajustes = revalidar_carrito(bloqueado, sincronizar=False)
     if ajustes:
         raise ErrorDeNegocio(
@@ -91,21 +91,7 @@ def _preparar_pedido_para_cobro(pedido_id):
             },
         )
 
-    # Orden fijo de bloqueo de ofertas para no interbloquear con otros pagos.
     detalles = list(bloqueado.detalles.select_related("oferta__videojuego").all())
-    ofertas_ids = sorted({detalle.oferta_id for detalle in detalles})
-    ofertas = {
-        oferta.pk: oferta
-        for oferta in OfertaVideojuego.objects.select_for_update()
-        .filter(pk__in=ofertas_ids)
-        .order_by("pk")
-    }
-    for detalle in detalles:
-        oferta = ofertas.get(detalle.oferta_id)
-        if oferta is None or oferta.stock < detalle.cantidad:
-            raise ErrorDeNegocio(
-                f"Sin stock suficiente para '{detalle.titulo_snapshot}'."
-            )
     return bloqueado, detalles, ofertas
 
 

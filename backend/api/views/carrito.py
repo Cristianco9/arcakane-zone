@@ -38,7 +38,7 @@ from ..serializers import (
 
 def _carrito_pendiente(usuario):
     return (
-        Pedido.objects.filter(cliente=usuario, estado_id="pendiente")
+        Pedido.objects.select_for_update().filter(cliente=usuario, estado_id="pendiente")
         .prefetch_related("detalles__oferta__videojuego", "detalles__oferta__plataforma")
         .first()
     )
@@ -106,6 +106,7 @@ def _serializar_carrito(pedido, request, advertencias=None):
 class CarritoView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def get(self, request):
         pedido = _carrito_pendiente(request.user)
         advertencias = []
@@ -132,8 +133,9 @@ class CarritoView(APIView):
     tags=["carrito"],
     summary="Agregar una oferta al carrito",
     description=(
-        "Crea el pedido pendiente si aún no existe e incrementa la cantidad "
-        "cuando la oferta ya está en el carrito."
+        "Add a positive integer quantity (default 1) to the current cart line. "
+        "The resulting total must fit current stock. A stock conflict returns "
+        "409 with the current stock and the number of units still available to add."
     ),
     request=CarritoItemCreateSerializer,
     responses={
@@ -158,6 +160,7 @@ class CarritoView(APIView):
 class CarritoItemsView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def post(self, request):
         serializer = CarritoItemCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -191,8 +194,9 @@ class CarritoItemsView(APIView):
         tags=["carrito"],
         summary="Cambiar la cantidad de una línea",
         description=(
-            "Cantidad 0 elimina la línea y responde con `data: null`; cualquier "
-            "otro valor actualiza la línea existente."
+            "Replace the line quantity with a positive integer. Invalid quantities "
+            "return 400. Insufficient stock returns 409 with current stock in "
+            "the error message. Use DELETE to remove the line."
         ),
         request=CarritoItemUpdateSerializer,
         responses={
@@ -216,6 +220,7 @@ class CarritoItemDetalleView(APIView):
             CarritoDetalleSerializer(detalle, context={"request": request}).data
         )
 
+    @transaction.atomic
     def patch(self, request, pk):
         detalle = _detalle_del_carrito(request.user, pk)
         serializer = CarritoItemUpdateSerializer(data=request.data)
@@ -226,10 +231,6 @@ class CarritoItemDetalleView(APIView):
         if not exito:
             raise ErrorDeNegocio(mensaje)
 
-        if cantidad <= 0:
-            return respuesta_exitosa(data=None, message=mensaje)
-
-        detalle.refresh_from_db()
         detalle = _detalle_del_carrito(request.user, pk)
         return respuesta_exitosa(
             CarritoDetalleSerializer(detalle, context={"request": request}).data,

@@ -46,7 +46,7 @@
               hx-swap="innerHTML">
               {% csrf_token %}
               <input type="hidden" name="cantidad" value="{{ detalle.cantidad|add:'-1' }}" />
-              <button type="submit"
+              <button type="submit" {% if detalle.cantidad <= 1 %}disabled{% endif %}
                 class="w-7 h-7 rounded bg-gray-700 hover:bg-gray-600 text-white font-bold leading-none">−</button>
             </form>
 
