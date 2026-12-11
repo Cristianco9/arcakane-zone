@@ -258,6 +258,7 @@ MATRIZ = [
     _simple("pedido-list", "pedidos/", AUTENTICADO, nota="propietario"),
     _simple("pedido-detail", "pedidos/{pk}/", AUTENTICADO, nota="propietario"),
     _simple("pedido-invoice", "pedidos/{id}/invoice/", AUTENTICADO, nota="owner or administrator"),
+    _simple("pedido-invoice-metadata", "pedidos/{id}/invoice/metadata/", AUTENTICADO, nota="owner or administrator"),
     _simple(
         "pedido-cancelar",
         "pedidos/{pk}/cancelar/",
