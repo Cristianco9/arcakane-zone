@@ -6,6 +6,7 @@ import { routes } from "@/app/routes";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useAuth } from "@/features/auth/AuthContext";
 import { TextField } from "@/features/auth/components/TextField";
+import { OrderInvoice } from "@/features/orders/components/OrderInvoice";
 import { formatMoney } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { useCart } from "../CartContext";
@@ -131,6 +132,7 @@ export function CheckoutPage() {
             </p>
           )}
           {confirmation.payment_status === "paid" && <p className="text-slate-200">Pago registrado.</p>}
+          <OrderInvoice orderId={confirmation.order_id} />
           <ButtonLink variant="secondary" to={routes.pedidos}>Ver mis pedidos</ButtonLink>
         </section>
       ) : (

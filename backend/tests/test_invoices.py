@@ -191,3 +191,31 @@ def test_concurrent_confirmations_issue_distinct_numbers(
         results = [executor.submit(submit, customer) for customer in (usuario_cliente, usuario_admin)]
         assert len({result.result(timeout=15) for result in results}) == 2
     assert Invoice.objects.count() == 2
+
+
+def test_invoice_metadata_checks_ownership_and_shares_first_issuance(
+    usuario_cliente, usuario_admin, usuario_soporte, pedido_con_item,
+):
+    path = f"/api/v1/pedidos/{pedido_con_item.pk}/invoice/metadata/"
+    assert APIClient().get(path).status_code == 401
+    assert client_for(usuario_cliente).get(path).status_code == 404
+    assert not Invoice.objects.exists()
+
+    Pedido.objects.filter(pk=pedido_con_item.pk).update(estado_id="confirmado")
+    assert client_for(usuario_soporte).get(path).status_code == 404
+    assert not Invoice.objects.exists()
+
+    owner = client_for(usuario_cliente)
+    response = owner.get(path)
+    assert response.status_code == 200
+    assert response["Cache-Control"] == "private, no-store"
+    issued = Invoice.objects.get(order=pedido_con_item)
+    assert response.json()["data"] == {
+        "number": issued.number,
+        "issued_on": issued.issued_on.isoformat(),
+        "order_id": pedido_con_item.pk,
+        "payment_status": "pending",
+    }
+    assert client_for(usuario_admin).get(path).json() == response.json()
+    assert download(owner, pedido_con_item).status_code == 200
+    assert Invoice.objects.count() == 1

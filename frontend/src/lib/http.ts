@@ -112,22 +112,12 @@ async function parseBody(response: Response): Promise<unknown> {
   }
 }
 
-/**
- * Ejecuta una petición contra `/api/v1` y devuelve el contenido de `data`.
- *
- * - `path` debe comenzar por `/` (por ejemplo `/auth/me/`).
- * - `token` es el token de DRF guardado en la sesión; si no se envía, se
- *   intenta la autenticación por cookie y se añade el token CSRF.
- */
-export async function apiRequest<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+async function request(path: string, options: RequestOptions, accept: string): Promise<Response> {
   const method = (options.method ?? "GET").toUpperCase();
   const headers = new Headers(options.headers);
   const body = options.body ?? null;
 
-  headers.set("Accept", "application/json");
+  headers.set("Accept", accept);
   if (body !== null && !(body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -142,9 +132,8 @@ export async function apiRequest<T>(
     }
   }
 
-  let response: Response;
   try {
-    response = await fetch(`${API_ROOT}${path}`, {
+    return await fetch(`${API_ROOT}${path}`, {
       method,
       headers,
       body: body ?? undefined,
@@ -160,20 +149,37 @@ export async function apiRequest<T>(
       0,
     );
   }
+}
 
+function requestError(response: Response, payload: unknown): ApiError {
+  const error = isFailure(payload) ? extraerError(payload.error) : {};
+  return new ApiError(
+    error.message ?? "No se pudo completar la solicitud.",
+    response.status,
+    error.code,
+    error.details,
+  );
+}
+
+/**
+ * Ejecuta una petición contra `/api/v1` y devuelve el contenido de `data`.
+ *
+ * - `path` debe comenzar por `/` (por ejemplo `/auth/me/`).
+ * - `token` es el token de DRF guardado en la sesión; si no se envía, se
+ *   intenta la autenticación por cookie y se añade el token CSRF.
+ */
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const response = await request(path, options, "application/json");
   if (response.status === 204) {
     return undefined as T;
   }
 
   const payload = await parseBody(response);
   if (!response.ok || isFailure(payload)) {
-    const error = isFailure(payload) ? extraerError(payload.error) : {};
-    throw new ApiError(
-      error.message ?? "No se pudo completar la solicitud.",
-      response.status,
-      error.code,
-      error.details,
-    );
+    throw requestError(response, payload);
   }
 
   if (isSuccess<T>(payload)) {
@@ -181,4 +187,19 @@ export async function apiRequest<T>(
   }
 
   return payload as T;
+}
+
+export async function apiDownload(
+  path: string,
+  mediaType: string,
+  options: Pick<RequestOptions, "token" | "signal"> = {},
+): Promise<Blob> {
+  const response = await request(path, options, mediaType);
+  if (!response.ok) {
+    throw requestError(response, await parseBody(response));
+  }
+  if (response.headers.get("Content-Type")?.split(";")[0]?.trim() !== mediaType) {
+    throw new Error("El servidor devolvió un formato de archivo inesperado.");
+  }
+  return response.blob();
 }

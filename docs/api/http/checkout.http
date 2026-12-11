@@ -36,6 +36,11 @@ GET {{baseUrl}}/pedidos/{{cartId}}/
 Authorization: Token {{token}}
 Accept: application/json
 
+### Check invoice availability and payment status without downloading the PDF.
+GET {{baseUrl}}/pedidos/{{cartId}}/invoice/metadata/
+Authorization: Token {{token}}
+Accept: application/json
+
 ### Download the issued commercial invoice as a PDF attachment.
 GET {{baseUrl}}/pedidos/{{cartId}}/invoice/
 Authorization: Token {{token}}

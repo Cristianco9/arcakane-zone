@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { routes } from "@/app/routes";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/AuthContext";
 import { mensajeError } from "@/features/auth/utils/errores";
 import { listarPedidos } from "../api";
-import type { PedidoResumen } from "../types";
+import { OrderInvoiceDisclosure } from "../components/OrderInvoice";
 
 const ESTADOS: Record<string, { etiqueta: string; clase: string }> = {
   pendiente: {
@@ -64,43 +64,13 @@ function importe(valor: string): string {
 }
 
 export function PedidosPage() {
-  const { token } = useAuth();
-  const [pedidos, setPedidos] = useState<PedidoResumen[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [intento, setIntento] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let activo = true;
-
-    listarPedidos(token, controller.signal)
-      .then((datos) => {
-        if (!activo) {
-          return;
-        }
-        setPedidos(datos);
-        setCargando(false);
-      })
-      .catch((fallo) => {
-        if (!activo || controller.signal.aborted) {
-          return;
-        }
-        setError(mensajeError(fallo, "No se pudieron cargar tus pedidos."));
-        setCargando(false);
-      });
-
-    return () => {
-      activo = false;
-      controller.abort();
-    };
-  }, [token, intento]);
-
-  function reintentar(): void {
-    setCargando(true);
-    setError(null);
-    setIntento((valor) => valor + 1);
-  }
+  const { user, token } = useAuth();
+  const { data: pedidos = [], isPending: cargando, error, refetch } = useQuery({
+    queryKey: ["purchase-history", user?.id],
+    queryFn: ({ signal }) => listarPedidos(token, signal),
+    retry: false,
+  });
+  const errorMessage = error ? mensajeError(error, "No se pudieron cargar tus pedidos.") : null;
 
   return (
     <div className="space-y-6">
@@ -132,8 +102,8 @@ export function PedidosPage() {
           role="alert"
           className="space-y-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-5 py-4 text-sm text-rose-200"
         >
-          <p>{error}</p>
-          <Button type="button" variant="secondary" size="sm" onClick={reintentar}>
+          <p>{errorMessage}</p>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void refetch()}>
             Reintentar
           </Button>
         </div>
@@ -210,6 +180,7 @@ export function PedidosPage() {
                     ))}
                   </ul>
                 )}
+                {pedido.estado !== "pendiente" && <OrderInvoiceDisclosure orderId={pedido.id} />}
               </li>
             );
           })}
