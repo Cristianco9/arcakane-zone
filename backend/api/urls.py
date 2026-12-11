@@ -34,6 +34,7 @@ from .views.catalogo import (
 )
 from .views.checkout import CheckoutView
 from .views.inventario import AjusteInventarioView, MovimientoInventarioViewSet
+from .views.invoices import InvoiceDownloadView
 from .views.merchandising import EscaparateView, MerchandisingView
 from .views.analitica import RegistrarEventosNavegacionView, ReporteComportamientoView
 from .views.pagos import PagoViewSet, PagoWebhookView, VentaViewSet
@@ -130,6 +131,7 @@ urlpatterns = [
         AjusteInventarioView.as_view(),
         name="inventario-ajuste",
     ),
+    path("pedidos/<int:id>/invoice/", InvoiceDownloadView.as_view(), name="pedido-invoice"),
     # Pedidos: transición administrativa (antes del router, con permisos propios).
     path(
         "pedidos/<int:pk>/transicion/",

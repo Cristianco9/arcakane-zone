@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 from inventario.models import MovimientoInventarioOfertaVideojuego
 from pagos.models import IntentoPago, Venta
 from pedidos.checkout import submit_checkout
-from pedidos.models import CheckoutDetails
+from pedidos.models import CheckoutDetails, Invoice
 from pedidos.services import agregar_o_incrementar, cambiar_estado_pedido
 
 URL = "/api/v1/checkout/"
@@ -190,6 +190,7 @@ def test_checkout_rolls_back_snapshot_inventory_and_metadata_on_confirmation_fai
         detalle_pedido__pedido=pedido_con_item,
     ).exists()
     assert not pedido_con_item.historial_estados.filter(estado_id="confirmado").exists()
+    assert not Invoice.objects.filter(order=pedido_con_item).exists()
 
 
 def submit_concurrently(*submissions):
@@ -216,6 +217,7 @@ def test_concurrent_checkout_replays_the_same_order(usuario_cliente, pedido_con_
     assert sorted(response.status_code for response in results) == [200, 201]
     assert {response.json()["data"]["order_id"] for response in results} == {pedido_con_item.pk}
     assert CheckoutDetails.objects.count() == 1
+    assert Invoice.objects.filter(order=pedido_con_item).count() == 1
     assert MovimientoInventarioOfertaVideojuego.objects.filter(
         detalle_pedido__pedido=pedido_con_item,
     ).count() == 1

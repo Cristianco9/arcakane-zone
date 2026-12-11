@@ -238,3 +238,15 @@ class CheckoutDetails(models.Model):
     delivery_instructions = models.CharField(max_length=500, blank=True)
     postal_code = models.CharField(max_length=20, blank=True)
     payment_method = models.CharField(max_length=32, choices=PaymentMethod.choices)
+
+
+class Invoice(ModeloInmutable):
+    """An immutable commercial invoice issued for one confirmed order."""
+
+    order = models.OneToOneField(Pedido, on_delete=models.PROTECT, related_name="invoice")
+    issued_on = models.DateField(default=timezone.localdate, editable=False)
+    snapshot = models.JSONField(editable=False)
+
+    @property
+    def number(self):
+        return f"AZ-{self.pk:08d}"
