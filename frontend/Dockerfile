@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# jsdom 31 requiere Node >= 22.22.2 en la rama LTS 22.
-FROM node:22.22.2-alpine AS base
+# jsdom requires Node 22.22.2 or newer on the Node 22 LTS line.
+ARG NODE_IMAGE=node:22.22.2-alpine
+
+FROM ${NODE_IMAGE} AS development
 
 WORKDIR /app
 
@@ -10,9 +12,6 @@ USER node
 
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-
-# ── Desarrollo: Vite dev server con HMR ──────────────────────────────────────
-FROM base AS development
 
 ENV NODE_ENV=development
 
@@ -25,8 +24,16 @@ EXPOSE 8080
 # Se usa shell para expandir la variable de entorno.
 CMD ["sh", "-c", "npm run dev -- --host 0.0.0.0 --port ${FRONTEND_PORT:-8080}"]
 
-# ── Build: genera los archivos estáticos ─────────────────────────────────────
-FROM base AS build
+# Run npm and Vite on the builder architecture. Only static assets reach Nginx.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS build
+
+WORKDIR /app
+
+RUN mkdir -p /app && chown -R node:node /app
+USER node
+
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
 ENV NODE_ENV=production
 
