@@ -84,7 +84,7 @@ export function CheckoutPage() {
     retry: false,
   });
 
-  const { control, handleSubmit, resetField, setError, setFocus, formState: { errors, isSubmitting } } =
+  const { clearErrors, control, handleSubmit, resetField, setError, setFocus, setValue, formState: { errors, isSubmitting } } =
     useForm<CheckoutFields>({
       defaultValues: {
         recipient_name: "", email: user?.email ?? "", phone: "", country: "Colombia",
@@ -112,6 +112,7 @@ export function CheckoutPage() {
   });
   const region = useWatch({ control, name: "region" });
   const paymentMethod = useWatch({ control, name: "payment_method" });
+  const payingByCard = paymentMethod === "card_simulated";
   const department = locations.data?.find(({ nombre }) => nombre === region);
   const hasUnavailableItems = data?.cart.items.some((item) => item.unavailableReason);
   const blocked = review.isFetching || review.isError || hasUnavailableItems || !locations.data;
@@ -178,14 +179,6 @@ export function CheckoutPage() {
       ) : (
         <>
           <h1 className="text-2xl font-extrabold text-content">Finalizar pedido</h1>
-          {submissionError.length > 0 && (
-            <div role="alert" className="space-y-2 rounded-xl border border-danger bg-danger-tint p-4 text-danger">
-              <p>{submissionError[0]}</p>
-              {submissionError.length > 1 && (
-                <ul className="list-disc pl-5">{submissionError.slice(1).map((message) => <li key={message}>{message}</li>)}</ul>
-              )}
-            </div>
-          )}
           {review.isFetching && !data && <p role="status" className="text-secondary-content">Cargando pedido…</p>}
           {review.isError && (
             <div className="space-y-3">
@@ -249,7 +242,7 @@ export function CheckoutPage() {
                   <Controller name="payment_method" control={control} render={({ field }) => (
                     <div className="space-y-3">
                       {data.paymentMethods.map(({ code, label, instructions }) => (
-                        <label key={code} className="flex cursor-pointer items-start gap-3 rounded-lg border border-control p-3 has-checked:border-primary has-checked:bg-primary-tint">
+                        <label key={code} className="flex cursor-pointer items-start gap-3 rounded-xl border border-control p-3.5 transition hover:border-primary has-checked:border-primary has-checked:bg-primary-tint has-disabled:cursor-not-allowed">
                           <input
                             ref={field.ref}
                             type="radio"
@@ -271,12 +264,26 @@ export function CheckoutPage() {
                       {errors.payment_method && <p id="checkout-payment-error" className="text-sm text-danger">{errors.payment_method.message}</p>}
                     </div>
                   )} />
-                  {paymentMethod === "card_simulated" && <CheckoutCard control={control} />}
+                  {payingByCard && <CheckoutCard control={control} setValue={setValue} clearErrors={clearErrors} />}
+                  <div className="mt-5 space-y-3 border-t border-divider pt-5">
+                    {submissionError.length > 0 && (
+                      <div role="alert" className="space-y-2 rounded-lg border border-danger bg-danger-tint p-3 text-sm text-danger">
+                        <p>{submissionError[0]}</p>
+                        {submissionError.length > 1 && (
+                          <ul className="list-disc pl-5">{submissionError.slice(1).map((message) => <li key={message}>{message}</li>)}</ul>
+                        )}
+                      </div>
+                    )}
+                    <Button type="submit" variant="commerce" size="lg" className="w-full"
+                      disabled={blocked || isSubmitting || !data.cartId || !data.revision}>
+                      {isSubmitting
+                        ? (payingByCard ? "Procesando pago…" : "Confirmando…")
+                        : (payingByCard ? `Pagar ${formatMoney(data.cart.subtotal)}` : "Confirmar pedido")}
+                    </Button>
+                    {payingByCard && <p className="text-center text-xs text-muted">Simulación sin cobro real</p>}
+                    {isSubmitting && <p role="status" className="text-sm text-secondary-content">Estamos registrando tu pedido…</p>}
+                  </div>
                 </fieldset>
-                <Button type="submit" variant="commerce" className="w-full hover:bg-accent-active sm:w-auto" disabled={blocked || isSubmitting || !data.cartId || !data.revision}>
-                  {isSubmitting ? "Confirmando…" : "Confirmar pedido"}
-                </Button>
-                {isSubmitting && <p role="status" className="text-sm text-secondary-content">Estamos registrando tu pedido…</p>}
               </div>
             </form>
           )}
