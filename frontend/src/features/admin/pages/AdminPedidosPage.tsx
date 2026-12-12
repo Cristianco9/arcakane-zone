@@ -1,3 +1,4 @@
+import { TableViewport } from "@/components/ui/TableViewport";
 import { useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import { EmptyState } from "../../../components/ui/EmptyState";
@@ -55,10 +56,10 @@ export function AdminPedidosPage() {
         ? <EmptyState title="No se encontraron pedidos" description="No hay pedidos que coincidan con esta consulta." />
         : <div className={panel}>
           <p>{lista.data.pagination.count} pedidos</p>
-          <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+          <TableViewport label="Listado administrativo de pedidos"><table className="w-full text-left text-sm">
             <thead><tr>{["Pedido", "Cliente", "Fecha de creación", "Importe", "Estado"].map(col =>
               <th scope="col" key={col} className="px-3 py-2">{col}</th>)}</tr></thead>
-            <tbody>{lista.data.data.map(pedido => <tr key={pedido.id} className="border-t border-white/10">
+            <tbody>{lista.data.data.map(pedido => <tr key={pedido.id} className="border-t border-divider">
               <td className="px-3 py-2"><Button size="sm" variant="ghost" aria-label={`Ver pedido #${pedido.id}`}
                 onClick={() => setSeleccion(pedido.id)}>#{pedido.id}</Button></td>
               <td className="px-3 py-2">{pedido.cliente_username}</td>
@@ -66,7 +67,7 @@ export function AdminPedidosPage() {
               <td className="px-3 py-2">{importePedido(pedido.total)}</td>
               <td className="px-3 py-2">{pedido.estado}</td>
             </tr>)}</tbody>
-          </table></div>
+          </table></TableViewport>
         </div>}
       <Pagination current={pagina} total={lista.data.pagination.total_pages} onChange={setPagina} label="Paginación de pedidos" />
     </>}

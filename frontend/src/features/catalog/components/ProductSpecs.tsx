@@ -6,9 +6,9 @@ interface Props {
 
 function Fila({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-slate-800 py-2 last:border-b-0">
-      <dt className="text-slate-400">{label}</dt>
-      <dd className="text-right text-slate-200">{value}</dd>
+    <div className="flex justify-between gap-4 border-b border-divider py-2 last:border-b-0">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right text-secondary-content">{value}</dd>
     </div>
   );
 }
@@ -24,10 +24,10 @@ export function ProductSpecs({ fechaLanzamiento, generos, desarrolladora }: Prop
 
   return (
     <section aria-labelledby="specs-heading">
-      <h2 id="specs-heading" className="text-xl font-semibold text-white">
+      <h2 id="specs-heading" className="text-xl font-semibold text-content">
         Requisitos y detalles
       </h2>
-      <dl className="mt-3 rounded-xl border border-slate-700 p-4 text-sm">
+      <dl className="mt-3 rounded-xl border border-control p-4 text-sm">
         {filas.map((f) => (
           <Fila key={f.label} label={f.label} value={f.value} />
         ))}

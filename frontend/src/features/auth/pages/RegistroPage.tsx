@@ -119,10 +119,10 @@ export function RegistroPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md items-center px-4 py-10">
-      <div className="w-full space-y-6 rounded-xl border border-slate-700 bg-slate-900/70 p-8 shadow-lg">
+      <div className="w-full space-y-6 rounded-xl border border-control bg-surface p-8 shadow-lg">
         <header className="space-y-1 text-center">
-          <h1 className="text-2xl font-bold text-white">Crear cuenta</h1>
-          <p className="text-sm text-slate-400">
+          <h1 className="text-2xl font-bold text-content">Crear cuenta</h1>
+          <p className="text-sm text-muted">
             Unite a Arcakane Zone y empezá tu colección.
           </p>
         </header>
@@ -130,7 +130,7 @@ export function RegistroPage() {
         {errorGeneral && (
           <div
             role="alert"
-            className="rounded-md bg-rose-500/10 p-3 text-sm text-rose-300"
+            className="rounded-md bg-danger-tint p-3 text-sm text-danger"
           >
             {errorGeneral}
           </div>
@@ -212,17 +212,17 @@ export function RegistroPage() {
           <button
             type="submit"
             disabled={enviando}
-            className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary transition hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-60"
           >
             {enviando ? 'Creando cuenta…' : 'Registrarme'}
           </button>
         </form>
 
-        <p className="text-center text-sm text-slate-400">
+        <p className="text-center text-sm text-muted">
           ¿Ya tienes cuenta?{' '}
           <Link
             to={routes.login}
-            className="font-semibold text-cyan-400 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            className="font-semibold text-primary underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             Inicia sesión
           </Link>
@@ -259,9 +259,9 @@ function Campo({
   const errorId = `${id}-error`;
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-300">
+      <label htmlFor={id} className="block text-sm font-medium text-secondary-content">
         {label}
-        {opcional && <span className="ml-1 text-slate-500">(opcional)</span>}
+        {opcional && <span className="ml-1 text-muted">(opcional)</span>}
       </label>
       <input
         id={id}
@@ -273,12 +273,12 @@ function Campo({
         placeholder={placeholder}
         aria-invalid={invalido}
         aria-describedby={invalido ? errorId : undefined}
-        className={`w-full rounded-lg border bg-slate-950 px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-          invalido ? 'border-rose-500' : 'border-slate-700'
+        className={`w-full rounded-lg border bg-elevated px-3 py-2 text-secondary-content placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+          invalido ? 'border-danger' : 'border-control'
         }`}
       />
       {invalido && (
-        <p id={errorId} role="alert" className="text-xs text-rose-400">
+        <p id={errorId} role="alert" className="text-xs text-danger">
           {errores!.join(' ')}
         </p>
       )}

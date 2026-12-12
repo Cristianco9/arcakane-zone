@@ -81,24 +81,24 @@ export function OrderDetailPage() {
       {confirmado ? (
         <section
           role="status"
-          className="mb-8 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-5"
+          className="mb-8 rounded-2xl border border-success bg-success-tint p-5"
         >
-          <h2 className="text-lg font-bold text-emerald-200">
+          <h2 className="text-lg font-bold text-success">
             ¡Compra confirmada!
           </h2>
-          <p className="mt-1 text-sm text-emerald-100/80">
+          <p className="mt-1 text-sm text-success">
             Tu pedido #{pedido.id} quedó registrado en tu cuenta.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
               to={routes.orders}
-              className="rounded-xl bg-emerald-500/20 px-4 py-2 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 motion-reduce:transition-none"
+              className="rounded-xl bg-success-tint px-4 py-2 text-sm font-semibold text-success transition hover:bg-success-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
             >
               Ver todos mis pedidos
             </Link>
             <Link
               to={routes.catalog}
-              className="rounded-xl border border-emerald-300/30 px-4 py-2 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 motion-reduce:transition-none"
+              className="rounded-xl border border-success px-4 py-2 text-sm font-semibold text-success transition hover:bg-success-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
             >
               Seguir comprando
             </Link>
@@ -108,46 +108,46 @@ export function OrderDetailPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-extrabold text-white">
+          <h1 className="text-2xl font-extrabold text-content">
             Pedido #{pedido.id}
           </h1>
           <Badge tone={estado.tone}>{estado.label}</Badge>
         </div>
         <Link
           to={routes.orders}
-          className="text-sm text-slate-400 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 motion-reduce:transition-none"
+          className="text-sm text-muted transition hover:text-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
         >
           ← Mis pedidos
         </Link>
       </div>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-muted">
         Creado el {formatDateTime(pedido.creadoEn)}
       </p>
 
-      <ul className="mt-6 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-ink-900/60">
+      <ul className="mt-6 divide-y divide-divider overflow-hidden rounded-2xl border border-divider bg-surface">
         {pedido.lines.map((line) => (
           <li
             key={line.id}
             className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
           >
             <div>
-              <p className="text-sm font-semibold text-white">{line.title}</p>
-              <p className="text-xs text-slate-500">
+              <p className="text-sm font-semibold text-content">{line.title}</p>
+              <p className="text-xs text-muted">
                 {line.platform || "—"} · x{line.quantity} ·{" "}
                 {formatPrice(line.unitPrice)} c/u
               </p>
             </div>
-            <span className="text-sm font-bold text-white">
+            <span className="text-sm font-bold text-content">
               {formatPrice(line.subtotal)}
             </span>
           </li>
         ))}
       </ul>
 
-      <p className="mt-4 text-right text-lg font-extrabold text-white">
+      <p className="mt-4 text-right text-lg font-extrabold text-content">
         Total: {formatPrice(pedido.total)}
       </p>
-      <p className="mt-6 text-xs text-slate-500">
+      <p className="mt-6 text-xs text-muted">
         Sin pasarela de pago: esta orden se registra directamente en tu cuenta.
       </p>
     </main>

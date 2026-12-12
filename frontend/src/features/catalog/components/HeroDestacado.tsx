@@ -46,8 +46,8 @@ export function HeroDestacado({ products }: HeroDestacadoProps) {
       aria-labelledby="hero-heading"
       className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
     >
-      <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-ink-900/70">
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-ink-800">
+      <div className="min-w-0 overflow-hidden rounded-3xl border border-divider bg-surface">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-supporting sm:aspect-[2/1]">
           {hero.cover ? (
             <img
               src={hero.cover}
@@ -57,40 +57,36 @@ export function HeroDestacado({ products }: HeroDestacadoProps) {
           ) : (
             <div
               aria-hidden="true"
-              className="h-full w-full bg-gradient-to-br from-brand-500/50 via-ink-800 to-aqua-500/30"
+              className="h-full w-full bg-supporting"
             />
           )}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/40 to-transparent"
-          />
         </div>
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
+        <div className="p-5 sm:p-7">
           <Badge tone="brand" className="mb-3">Lanzamiento</Badge>
           <h2
             id="hero-heading"
-            className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl"
+            className="wrap-anywhere text-2xl font-bold tracking-tight text-content sm:text-3xl"
           >
             {hero.title}
           </h2>
-          <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="mt-2 max-w-xl wrap-anywhere text-sm leading-relaxed text-secondary-content sm:text-base">
             {hero.description}
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button variant="commerce" onClick={handleComprar} disabled={!primaryOffer}>
+          <div className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Button variant="commerce" className="w-full sm:w-auto" onClick={handleComprar} disabled={!primaryOffer}>
               Comprar ahora
               {startingPrice !== null ? ` · ${formatPrice(startingPrice)}` : ""}
             </Button>
             <Link
               to={routes.productDetail(hero.id)}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-brand-300/60 hover:bg-white/10 motion-reduce:transition-none"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-control bg-subtle sm:w-auto px-4 py-2.5 text-sm font-semibold text-secondary-content transition hover:border-primary hover:bg-hover motion-reduce:transition-none"
             >
               Ver detalles del juego
               <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
           {feedback ? (
-            <p role="status" className="mt-3 text-sm text-brand-200">
+            <p role="status" className="mt-3 text-sm text-primary">
               {feedback}
             </p>
           ) : null}
@@ -99,7 +95,7 @@ export function HeroDestacado({ products }: HeroDestacadoProps) {
 
       <aside
         aria-label="Más lanzamientos destacados"
-        className="rounded-3xl border border-white/10 bg-ink-900/60 p-2"
+        className="rounded-3xl border border-divider bg-surface p-2"
       >
         <ul className="flex flex-col gap-1">
           {products.slice(0, 4).map((p) => {
@@ -113,11 +109,11 @@ export function HeroDestacado({ products }: HeroDestacadoProps) {
                   aria-pressed={selected}
                   className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition motion-reduce:transition-none ${
                     selected
-                      ? "bg-brand-500/15 text-white"
-                      : "text-slate-300 hover:bg-white/5"
+                      ? "bg-primary-tint text-content"
+                      : "text-secondary-content hover:bg-subtle"
                   }`}
                 >
-                  <span className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-ink-800">
+                  <span className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-supporting">
                     {p.cover ? (
                       <img
                         src={p.cover}
@@ -128,7 +124,7 @@ export function HeroDestacado({ products }: HeroDestacadoProps) {
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="block h-full w-full bg-gradient-to-br from-brand-500/40 to-aqua-500/30"
+                        className="block h-full w-full bg-supporting"
                       />
                     )}
                   </span>
@@ -136,8 +132,9 @@ export function HeroDestacado({ products }: HeroDestacadoProps) {
                     <span className="block truncate text-sm font-semibold">
                       {p.title}
                     </span>
-                    <span className="block text-xs text-slate-500">{platform}</span>
+                    <span className="block text-xs text-muted">{platform}</span>
                   </span>
+                  {selected && <span aria-hidden="true" className="text-primary">✓</span>}
                 </button>
               </li>
             );

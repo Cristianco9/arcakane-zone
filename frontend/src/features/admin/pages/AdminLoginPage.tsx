@@ -23,7 +23,7 @@ function errorMessage(error: unknown) {
   return "No se pudo conectar con el portal. Vuelve a intentarlo.";
 }
 
-const fieldClass = "mt-1 w-full rounded-lg border border-slate-600 bg-ink-900 px-3 py-2 text-slate-100 focus-visible:outline-brand-300";
+const fieldClass = "mt-1 w-full rounded-lg border border-control bg-canvas px-3 py-2 text-secondary-content focus-visible:outline-focus";
 
 export function AdminLoginPage() {
   const { setSession, adminSession } = useAuth();
@@ -66,10 +66,10 @@ export function AdminLoginPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-ink-950 px-4 py-8 text-slate-100">
-      <section aria-labelledby="admin-title" className="w-full max-w-md space-y-6 rounded-2xl border border-white/10 bg-ink-900 p-6 shadow-xl sm:p-8">
+    <main className="grid min-h-svh place-items-center bg-elevated px-4 py-8 text-secondary-content">
+      <section aria-labelledby="admin-title" className="w-full max-w-md space-y-6 rounded-2xl border border-divider bg-canvas p-6 shadow-xl sm:p-8">
         <header>
-          <p className="text-sm font-bold text-brand-300">Arkane Zone</p>
+          <p className="text-sm font-bold text-primary">Arkane Zone</p>
           <h1 id="admin-title" className="mt-2 text-2xl font-bold">Acceso administrativo</h1>
         </header>
         <form onSubmit={submit} aria-busy={pending} className="space-y-4">
@@ -80,11 +80,11 @@ export function AdminLoginPage() {
           <div>
             <label htmlFor="admin-password">Contraseña</label>
             <input id="admin-password" name="password" placeholder="Introduce tu contraseña" type={visible ? "text" : "password"} autoComplete="current-password" required className={fieldClass} />
-            <button type="button" aria-controls="admin-password" onClick={() => setVisible(!visible)} className="mt-2 text-sm text-brand-300 underline">
+            <button type="button" aria-controls="admin-password" onClick={() => setVisible(!visible)} className="mt-2 text-sm text-primary underline">
               {visible ? "Ocultar contraseña" : "Mostrar contraseña"}
             </button>
           </div>
-          {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <Button type="submit" disabled={pending} className="w-full">{pending ? "Entrando…" : "Entrar al panel"}</Button>
         </form>
       </section>

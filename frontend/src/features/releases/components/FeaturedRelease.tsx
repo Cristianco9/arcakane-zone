@@ -10,7 +10,7 @@ export function FeaturedRelease({ release }: { release: ClassifiedRelease }) {
   const { product, fecha } = release;
 
   const portada = (
-    <div className="relative aspect-[4/3] bg-ink-800 md:aspect-auto md:h-full md:min-h-[300px]">
+    <div className="relative aspect-[4/3] bg-supporting md:aspect-auto md:h-full md:min-h-[300px]">
       {product.cover ? (
         <img
           src={product.cover}
@@ -21,14 +21,14 @@ export function FeaturedRelease({ release }: { release: ClassifiedRelease }) {
       ) : (
         <div
           aria-hidden="true"
-          className="h-full w-full bg-gradient-to-br from-brand-500/40 via-ink-800 to-aqua-500/30"
+          className="h-full w-full bg-supporting"
         />
       )}
     </div>
   );
 
   return (
-    <article className="overflow-hidden rounded-3xl border border-white/10 bg-ink-900/70 md:grid md:grid-cols-[minmax(0,300px)_1fr]">
+    <article className="overflow-hidden rounded-3xl border border-divider bg-surface md:grid md:grid-cols-[minmax(0,300px)_1fr]">
       {tieneDetalle(product) ? (
         <Link
           to={routes.productDetail(product.id)}
@@ -45,20 +45,20 @@ export function FeaturedRelease({ release }: { release: ClassifiedRelease }) {
         <Badge tone="brand" className="self-start">
           El siguiente en llegar
         </Badge>
-        <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+        <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-content sm:text-3xl">
           {product.title}
         </h3>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           {product.developer || "Arcakane Zone"}
         </p>
-        <p className="mt-4 text-sm text-slate-300">
+        <p className="mt-4 text-sm text-secondary-content">
           Fecha de lanzamiento:{" "}
-          <strong className="font-semibold text-white">
+          <strong className="font-semibold text-content">
             {formatReleaseDate(fecha)}
           </strong>
         </p>
         {product.description ? (
-          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-400">
+          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
             {product.description}
           </p>
         ) : null}

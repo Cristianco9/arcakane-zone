@@ -31,13 +31,13 @@ export function AdminLayout() {
 
   return (
     <AdminGuard>
-      <div className="min-h-screen bg-ink-900 text-slate-100">
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-950/85 backdrop-blur-xl">
+      <div className="min-h-screen bg-canvas text-secondary-content">
+        <header className="sticky top-0 z-40 border-b border-divider bg-elevated backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
-              <NavLink to={routes.adminDashboard} className="text-lg font-extrabold text-white">
-                Arkane<span className="text-brand-300">Zone</span>
-                <span className="ml-2 rounded-md bg-brand-500/15 px-2 py-0.5 text-xs font-semibold text-brand-200">
+              <NavLink to={routes.adminDashboard} className="text-lg font-extrabold text-content">
+                Arkane<span className="text-primary">Zone</span>
+                <span className="ml-2 rounded-md bg-primary-tint px-2 py-0.5 text-xs font-semibold text-primary">
                   Admin
                 </span>
               </NavLink>
@@ -53,8 +53,8 @@ export function AdminLayout() {
                     cn(
                       "rounded-lg px-3 py-2 text-sm font-medium transition",
                       isActive
-                        ? "bg-brand-500/15 text-brand-200"
-                        : "text-slate-400 hover:bg-white/5 hover:text-white",
+                        ? "bg-primary-tint text-primary underline underline-offset-4"
+                        : "text-muted hover:bg-subtle hover:text-content",
                     )
                   }
                 >
@@ -68,17 +68,17 @@ export function AdminLayout() {
                 type="button"
                 onClick={toggleTheme}
                 aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 transition hover:bg-white/5"
+                className="grid h-10 w-10 place-items-center rounded-xl border border-divider text-secondary-content transition hover:bg-subtle"
               >
                 {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
               </button>
-              <span className="hidden text-sm text-slate-400 sm:inline">
+              <span className="hidden text-sm text-muted sm:inline">
                 {user?.first_name || user?.username}
               </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-xl border border-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5"
+                className="rounded-xl border border-divider px-3 py-2 text-sm font-medium text-secondary-content transition hover:bg-subtle"
               >
                 Cerrar sesión
               </button>
@@ -94,8 +94,8 @@ export function AdminLayout() {
                   cn(
                     "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition",
                     isActive
-                      ? "bg-brand-500/15 text-brand-200"
-                      : "text-slate-400 hover:bg-white/5 hover:text-white",
+                      ? "bg-primary-tint text-primary underline underline-offset-4"
+                      : "text-muted hover:bg-subtle hover:text-content",
                   )
                 }
               >

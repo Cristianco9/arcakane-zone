@@ -9,7 +9,7 @@ interface Props {
 export function PlatformSelector({ ofertas, seleccionadaId, onChange }: Props) {
   if (ofertas.length === 0) {
     return (
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-muted">
         No hay plataformas disponibles para este título.
       </p>
     );
@@ -29,21 +29,21 @@ export function PlatformSelector({ ofertas, seleccionadaId, onChange }: Props) {
             aria-disabled={agotada}
             disabled={agotada}
             onClick={() => onChange(oferta)}
-            className={`flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`flex w-full items-center justify-between rounded-lg border px-4 py-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
               selected
-                ? 'border-cyan-400 bg-cyan-500/10'
-                : 'border-slate-700 hover:border-slate-500'
+                ? 'border-primary bg-primary-tint'
+                : 'border-control hover:border-control'
             }`}
           >
-            <span className="font-medium text-white">
+            <span className="font-medium text-content">
               {oferta.plataforma.nombre}
               {agotada && (
-                <span className="ml-2 text-xs font-normal text-rose-400">
+                <span className="ml-2 text-xs font-normal text-danger">
                   (sin stock)
                 </span>
               )}
             </span>
-            <span className="text-xs text-slate-400">SKU: {oferta.sku}</span>
+            <span className="text-xs text-muted">SKU: {oferta.sku}</span>
           </button>
         );
       })}

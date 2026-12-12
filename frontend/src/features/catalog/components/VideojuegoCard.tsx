@@ -51,7 +51,7 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
 
   return (
     <motion.article
-      className="flex h-full flex-col rounded-2xl border border-white/10 bg-ink-900/70 p-3 transition duration-300 hover:border-brand-400/50 hover:bg-ink-800/80 motion-reduce:transition-none"
+      className="flex h-full flex-col rounded-2xl border border-divider bg-surface p-3 transition duration-300 hover:border-primary hover:bg-supporting motion-reduce:transition-none"
       whileHover={reduce ? undefined : { y: -4 }}
       transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
     >
@@ -60,7 +60,7 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
         aria-label={`Ver detalle de ${product.title}`}
         className="group flex flex-1 flex-col"
       >
-        <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-ink-800">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-supporting">
           {product.cover ? (
             <img
               src={product.cover}
@@ -72,19 +72,19 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
           ) : (
             <div
               aria-hidden="true"
-              className="h-full w-full bg-gradient-to-br from-brand-500/40 via-ink-800 to-aqua-500/30"
+              className="h-full w-full bg-supporting"
             />
           )}
         </div>
 
         <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-brand-300">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-primary">
             {plataforma} · {product.genre.name}
           </p>
-          <h3 className="mt-1 line-clamp-2 text-sm font-bold text-white">
+          <h3 className="mt-1 line-clamp-2 text-sm font-bold text-content">
             {product.title}
           </h3>
-          <p className="mt-auto pt-3 text-base font-extrabold text-white">
+          <p className="mt-auto pt-3 text-base font-extrabold text-content">
             {startingPrice === null ? "Sin precio" : formatPrice(startingPrice)}
           </p>
         </div>
@@ -97,7 +97,7 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
           disabled={!primaryOffer || agregando}
           whileTap={reduce || !primaryOffer || agregando ? undefined : { scale: 0.98 }}
           aria-label={`Agregar ${product.title} al carrito`}
-          className="w-full flex-1 rounded-lg bg-brand-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+          className="w-full flex-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-on-primary transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
         >
           {agregando ? "Agregando…" : "Agregar"}
         </motion.button>
@@ -110,7 +110,7 @@ export function VideojuegoCard({ product }: VideojuegoCardProps) {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="mt-2 text-[11px] text-brand-200"
+            className="mt-2 text-[11px] text-primary"
           >
             {feedback}
           </motion.p>

@@ -10,7 +10,7 @@ export function StockIndicator({ stock, umbralPocas = 5 }: Props) {
       <p
         role="status"
         aria-live="polite"
-        className="text-sm font-semibold text-rose-400"
+        className="text-sm font-semibold text-danger"
       >
         Sin stock
       </p>
@@ -22,7 +22,7 @@ export function StockIndicator({ stock, umbralPocas = 5 }: Props) {
       <p
         role="status"
         aria-live="polite"
-        className="text-sm font-semibold text-amber-400"
+        className="text-sm font-semibold text-warning"
       >
         ¡Pocas unidades! ({stock} {stock === 1 ? 'disponible' : 'disponibles'})
       </p>
@@ -33,7 +33,7 @@ export function StockIndicator({ stock, umbralPocas = 5 }: Props) {
     <p
       role="status"
       aria-live="polite"
-      className="text-sm font-semibold text-emerald-400"
+      className="text-sm font-semibold text-success"
     >
       En stock ({stock} disponibles)
     </p>

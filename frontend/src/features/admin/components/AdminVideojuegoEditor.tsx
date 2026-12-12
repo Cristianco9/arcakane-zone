@@ -29,7 +29,7 @@ interface AdminVideojuegoEditorProps {
 }
 
 const textareaClass =
-  "block w-full rounded-lg border border-slate-600 bg-ink-950 px-3 py-2 text-slate-100 focus-visible:outline-brand-300";
+  "block w-full rounded-lg border border-control bg-elevated px-3 py-2 text-secondary-content focus-visible:outline-focus";
 
 const ofertaCampos = [
   "plataforma",
@@ -211,7 +211,7 @@ export function AdminVideojuegoEditor({
         <h2 className="text-xl font-semibold">
           {juego ? `Editar ${juego.titulo}` : "Registrar videojuego"}
         </h2>
-        <span className="text-xs uppercase tracking-wide text-slate-400">
+        <span className="text-xs uppercase tracking-wide text-muted">
           Ficha del título
         </span>
       </div>
@@ -270,7 +270,7 @@ export function AdminVideojuegoEditor({
             aria-invalid={Boolean(fieldError(error, "descripcion"))}
           />
           {fieldError(error, "descripcion") ? (
-            <p role="alert" className="text-sm text-rose-300">
+            <p role="alert" className="text-sm text-danger">
               {fieldError(error, "descripcion")}
             </p>
           ) : null}
@@ -279,7 +279,7 @@ export function AdminVideojuegoEditor({
           <img
             src={imagen}
             alt="Vista previa de la portada"
-            className="h-28 w-20 rounded-lg border border-white/10 object-cover"
+            className="h-28 w-20 rounded-lg border border-divider object-cover"
           />
         ) : null}
       </div>
@@ -308,7 +308,7 @@ export function AdminVideojuegoEditor({
           ))}
         </div>
         {(errors.categorias ?? fieldError(error, "categorias")) ? (
-          <p role="alert" className="text-sm text-rose-300">
+          <p role="alert" className="text-sm text-danger">
             {errors.categorias ?? fieldError(error, "categorias")}
           </p>
         ) : null}
@@ -338,7 +338,7 @@ export function AdminVideojuegoEditor({
           ))}
         </div>
         {(errors.generos ?? fieldError(error, "generos")) ? (
-          <p role="alert" className="text-sm text-rose-300">
+          <p role="alert" className="text-sm text-danger">
             {errors.generos ?? fieldError(error, "generos")}
           </p>
         ) : null}
@@ -358,11 +358,11 @@ export function AdminVideojuegoEditor({
       </label>
 
       {!juego ? (
-        <section className="space-y-3 rounded-xl border border-brand-400/20 bg-brand-500/5 p-4">
+        <section className="space-y-3 rounded-xl border border-primary bg-primary-tint p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-lg font-semibold">Ofertas por plataforma</h3>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-muted">
                 Cada oferta define el precio, SKU, stock y publicación de una
                 plataforma. Puedes registrar el título sin ofertas.
               </p>
@@ -377,17 +377,17 @@ export function AdminVideojuegoEditor({
             </Button>
           </div>
           {ofertas.length === 0 ? (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-muted">
               Sin ofertas. Se guardará solo la ficha del videojuego.
             </p>
           ) : null}
           {ofertas.map((oferta, index) => (
             <div
               key={oferta.key}
-              className="space-y-3 rounded-lg border border-white/10 bg-ink-950/40 p-3"
+              className="space-y-3 rounded-lg border border-divider bg-elevated p-3"
             >
               <div className="flex items-center justify-between">
-                <h4 className="font-semibold text-slate-200">
+                <h4 className="font-semibold text-secondary-content">
                   Oferta {index + 1}
                 </h4>
                 <Button
@@ -411,7 +411,7 @@ export function AdminVideojuegoEditor({
             </div>
           ))}
           {offerGlobalError ? (
-            <p role="alert" className="text-sm text-rose-300">
+            <p role="alert" className="text-sm text-danger">
               {offerGlobalError}
             </p>
           ) : null}
@@ -419,7 +419,7 @@ export function AdminVideojuegoEditor({
       ) : null}
 
       {localError ? (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-sm text-danger">
           {localError}
         </p>
       ) : null}

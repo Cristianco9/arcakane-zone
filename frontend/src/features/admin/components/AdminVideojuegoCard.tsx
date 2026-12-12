@@ -1,3 +1,4 @@
+import { TableViewport } from "@/components/ui/TableViewport";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { formatPrice } from "../../../lib/format";
@@ -39,18 +40,18 @@ export function AdminVideojuegoCard({
   const portada = juego.imagen_url || juego.portada;
 
   return (
-    <li className={panel}>
+    <li className={`min-w-0 ${panel}`}>
       <div className="flex flex-col gap-4 sm:flex-row">
         {portada ? (
           <img
             src={portada}
             alt={`Portada de ${juego.titulo}`}
-            className="h-32 w-24 shrink-0 rounded-lg border border-white/10 object-cover"
+            className="h-32 w-24 shrink-0 rounded-lg border border-divider object-cover"
           />
         ) : (
           <div
             aria-hidden="true"
-            className="flex h-32 w-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-white/15 text-xs text-slate-500"
+            className="flex h-32 w-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-divider text-xs text-muted"
           >
             Sin portada
           </div>
@@ -58,7 +59,7 @@ export function AdminVideojuegoCard({
 
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="break-words text-lg font-semibold text-white">
+            <h2 className="min-w-0 wrap-anywhere text-lg font-semibold text-content">
               {juego.titulo}
             </h2>
             <Badge tone={juego.activo ? "success" : "neutral"}>
@@ -66,7 +67,7 @@ export function AdminVideojuegoCard({
             </Badge>
           </div>
 
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted">
             {juego.desarrollador || "Sin desarrollador"}
             {juego.fecha_lanzamiento
               ? ` · Lanzamiento ${juego.fecha_lanzamiento}`
@@ -85,24 +86,24 @@ export function AdminVideojuegoCard({
               </Badge>
             ))}
             {!juego.categorias.length && !juego.generos.length ? (
-              <span className="text-sm text-slate-500">
+              <span className="text-sm text-muted">
                 Sin categorías ni géneros.
               </span>
             ) : null}
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-slate-200">
+            <h3 className="text-sm font-semibold text-secondary-content">
               Ofertas por plataforma
             </h3>
             {juego.ofertas.length === 0 ? (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-muted">
                 Sin ofertas registradas para este título.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <TableViewport label="Ofertas por plataforma">
                 <table className="min-w-full text-left text-sm">
-                  <thead className="text-slate-400">
+                  <thead className="text-muted">
                     <tr>
                       <th className="px-2 py-1">Plataforma</th>
                       <th className="px-2 py-1">SKU</th>
@@ -114,19 +115,19 @@ export function AdminVideojuegoCard({
                   </thead>
                   <tbody>
                     {juego.ofertas.map((oferta) => (
-                      <tr key={oferta.id} className="border-t border-white/10">
-                        <td className="px-2 py-1 text-slate-200">
+                      <tr key={oferta.id} className="border-t border-divider">
+                        <td className="px-2 py-1 text-secondary-content">
                           {oferta.plataforma_nombre ||
                             nombreDe(plataformas, oferta.plataforma)}
                         </td>
-                        <td className="px-2 py-1 text-slate-300">{oferta.sku}</td>
-                        <td className="px-2 py-1 text-slate-300">
+                        <td className="px-2 py-1 text-secondary-content">{oferta.sku}</td>
+                        <td className="px-2 py-1 text-secondary-content">
                           {precio(oferta.precio_vigente)}
                         </td>
-                        <td className="px-2 py-1 text-slate-300">
+                        <td className="px-2 py-1 text-secondary-content">
                           {oferta.stock}
                         </td>
-                        <td className="px-2 py-1 text-slate-300">
+                        <td className="px-2 py-1 text-secondary-content">
                           {oferta.estado_publicacion}
                         </td>
                         <td className="px-2 py-1">
@@ -141,7 +142,7 @@ export function AdminVideojuegoCard({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableViewport>
             )}
           </div>
 

@@ -3,7 +3,7 @@ import { cn } from "../../lib/cn";
 import { SearchIcon } from "../icons";
 
 const fieldStyles =
-  "w-full rounded-xl border border-white/10 bg-ink-900/80 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-brand-400/70 focus:outline-none";
+  "w-full rounded-xl border border-control bg-surface py-2.5 text-sm text-secondary-content placeholder:text-muted transition focus:border-primary focus:outline-none";
 
 interface SearchFieldProps {
   label: string;
@@ -30,7 +30,7 @@ export function SearchField({
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <input
         id={id}
         type="search"
@@ -85,7 +85,7 @@ export function SelectField({
           </option>
         ))}
       </select>
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">
         ▾
       </span>
     </div>

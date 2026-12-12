@@ -25,7 +25,7 @@ export function ProductGallery({ videojuego }: Props) {
   if (imagenes.length === 0) {
     return (
       <div
-        className="flex aspect-video w-full items-center justify-center rounded-xl bg-slate-800 text-sm text-slate-400"
+        className="flex aspect-video w-full items-center justify-center rounded-xl bg-supporting text-sm text-muted"
         aria-label="Sin imágenes disponibles"
       >
         Sin imágenes disponibles
@@ -44,7 +44,7 @@ export function ProductGallery({ videojuego }: Props) {
       <img
         src={principal}
         alt={`Portada de ${videojuego.titulo}`}
-        className="aspect-video w-full rounded-xl bg-slate-800 object-contain"
+        className="aspect-video w-full rounded-xl bg-supporting object-contain"
         key={principal}
         onError={alFallarPortada}
       />
@@ -64,10 +64,10 @@ export function ProductGallery({ videojuego }: Props) {
                 onClick={() => setSeleccion({ id: videojuego.id, indice: i })}
                 aria-label={`Ver imagen ${i + 1} de ${videojuego.titulo}`}
                 aria-pressed={seleccionada}
-                className={`aspect-square overflow-hidden rounded-lg border-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                className={`aspect-square overflow-hidden rounded-lg border-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                   seleccionada
-                    ? 'border-cyan-400'
-                    : 'border-transparent hover:border-slate-500'
+                    ? 'border-primary'
+                    : 'border-transparent hover:border-control'
                 }`}
               >
                 <img

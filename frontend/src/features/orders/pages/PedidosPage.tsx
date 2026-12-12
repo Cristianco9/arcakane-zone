@@ -11,35 +11,35 @@ import { OrderInvoiceDisclosure } from "../components/OrderInvoice";
 const ESTADOS: Record<string, { etiqueta: string; clase: string }> = {
   pendiente: {
     etiqueta: "Pendiente",
-    clase: "border-amber-400/40 bg-amber-400/10 text-amber-200",
+    clase: "border-warning bg-warning-tint text-warning",
   },
   confirmado: {
     etiqueta: "Confirmado",
-    clase: "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
+    clase: "border-success bg-success-tint text-success",
   },
   pagado: {
     etiqueta: "Pagado",
-    clase: "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
+    clase: "border-success bg-success-tint text-success",
   },
   en_preparacion: {
     etiqueta: "En preparación",
-    clase: "border-brand-400/40 bg-brand-400/10 text-brand-200",
+    clase: "border-primary bg-primary-tint text-primary",
   },
   enviado: {
     etiqueta: "Enviado",
-    clase: "border-brand-400/40 bg-brand-400/10 text-brand-200",
+    clase: "border-primary bg-primary-tint text-primary",
   },
   entregado: {
     etiqueta: "Entregado",
-    clase: "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
+    clase: "border-success bg-success-tint text-success",
   },
   cancelado: {
     etiqueta: "Cancelado",
-    clase: "border-rose-400/40 bg-rose-400/10 text-rose-200",
+    clase: "border-danger bg-danger-tint text-danger",
   },
   reembolsado: {
     etiqueta: "Reembolsado",
-    clase: "border-rose-400/40 bg-rose-400/10 text-rose-200",
+    clase: "border-danger bg-danger-tint text-danger",
   },
 };
 
@@ -75,10 +75,10 @@ export function PedidosPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-content sm:text-3xl">
           Mis pedidos
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           Consulta el estado y el detalle de tus compras.
         </p>
       </header>
@@ -87,10 +87,10 @@ export function PedidosPage() {
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-3 rounded-2xl border border-white/10 bg-ink-950/60 px-5 py-6 text-sm text-slate-300"
+          className="flex items-center gap-3 rounded-2xl border border-divider bg-elevated px-5 py-6 text-sm text-secondary-content"
         >
           <span
-            className="h-5 w-5 animate-spin rounded-full border-2 border-brand-300 border-t-transparent"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"
             aria-hidden="true"
           />
           Cargando tus pedidos…
@@ -100,7 +100,7 @@ export function PedidosPage() {
       {!cargando && error && (
         <div
           role="alert"
-          className="space-y-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-5 py-4 text-sm text-rose-200"
+          className="space-y-3 rounded-2xl border border-danger bg-danger-tint px-5 py-4 text-sm text-danger"
         >
           <p>{errorMessage}</p>
           <Button type="button" variant="secondary" size="sm" onClick={() => void refetch()}>
@@ -126,19 +126,19 @@ export function PedidosPage() {
           {pedidos.map((pedido) => {
             const estado = ESTADOS[pedido.estado] ?? {
               etiqueta: pedido.estado,
-              clase: "border-white/15 bg-white/5 text-slate-300",
+              clase: "border-divider bg-subtle text-secondary-content",
             };
             return (
               <li
                 key={pedido.id}
-                className="rounded-2xl border border-white/10 bg-ink-950/60 p-5 shadow-lg shadow-black/20"
+                className="rounded-2xl border border-divider bg-elevated p-5 shadow-lg shadow-black/20"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-100">
+                    <p className="text-sm font-semibold text-secondary-content">
                       Pedido #{pedido.id}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted">
                       {fechaLegible(pedido.creado_en)}
                     </p>
                   </div>
@@ -151,29 +151,29 @@ export function PedidosPage() {
                     >
                       {estado.etiqueta}
                     </span>
-                    <span className="text-sm font-bold text-brand-200">
+                    <span className="text-sm font-bold text-primary">
                       {importe(pedido.total)}
                     </span>
                   </div>
                 </div>
 
                 {pedido.detalles.length > 0 && (
-                  <ul className="mt-4 divide-y divide-white/10 border-t border-white/10">
+                  <ul className="mt-4 divide-y divide-divider border-t border-divider">
                     {pedido.detalles.map((detalle) => (
                       <li
                         key={detalle.id}
                         className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                       >
-                        <span className="min-w-0 text-slate-300">
+                        <span className="min-w-0 text-secondary-content">
                           {detalle.cantidad} × {detalle.titulo_snapshot}
                           {detalle.plataforma_snapshot ? (
-                            <span className="text-slate-500">
+                            <span className="text-muted">
                               {" "}
                               · {detalle.plataforma_snapshot}
                             </span>
                           ) : null}
                         </span>
-                        <span className="text-slate-400">
+                        <span className="text-muted">
                           {importe(detalle.subtotal)}
                         </span>
                       </li>

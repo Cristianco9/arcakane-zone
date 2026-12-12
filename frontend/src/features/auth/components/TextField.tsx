@@ -17,7 +17,7 @@ interface TextFieldProps {
 }
 
 const CLASE_INPUT =
-  "w-full rounded-xl border border-white/10 bg-ink-900/80 px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-brand-400/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-xl border border-control bg-surface px-4 py-2.5 text-sm text-secondary-content placeholder:text-muted transition focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-content";
 
 /**
  * Campo de texto accesible: etiqueta asociada, error descriptivo y estilos
@@ -50,11 +50,11 @@ export function TextField({
     <div>
       <label
         htmlFor={inputId}
-        className="mb-1.5 block text-sm font-medium text-slate-200"
+        className="mb-1.5 block text-sm font-medium text-secondary-content"
       >
         {label}
         {required && (
-          <span className="ml-1 text-brand-300" aria-hidden="true">
+          <span className="ml-1 text-primary" aria-hidden="true">
             *
           </span>
         )}
@@ -75,16 +75,16 @@ export function TextField({
         aria-describedby={describedBy || undefined}
         className={[
           CLASE_INPUT,
-          error ? "border-rose-400/80 focus:border-rose-400" : "",
+          error ? "border-danger focus:border-danger" : "",
         ].join(" ")}
       />
       {helpText && !error && (
-        <p id={helpId} className="mt-1.5 text-xs text-slate-500">
+        <p id={helpId} className="mt-1.5 text-xs text-muted">
           {helpText}
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-rose-300 [.light_&]:text-rose-800">
+        <p id={errorId} className="mt-1.5 text-sm text-danger">
           {error}
         </p>
       )}

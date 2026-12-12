@@ -120,13 +120,13 @@ export function LoginPage() {
     <main className="mx-auto flex min-h-[calc(100svh-8rem)] w-full max-w-md items-center px-4 py-10 sm:px-6">
       <section
         aria-labelledby="login-title"
-        className="w-full space-y-6 rounded-xl border border-slate-700 bg-slate-900/70 p-8 shadow-lg"
+        className="w-full space-y-6 rounded-xl border border-control bg-surface p-8 shadow-lg"
       >
         <header className="space-y-1 text-center">
-          <h1 id="login-title" className="text-2xl font-bold text-white">
+          <h1 id="login-title" className="text-2xl font-bold text-content">
             Iniciar sesión
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted">
             Ingresa a tu cuenta para continuar en Arcakane Zone.
           </p>
         </header>
@@ -134,7 +134,7 @@ export function LoginPage() {
         {state.notice ? (
           <p
             role="status"
-            className="rounded-md border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200"
+            className="rounded-md border border-success bg-success-tint px-3 py-2 text-sm text-success"
           >
             {state.notice}
           </p>
@@ -143,7 +143,7 @@ export function LoginPage() {
         {errorGeneral ? (
           <div
             role="alert"
-            className="rounded-md bg-rose-500/10 p-3 text-sm text-rose-300"
+            className="rounded-md bg-danger-tint p-3 text-sm text-danger"
           >
             {errorGeneral}
           </div>
@@ -174,7 +174,7 @@ export function LoginPage() {
           <div className="text-right">
             <a
               href="/cuentas/password_reset/"
-              className="text-sm font-medium text-cyan-400 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+              className="text-sm font-medium text-primary underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               ¿Olvidaste tu contraseña?
             </a>
@@ -183,17 +183,17 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={enviando}
-            className="w-full rounded-lg bg-cyan-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-cyan-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary transition hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-60"
           >
             {enviando ? "Entrando…" : "Entrar"}
           </button>
         </form>
 
-        <p className="text-center text-sm text-slate-400">
+        <p className="text-center text-sm text-muted">
           ¿No tienes cuenta?{" "}
           <Link
             to={routes.registro}
-            className="font-semibold text-cyan-400 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+            className="font-semibold text-primary underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             Regístrate
           </Link>
@@ -228,7 +228,7 @@ function Campo({
   const errorId = `${id}-error`;
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-300">
+      <label htmlFor={id} className="block text-sm font-medium text-secondary-content">
         {label}
       </label>
       <input
@@ -241,12 +241,12 @@ function Campo({
         placeholder={placeholder}
         aria-invalid={invalido}
         aria-describedby={invalido ? errorId : undefined}
-        className={`w-full rounded-lg border bg-slate-950 px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-          invalido ? "border-rose-500" : "border-slate-700"
+        className={`w-full rounded-lg border bg-elevated px-3 py-2 text-secondary-content placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+          invalido ? "border-danger" : "border-control"
         }`}
       />
       {invalido ? (
-        <p id={errorId} role="alert" className="text-xs text-rose-400">
+        <p id={errorId} role="alert" className="text-xs text-danger">
           {errores!.join(" ")}
         </p>
       ) : null}

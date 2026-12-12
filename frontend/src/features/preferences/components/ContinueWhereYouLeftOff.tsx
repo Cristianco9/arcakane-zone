@@ -18,15 +18,15 @@ export function ContinueWhereYouLeftOff() {
   return (
     <section
       aria-labelledby="continuar-heading"
-      className="rounded-2xl border border-brand-400/30 bg-brand-500/10 p-5"
+      className="rounded-2xl border border-primary bg-primary-tint p-5"
     >
       <p
         id="continuar-heading"
-        className="text-xs font-bold uppercase tracking-[0.22em] text-brand-300"
+        className="text-xs font-bold uppercase tracking-[0.22em] text-primary"
       >
         Continúa donde lo dejaste
       </p>
-      <p className="mt-2 text-sm text-slate-300">
+      <p className="mt-2 text-sm text-secondary-content">
         Tu última sección visitada fue {etiqueta}.
       </p>
       <ButtonLink

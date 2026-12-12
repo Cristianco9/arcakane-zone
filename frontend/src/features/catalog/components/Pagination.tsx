@@ -32,14 +32,14 @@ export function Pagination({ current, total, onChange, label = "Paginación del 
             onClick={() => onChange(current - 1)}
             disabled={current <= 1}
             aria-label="Página anterior"
-            className="rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-300 hover:bg-white/5 disabled:opacity-40 disabled:hover:bg-transparent"
+            className="rounded-lg border border-divider px-3 py-2 text-sm text-secondary-content hover:bg-subtle disabled:opacity-40 disabled:hover:bg-transparent"
           >
             ←
           </button>
         </li>
         {pages.map((p, idx) =>
           p === "…" ? (
-            <li key={`gap-${idx}`} aria-hidden="true" className="px-2 text-slate-500">
+            <li key={`gap-${idx}`} aria-hidden="true" className="px-2 text-muted">
               …
             </li>
           ) : (
@@ -52,8 +52,8 @@ export function Pagination({ current, total, onChange, label = "Paginación del 
                 className={cn(
                   "min-w-9 rounded-lg border px-3 py-2 text-sm font-semibold transition motion-reduce:transition-none",
                   p === current
-                    ? "border-brand-400/50 bg-brand-500/20 text-brand-100"
-                    : "border-white/10 text-slate-300 hover:bg-white/5",
+                    ? "border-primary bg-primary-tint text-primary"
+                    : "border-divider text-secondary-content hover:bg-subtle",
                 )}
               >
                 {p}
@@ -67,7 +67,7 @@ export function Pagination({ current, total, onChange, label = "Paginación del 
             onClick={() => onChange(current + 1)}
             disabled={current >= total}
             aria-label="Página siguiente"
-            className="rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-300 hover:bg-white/5 disabled:opacity-40 disabled:hover:bg-transparent"
+            className="rounded-lg border border-divider px-3 py-2 text-sm text-secondary-content hover:bg-subtle disabled:opacity-40 disabled:hover:bg-transparent"
           >
             →
           </button>

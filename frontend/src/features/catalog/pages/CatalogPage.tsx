@@ -111,7 +111,7 @@ export function CatalogPage() {
           aria-label="Búsquedas recientes"
           className="mt-6 flex flex-wrap items-center gap-2"
         >
-          <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
+          <span className="text-xs font-bold uppercase tracking-widest text-muted">
             Búsquedas recientes
           </span>
           {context.busquedas.map((termino) => (
@@ -119,7 +119,7 @@ export function CatalogPage() {
               key={termino}
               type="button"
               onClick={() => updateFilters({ q: termino })}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-slate-300 transition hover:border-brand-300/50 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 motion-reduce:transition-none"
+              className="rounded-full border border-divider bg-subtle px-3 py-1.5 text-sm text-secondary-content transition hover:border-primary hover:text-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
             >
               {termino}
             </button>
@@ -128,7 +128,7 @@ export function CatalogPage() {
       ) : null}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
-        <div className="rounded-2xl border border-white/10 bg-ink-900/60 p-4">
+        <div className="rounded-2xl border border-divider bg-surface p-4">
           <CatalogFiltersSidebar
             categories={filterOptions.categories}
             genres={filterOptions.genres}

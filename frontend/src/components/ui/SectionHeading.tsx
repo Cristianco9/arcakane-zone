@@ -25,13 +25,13 @@ export function SectionHeading({
     >
       <div className="max-w-2xl">
         {eyebrow ? (
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-brand-300">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-primary">
             {eyebrow}
           </p>
         ) : null}
-        <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{title}</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-content sm:text-3xl">{title}</h2>
         {description ? (
-          <p className="mt-2 text-sm leading-relaxed text-slate-400 sm:text-base">
+          <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
             {description}
           </p>
         ) : null}

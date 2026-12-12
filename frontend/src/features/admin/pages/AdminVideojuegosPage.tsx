@@ -1,3 +1,4 @@
+import { TableViewport } from "@/components/ui/TableViewport";
 import { useMemo, useState } from "react";
 import {
   Bar,
@@ -102,8 +103,8 @@ export function AdminVideojuegosPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-white">Videojuegos</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="text-3xl font-extrabold text-content">Videojuegos</h1>
+          <p className="mt-2 text-sm text-muted">
             Registra fichas y ofertas por plataforma, y consulta el reporte de
             catálogo y disponibilidad.
           </p>
@@ -132,11 +133,11 @@ export function AdminVideojuegosPage() {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2
                 id="catalogo-administrable"
-                className="text-xl font-semibold text-white"
+                className="text-xl font-semibold text-content"
               >
                 Catálogo administrable
               </h2>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-muted">
                 Distingue la ficha del título de sus ofertas comerciales por
                 plataforma.
               </p>
@@ -201,13 +202,13 @@ export function AdminVideojuegosPage() {
             {juegos.isPending ? <p role="status">Cargando videojuegos…</p> : null}
             {juegos.data ? (
               <>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-muted">
                   {juegos.data.pagination.count} videojuegos
                 </p>
                 {juegos.data.data.length === 0 ? (
                   <p>No se encontraron videojuegos.</p>
                 ) : (
-                  <ul className="grid gap-4 xl:grid-cols-2">
+                  <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                     {juegos.data.data.map((juego) => (
                       <AdminVideojuegoCard
                         key={juego.id}
@@ -237,13 +238,13 @@ export function AdminVideojuegosPage() {
           <section aria-labelledby="reporte-videojuegos" className="space-y-4">
             <h2
               id="reporte-videojuegos"
-              className="text-xl font-semibold text-white"
+              className="text-xl font-semibold text-content"
             >
               Reporte de catálogo
             </h2>
 
             {report.error ? (
-              <p role="alert" className="text-sm text-rose-300">
+              <p role="alert" className="text-sm text-danger">
                 {report.error.message}
               </p>
             ) : null}
@@ -266,19 +267,19 @@ export function AdminVideojuegosPage() {
               description="Conteo por estado y disponibilidad en la página actual del reporte."
             >
               {report.isLoading ? (
-                <p className="text-sm text-slate-400">Cargando…</p>
+                <p className="text-sm text-muted">Cargando…</p>
               ) : null}
               <div className="h-72 w-full">
                 <ResponsiveContainer>
                   <BarChart data={porEstado}>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(148,163,184,0.15)"
+                      stroke="var(--ui-divider)"
                     />
-                    <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
-                    <YAxis stroke="#94a3b8" fontSize={12} />
+                    <XAxis dataKey="name" stroke="var(--ui-muted)" fontSize={12} />
+                    <YAxis stroke="var(--ui-muted)" fontSize={12} />
                     <Tooltip />
-                    <Bar dataKey="value" fill="#1a9fff" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="value" fill="var(--ui-primary)" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -288,9 +289,9 @@ export function AdminVideojuegosPage() {
               title="Ofertas de videojuegos"
               description="Resultados del reporte de videojuegos."
             >
-              <div className="overflow-x-auto">
+              <TableViewport label="Reporte de ofertas de videojuegos">
                 <table className="min-w-full text-left text-sm">
-                  <thead className="text-slate-400">
+                  <thead className="text-muted">
                     <tr>
                       <th className="px-3 py-2">ID</th>
                       <th className="px-3 py-2">Título</th>
@@ -300,24 +301,24 @@ export function AdminVideojuegosPage() {
                   </thead>
                   <tbody>
                     {resultados.map((oferta) => (
-                      <tr key={oferta.id} className="border-t border-white/10">
-                        <td className="px-3 py-2 text-slate-200">
+                      <tr key={oferta.id} className="border-t border-divider">
+                        <td className="px-3 py-2 text-secondary-content">
                           #{oferta.id}
                         </td>
-                        <td className="px-3 py-2 text-slate-200">
+                        <td className="px-3 py-2 text-secondary-content">
                           {oferta.videojuego?.titulo ?? "—"}
                         </td>
-                        <td className="px-3 py-2 text-slate-300">
+                        <td className="px-3 py-2 text-secondary-content">
                           {oferta.stock}
                         </td>
-                        <td className="px-3 py-2 text-slate-400">
+                        <td className="px-3 py-2 text-muted">
                           {oferta.videojuego?.activo === false ? "No" : "Sí"}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableViewport>
             </ChartCard>
           </section>
         </>
@@ -327,7 +328,7 @@ export function AdminVideojuegosPage() {
         catalogo.isPending ? (
           <p role="status">Cargando catálogos…</p>
         ) : (
-          <p role="alert" className="text-sm text-rose-300">
+          <p role="alert" className="text-sm text-danger">
             No se pudieron cargar los catálogos necesarios para el formulario.
           </p>
         )

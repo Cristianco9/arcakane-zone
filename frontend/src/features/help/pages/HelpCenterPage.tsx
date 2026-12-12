@@ -70,10 +70,10 @@ function CategoryButton({ active, onClick, children }: CategoryButtonProps) {
       onClick={onClick}
       className={cn(
         "rounded-full border px-3 py-1.5 text-sm font-medium transition motion-reduce:transition-none",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300",
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         active
-          ? "border-brand-400/60 bg-brand-500/15 text-brand-100"
-          : "border-white/10 bg-white/5 text-slate-300 hover:border-brand-300/50 hover:bg-white/10 hover:text-white",
+          ? "border-primary bg-primary-tint text-primary"
+          : "border-divider bg-subtle text-secondary-content hover:border-primary hover:bg-hover hover:text-content",
       )}
     >
       {children}
@@ -140,24 +140,24 @@ export function HelpCenterPage() {
 
       <section
         aria-labelledby="help-filters-title"
-        className="rounded-2xl border border-white/10 bg-ink-950/60 p-5 shadow-lg shadow-black/20 sm:p-6"
+        className="rounded-2xl border border-divider bg-elevated p-5 shadow-lg shadow-black/20 sm:p-6"
       >
-        <h2 id="help-filters-title" className="text-lg font-bold text-white">
+        <h2 id="help-filters-title" className="text-lg font-bold text-content">
           Busca una respuesta
         </h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           Filtra por palabra o por categoría. La búsqueda se hace en tu navegador.
         </p>
 
         <div className="mt-4">
           <label
             htmlFor="help-search"
-            className="block text-sm font-semibold text-slate-200"
+            className="block text-sm font-semibold text-secondary-content"
           >
             Buscar en las preguntas frecuentes
           </label>
           <div className="relative mt-2">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="help-search"
               type="search"
@@ -165,7 +165,7 @@ export function HelpCenterPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Ej. carrito, stock, contraseña…"
               autoComplete="off"
-              className="w-full rounded-xl border border-white/10 bg-ink-900/80 py-2.5 pl-9 pr-10 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+              className="w-full rounded-xl border border-control bg-surface py-2.5 pl-9 pr-10 text-sm text-secondary-content placeholder:text-muted focus:border-primary focus:outline-none"
             />
             {query ? (
               <button
@@ -173,7 +173,7 @@ export function HelpCenterPage() {
                 onClick={() => setQuery("")}
                 aria-label="Limpiar búsqueda"
                 title="Limpiar búsqueda"
-                className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 motion-reduce:transition-none"
+                className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
@@ -205,7 +205,7 @@ export function HelpCenterPage() {
       </section>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <p role="status" aria-live="polite" className="text-sm text-slate-400">
+        <p role="status" aria-live="polite" className="text-sm text-muted">
           {resultLabel}
         </p>
         {hasFilters ? (
@@ -230,11 +230,11 @@ export function HelpCenterPage() {
               <div className="mb-3">
                 <h2
                   id={`help-category-${group.id}`}
-                  className="text-xl font-bold tracking-tight text-white sm:text-2xl"
+                  className="text-xl font-bold tracking-tight text-content sm:text-2xl"
                 >
                   {group.label}
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">{group.description}</p>
+                <p className="mt-1 text-sm text-muted">{group.description}</p>
               </div>
               <FaqAccordion questions={group.questions} />
             </section>
@@ -244,12 +244,12 @@ export function HelpCenterPage() {
 
       <section
         aria-labelledby="help-links-title"
-        className="mt-12 rounded-2xl border border-white/10 bg-ink-950/60 p-5 shadow-lg shadow-black/20 sm:p-6"
+        className="mt-12 rounded-2xl border border-divider bg-elevated p-5 shadow-lg shadow-black/20 sm:p-6"
       >
-        <h2 id="help-links-title" className="text-xl font-bold text-white">
+        <h2 id="help-links-title" className="text-xl font-bold text-content">
           Enlaces útiles
         </h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           Continúa desde la página que necesites.
         </p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -257,17 +257,17 @@ export function HelpCenterPage() {
             <li key={link.to}>
               <Link
                 to={link.to}
-                className="group flex h-full items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition hover:border-brand-300/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300 motion-reduce:transition-none"
+                className="group flex h-full items-start justify-between gap-4 rounded-xl border border-divider bg-subtle p-4 transition hover:border-primary hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
               >
                 <span>
-                  <span className="block text-sm font-semibold text-white">
+                  <span className="block text-sm font-semibold text-content">
                     {link.label}
                   </span>
-                  <span className="mt-1 block text-xs leading-relaxed text-slate-400">
+                  <span className="mt-1 block text-xs leading-relaxed text-muted">
                     {link.description}
                   </span>
                 </span>
-                <ArrowRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-300 transition group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                <ArrowRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary transition group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </Link>
             </li>
           ))}

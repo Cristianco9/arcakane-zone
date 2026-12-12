@@ -87,10 +87,10 @@ export function CambiarPasswordPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-content sm:text-3xl">
           Cambiar contraseña
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           Actualiza la contraseña con la que accedes a tu cuenta.
         </p>
       </header>
@@ -99,7 +99,7 @@ export function CambiarPasswordPage() {
         <div
           role="status"
           aria-live="polite"
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
+          className="rounded-xl border border-success bg-success-tint px-4 py-3 text-sm text-success"
         >
           {exito}
         </div>
@@ -108,7 +108,7 @@ export function CambiarPasswordPage() {
       {errorGeneral && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+          className="rounded-xl border border-danger bg-danger-tint px-4 py-3 text-sm text-danger"
         >
           {errorGeneral}
         </div>
@@ -117,7 +117,7 @@ export function CambiarPasswordPage() {
       <form
         noValidate
         onSubmit={(event) => void enviar(event)}
-        className="max-w-xl rounded-2xl border border-white/10 bg-ink-950/60 p-5 shadow-xl shadow-black/20 sm:p-7"
+        className="max-w-xl rounded-2xl border border-divider bg-elevated p-5 shadow-xl shadow-black/20 sm:p-7"
       >
         <div className="space-y-5">
           <TextField
@@ -156,7 +156,7 @@ export function CambiarPasswordPage() {
           />
         </div>
 
-        <div className="mt-7 border-t border-white/10 pt-5">
+        <div className="mt-7 border-t border-divider pt-5">
           <Button
             type="submit"
             disabled={guardando}
@@ -164,7 +164,7 @@ export function CambiarPasswordPage() {
           >
             {guardando && (
               <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-divider border-t-transparent"
                 aria-hidden="true"
               />
             )}
