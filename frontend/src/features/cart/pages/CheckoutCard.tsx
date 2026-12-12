@@ -60,18 +60,17 @@ export function CheckoutCard({ control, setValue, clearErrors }: CheckoutCardPro
         </fieldset>
       )} />
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-tint px-3 py-2.5">
-        <p className="text-sm text-secondary-content">Usa datos de ejemplo para simular el pago.</p>
+        <p className="text-sm text-secondary-content">Ingresa los datos manualmente o usa un ejemplo.</p>
         <button type="button" onClick={fillExample} disabled={!number}
           className="rounded px-1 py-1 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover disabled:text-muted disabled:no-underline">
           Usar datos de prueba
         </button>
       </div>
       <Controller name="card_number" control={control} defaultValue="" shouldUnregister render={({ field, fieldState }) => (
-        <TextField required label="Número de tarjeta de prueba" name={field.name} value={field.value ?? ""}
-          onChange={(value) => field.onChange(value.replace(/\D/g, "").slice(0, 16).match(/.{1,4}/g)?.join(" ") ?? "")}
+        <TextField required label="Número de tarjeta" name={field.name} value={field.value ?? ""}
+          onChange={(value) => field.onChange(value.replace(/\D/g, "").match(/.{1,4}/g)?.join(" ") ?? "")}
           inputRef={field.ref} error={fieldState.error?.message}
-          autoComplete="off" inputMode="numeric" maxLength={19} placeholder={number}
-          helpText={number ? `Número de prueba: ${number}` : "Selecciona la marca para ver el número de prueba."} />
+          autoComplete="off" inputMode="numeric" maxLength={24} placeholder="0000 0000 0000 0000" />
       )} />
       <Controller name="cardholder" control={control} defaultValue="" shouldUnregister render={({ field, fieldState }) => (
         <TextField required label="Nombre del titular" name={field.name} value={field.value ?? ""}
@@ -87,13 +86,13 @@ export function CheckoutCard({ control, setValue, clearErrors }: CheckoutCardPro
             }}
             inputRef={field.ref} error={fieldState.error?.message}
             autoComplete="off" inputMode="numeric" maxLength={5} placeholder="MM/AA"
-            helpText="Usa cualquier fecha futura." />
+            helpText="Escribe el mes y el año de vencimiento." />
         )} />
         <Controller name="card_cvc" control={control} defaultValue="" shouldUnregister render={({ field, fieldState }) => (
           <TextField required label="Código de seguridad (CVV)" name={field.name} value={field.value ?? ""}
             onChange={(value) => field.onChange(value.replace(/\D/g, "").slice(0, 3))}
             inputRef={field.ref} error={fieldState.error?.message}
-            autoComplete="off" inputMode="numeric" type="password" maxLength={3} helpText="Código de prueba: 123" />
+            autoComplete="off" inputMode="numeric" type="password" maxLength={3} helpText="Tres dígitos del reverso de la tarjeta." />
         )} />
       </div>
     </div>

@@ -209,7 +209,7 @@ it("offers Colombia only and clears the municipality when the department changes
   expect(municipality).toHaveValue("Medellín");
 });
 
-it("validates test card data in the browser and sends only the selected brand", async () => {
+it("validates different card numbers in the browser and sends only the selected brand", async () => {
   const user = userEvent.setup();
   const payloads: unknown[] = [];
   server.use(
@@ -236,8 +236,9 @@ it("validates test card data in the browser and sends only the selected brand", 
   await user.click(visa);
   expect(visa).toBeChecked();
   await user.type(screen.getByLabelText(/nombre del titular/i), "Carlos");
-  const number = screen.getByLabelText(/número de tarjeta de prueba/i);
-  await user.type(number, "4242424242424242");
+  const number = screen.getByLabelText(/número de tarjeta/i);
+  await user.type(number, "4000000000000000006");
+  expect(number).toHaveValue("4000 0000 0000 0000 006");
   await user.type(screen.getByLabelText(/vencimiento/i), `12${String(new Date().getFullYear() + 1).slice(-2)}`);
   await user.type(screen.getByLabelText(/código de seguridad/i), "123");
   await user.click(mastercard);
@@ -245,11 +246,21 @@ it("validates test card data in the browser and sends only the selected brand", 
   expect(visa).not.toBeChecked();
   const confirm = screen.getByRole("button", { name: /^Pagar .*4[.,]000/ });
   await user.click(confirm);
-  expect(await screen.findByText("Introduce el número de prueba de la marca elegida.")).toBeVisible();
+  expect(await screen.findByText("Revisa la longitud y la marca del número de tarjeta.")).toBeVisible();
   expect(payloads).toHaveLength(0);
   await user.click(useExample);
   expect(number).toHaveValue("5555 5555 5555 4444");
-  expect(screen.getByLabelText(/código de seguridad/i)).toHaveValue("123");
+  const securityCode = screen.getByLabelText(/código de seguridad/i);
+  expect(securityCode).toHaveValue("123");
+  await user.clear(number);
+  await user.type(number, "2223520043560015");
+  await user.clear(securityCode);
+  await user.type(securityCode, "998");
+  await user.click(confirm);
+  expect(await screen.findByText("Revisa los dígitos del número de tarjeta.")).toBeVisible();
+  expect(payloads).toHaveLength(0);
+  await user.clear(number);
+  await user.type(number, "2223520043560014");
   await user.click(confirm);
   expect(await screen.findByText("Pago de prueba aprobado.")).toBeVisible();
   expect(payloads).toHaveLength(1);

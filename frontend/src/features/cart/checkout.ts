@@ -62,6 +62,25 @@ export const testCards = {
 
 const cardBrand = z.enum(["visa", "mastercard"]);
 
+function matchesCardBrand(number: string, brand: z.infer<typeof cardBrand>) {
+  if (brand === "visa") {
+    return /^4\d+$/.test(number) && [13, 16, 19].includes(number.length);
+  }
+
+  const prefix = Number(number.slice(0, 4));
+  return /^\d{16}$/.test(number) && (/^5[1-5]/.test(number) || (prefix >= 2221 && prefix <= 2720));
+}
+
+function passesLuhn(number: string) {
+  let sum = 0;
+  for (let index = number.length - 1; index >= 0; index--) {
+    const digit = Number(number[index]);
+    const doubled = (number.length - index) % 2 === 0 ? digit * 2 : digit;
+    sum += doubled > 9 ? doubled - 9 : doubled;
+  }
+  return sum % 10 === 0;
+}
+
 function validExpiry(value: string) {
   const match = /^(0[1-9]|1[0-2])\s*\/\s*(\d{2})$/.exec(value.trim());
   if (!match) return false;
@@ -79,11 +98,13 @@ export const checkoutFields = shippingAndPaymentFields.extend({
 }).superRefine((fields, context) => {
   if (fields.payment_method !== "card_simulated") return;
   const brand = cardBrand.safeParse(fields.card_brand);
-  const number = fields.card_number?.replaceAll(" ", "");
+  const number = (fields.card_number ?? "").replace(/[\s-]/g, "");
   if (!brand.success) {
     context.addIssue({ code: "custom", path: ["card_brand"], message: "Selecciona Visa o Mastercard." });
-  } else if (number !== testCards[brand.data].replaceAll(" ", "")) {
-    context.addIssue({ code: "custom", path: ["card_number"], message: "Introduce el número de prueba de la marca elegida." });
+  } else if (!number || !matchesCardBrand(number, brand.data)) {
+    context.addIssue({ code: "custom", path: ["card_number"], message: "Revisa la longitud y la marca del número de tarjeta." });
+  } else if (!passesLuhn(number)) {
+    context.addIssue({ code: "custom", path: ["card_number"], message: "Revisa los dígitos del número de tarjeta." });
   }
   if (!fields.cardholder?.trim()) {
     context.addIssue({ code: "custom", path: ["cardholder"], message: "Completa el nombre del titular." });
@@ -91,8 +112,8 @@ export const checkoutFields = shippingAndPaymentFields.extend({
   if (!validExpiry(fields.card_expiry ?? "")) {
     context.addIssue({ code: "custom", path: ["card_expiry"], message: "Introduce una fecha vigente en formato MM/AA." });
   }
-  if (fields.card_cvc !== "123") {
-    context.addIssue({ code: "custom", path: ["card_cvc"], message: "Usa el código de prueba 123." });
+  if (!/^\d{3}$/.test(fields.card_cvc ?? "")) {
+    context.addIssue({ code: "custom", path: ["card_cvc"], message: "Introduce un código de seguridad de 3 dígitos." });
   }
 });
 

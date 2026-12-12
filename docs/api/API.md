@@ -648,7 +648,7 @@ La configuración se define con `MERCHANDISING_PERIODO_DIAS`,
 - `GET /api/v1/checkout/ubicaciones/` returns the DIVIPOLA codes and names of Colombian departments and their municipalities.
 - `POST /api/v1/checkout/` accepts the reviewed `cart_id` and `revision`, shipping and contact fields, and one listed `payment_method`. The server computes the total. The current checkout has no separate shipping charge.
 - Use `Colombia` for `country`, and values from the locations endpoint for `region` and `city`. The city must belong to the selected department.
-- For `card_simulated`, send `card_brand` with `visa` or `mastercard`. The browser validates the test card fields locally and submits the brand.
+- For `card_simulated`, send `card_brand` with `visa` or `mastercard`. The browser checks the card number format and Luhn checksum, expiry, and CVV length locally. It submits only the brand. The simulator does not verify the account with the issuer.
 - `201` returns the order reference, total, selected method, and payment status. Offline orders start as `pending`. An approved test card payment returns `paid`. Retrying the same confirmed cart returns `200` and the existing order.
 - `400` returns validation errors under `error.details`. On `409`, request a new review and show the updated items and total before submitting again. Stock and price conflicts include line adjustments under `error.details.ajustes`.
 - `402` indicates that the simulator declined the card. The customer can retry or choose another payment method.
