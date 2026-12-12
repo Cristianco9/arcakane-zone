@@ -1,10 +1,12 @@
 """Fixtures compartidos para toda la suite de pruebas."""
 import uuid
 from decimal import Decimal
+from importlib import import_module
 
 import pytest
 from django.core.cache import cache
-from django.db import DatabaseError, transaction
+from django.apps import apps
+from django.db import DatabaseError, connection, transaction
 
 from catalogo.models import (
     Categoria,
@@ -27,7 +29,7 @@ from inventario.models import (
     TipoMovimientoInventario,
 )
 from pagos.models import EstadoIntentoPago, IntentoPago
-from pedidos.models import DetallePedido, EstadoPedido, Pedido
+from pedidos.models import DepartamentoColombia, DetallePedido, EstadoPedido, Pedido
 
 
 @pytest.fixture(autouse=True)
@@ -41,6 +43,14 @@ def cache_aislado():
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture
+def ubicaciones_checkout(db):
+    # El flush de las pruebas transaccionales borra los datos de las migraciones.
+    if not DepartamentoColombia.objects.exists():
+        migracion = import_module("pedidos.migrations.0015_checkout_colombia")
+        migracion.cargar_divipola(apps, connection.schema_editor())
 
 
 # ── Catálogos de estado (AZ-S1-17) ────────────────────────────────────────────

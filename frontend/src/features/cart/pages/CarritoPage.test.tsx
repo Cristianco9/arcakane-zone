@@ -16,6 +16,9 @@ const paymentOption = {
   label: "Pago contra entrega",
   instructions: "Paga al recibir el pedido.",
 };
+const cardOption = {
+  code: "card_simulated", label: "Tarjeta de prueba", instructions: "Simula un pago con Visa o Mastercard.",
+};
 
 function cartResponse(quantity = 2, available = true) {
   return {
@@ -31,14 +34,20 @@ function cartResponse(quantity = 2, available = true) {
   };
 }
 
-function reviewResponse(quantity = 2, available = true) {
+function reviewResponse(quantity = 2, available = true, paymentMethods = [paymentOption]) {
   return HttpResponse.json({
     success: true,
-    data: { revision, cart: cartResponse(quantity, available), payment_methods: [paymentOption] },
+    data: { revision, cart: cartResponse(quantity, available), payment_methods: paymentMethods },
   });
 }
 
 function startAt(path = "/checkout") {
+  server.use(http.get("*/api/v1/checkout/ubicaciones/", () => HttpResponse.json({
+    success: true, data: { departamentos: [
+      { codigo: "11", nombre: "Bogotá", municipios: [{ codigo: "11001", nombre: "Bogotá" }] },
+      { codigo: "05", nombre: "Antioquia", municipios: [{ codigo: "05001", nombre: "Medellín" }] },
+    ] },
+  })));
   localStorage.setItem("arkanezone.auth.session", JSON.stringify({
     token: "customer-token", usuario: { id: 3, username: "customer", email: "customer@example.com" },
   }));
@@ -55,14 +64,13 @@ async function enterShipping(user: ReturnType<typeof userEvent.setup>) {
   for (const [label, value] of [
     ["Nombre completo del destinatario", "Avery Rivera"],
     ["Teléfono de contacto", "+57 300 555 0123"],
-    ["País", "Colombia"],
-    ["Departamento o estado", "Bogotá"],
-    ["Ciudad", "Bogotá"],
     ["Dirección completa", "Calle 10 # 12-34"],
     ["Código postal", "110111"],
   ]) {
     await user.type(await screen.findByRole("textbox", { name: new RegExp(label) }), value);
   }
+  await user.selectOptions(screen.getByRole("combobox", { name: "Departamento" }), "Bogotá");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Ciudad o municipio" }), "Bogotá");
   await user.click(screen.getByRole("radio", { name: /pago contra entrega/i }));
 }
 
@@ -178,8 +186,70 @@ it("preserves shipping on stock conflicts and blocks confirmation after refreshi
   await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
   expect(await screen.findByText("Aventura: stock insuficiente.")).toBeVisible();
   expect(await screen.findByText("Stock insuficiente para la cantidad solicitada.")).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "Ciudad" })).toHaveValue("Bogotá");
+  expect(screen.getByRole("combobox", { name: "Ciudad o municipio" })).toHaveValue("Bogotá");
   expect(screen.getByRole("button", { name: "Confirmar pedido" })).toBeDisabled();
+});
+
+it("offers Colombia only and clears the municipality when the department changes", async () => {
+  const user = userEvent.setup();
+  server.use(http.get("*/api/v1/checkout/", () => reviewResponse()));
+  startAt();
+  const country = await screen.findByRole("combobox", { name: "País" });
+  const department = screen.getByRole("combobox", { name: "Departamento" });
+  const municipality = screen.getByRole("combobox", { name: "Ciudad o municipio" });
+  expect(within(country).getAllByRole("option")).toHaveLength(1);
+  expect(country).toHaveValue("Colombia");
+  expect(municipality).toBeDisabled();
+  await user.selectOptions(department, await within(department).findByRole("option", { name: "Bogotá" }));
+  await user.selectOptions(municipality, "Bogotá");
+  await user.selectOptions(department, "Antioquia");
+  expect(municipality).toHaveValue("");
+  expect(within(municipality).queryByRole("option", { name: "Bogotá" })).toBeNull();
+  await user.selectOptions(municipality, "Medellín");
+  expect(municipality).toHaveValue("Medellín");
+});
+
+it("validates test card data in the browser and sends only the selected brand", async () => {
+  const user = userEvent.setup();
+  const payloads: unknown[] = [];
+  server.use(
+    http.get("*/api/v1/checkout/", () => reviewResponse(2, true, [paymentOption, cardOption])),
+    http.get("*/api/v1/pedidos/16/invoice/metadata/", () => HttpResponse.json({
+      success: true,
+      data: { number: "AZ-00000073", issued_on: "2026-12-11", order_id: 16, payment_status: "paid" },
+    })),
+    http.post("*/api/v1/checkout/", async ({ request }) => {
+      payloads.push(await request.json());
+      return HttpResponse.json({ success: true, data: {
+        order_id: 16, total: "4000.00", payment_status: "paid", payment_method: cardOption,
+      } }, { status: 201 });
+    }),
+  );
+  startAt();
+  await enterShipping(user);
+  expect(screen.queryByLabelText(/número de tarjeta/i)).toBeNull();
+  await user.click(screen.getByRole("radio", { name: /tarjeta de prueba/i }));
+  const brand = screen.getByRole("combobox", { name: "Marca de tarjeta" });
+  await user.selectOptions(brand, "visa");
+  await user.type(screen.getByLabelText(/nombre del titular/i), "Carlos");
+  const number = screen.getByLabelText(/número de tarjeta de prueba/i);
+  await user.type(number, "4242424242424242");
+  await user.type(screen.getByLabelText(/vencimiento/i), `12${String(new Date().getFullYear() + 1).slice(-2)}`);
+  await user.type(screen.getByLabelText(/código de seguridad/i), "123");
+  await user.selectOptions(brand, "mastercard");
+  const confirm = screen.getByRole("button", { name: "Confirmar pedido" });
+  await user.click(confirm);
+  expect(await screen.findByText("Introduce el número de prueba de la marca elegida.")).toBeVisible();
+  expect(payloads).toHaveLength(0);
+  await user.clear(number);
+  await user.type(number, "5555555555554444");
+  await user.click(confirm);
+  expect(await screen.findByText("Pago de prueba aprobado.")).toBeVisible();
+  expect(payloads).toHaveLength(1);
+  expect(payloads[0]).toMatchObject({ payment_method: "card_simulated", card_brand: "mastercard" });
+  for (const field of ["card_number", "card_cvc", "card_expiry", "cardholder"]) {
+    expect(payloads[0]).not.toHaveProperty(field);
+  }
 });
 
 it("retries the same cart following a network error and maps field errors returned by the server", async () => {

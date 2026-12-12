@@ -168,6 +168,7 @@ abajo. Las reglas efectivas por ruta y método son:
 | `/api/v1/carrito/items/{pk}/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/carrito/confirmar/` | autenticado | autenticado | autenticado | autenticado | propietario |
 | `/api/v1/checkout/` | autenticado | autenticado | autenticado | autenticado | propietario |
+| `/api/v1/checkout/ubicaciones/` | autenticado | autenticado | autenticado | autenticado |  |
 | `/api/v1/inventario/ajustes/` | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario | administrador, gestor_inventario |  |
 | `/api/v1/reportes/dashboard/` | administrador | administrador | administrador | administrador |  |
 | `/api/v1/reportes/ventas/` | administrador | administrador | administrador | administrador |  |
@@ -641,12 +642,16 @@ La configuración se define con `MERCHANDISING_PERIODO_DIAS`,
 `MERCHANDISING_PRECIO_MINIMO_PORCENTAJE`, `MERCHANDISING_FACTOR_POOL`,
 `MERCHANDISING_ROTACION_SEGUNDOS` y `MERCHANDISING_REGISTRAR_DECISIONES`.
 
-### Checkout with offline payment
+### Checkout with delivery in Colombia
 
 - `GET /api/v1/checkout/` returns the authenticated customer's cart, current prices and availability, an opaque `revision`, and the supported `payment_methods` with instructions.
+- `GET /api/v1/checkout/ubicaciones/` returns the DIVIPOLA codes and names of Colombian departments and their municipalities.
 - `POST /api/v1/checkout/` accepts the reviewed `cart_id` and `revision`, shipping and contact fields, and one listed `payment_method`. The server computes the total. The current checkout has no separate shipping charge.
-- `201` returns the order reference, total, selected method, and `payment_status: pending`. Retrying the same cart returns the existing order with `200`, including when the first response was lost. Only the owning customer may confirm or replay a cart.
+- Use `Colombia` for `country`, and values from the locations endpoint for `region` and `city`. The city must belong to the selected department.
+- For `card_simulated`, send `card_brand` with `visa` or `mastercard`. The browser validates the test card fields locally and submits the brand.
+- `201` returns the order reference, total, selected method, and payment status. Offline orders start as `pending`. An approved test card payment returns `paid`. Retrying the same confirmed cart returns `200` and the existing order.
 - `400` returns validation errors under `error.details`. On `409`, request a new review and show the updated items and total before submitting again. Stock and price conflicts include line adjustments under `error.details.ajustes`.
+- `402` indicates that the simulator declined the card. The customer can retry or choose another payment method.
 
 - `GET /api/v1/pedidos/{id}/` returns each confirmed checkout line with its product title, SKU, unit price, quantity, and subtotal as captured on the order. These values are independent of later catalog edits. `sku_snapshot` can be `null` on carts and historical orders whose SKU was never captured.
 
@@ -658,12 +663,12 @@ See [the checkout requests](./http/checkout.http) for the exact payload.
 
 - Confirming an order with items issues one invoice in the same database transaction. The database sequence assigns an `AZ-` invoice number. Numbers are unique and may contain gaps after rollbacks.
 - Previously confirmed orders with items receive their invoice on the first authorized invoice request. Orders created before shipping details were introduced use the available account name and email. An issued invoice remains available after cancellation and shows payment status at issuance.
-- PDF generation uses the saved business, delivery, payment, and order-line data. The total uses the stored prices and quantities. Shipping charges, taxes, and discounts have no separate amounts in the current checkout. Confirmation leaves payment pending, and the invoice states that it does not prove payment.
+- PDF generation uses the saved business, delivery, payment, and order-line data. The total uses the stored prices and quantities. Shipping charges, taxes, and discounts have no separate amounts in the current checkout. The invoice shows whether payment was pending or a test payment was approved at issuance.
 - Configure `INVOICE_SELLER_NAME`, `INVOICE_SELLER_TAX_ID`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_EMAIL`, and `INVOICE_SELLER_PHONE` to include available business details on newly issued invoices.
 
 `GET /api/v1/pedidos/{id}/invoice/metadata/` returns JSON with `number`,
 `issued_on` (ISO calendar date), `order_id`, and `payment_status` at issuance
-(currently `pending`). It applies the same permissions and `404` behavior and can
+(`pending` or `paid`). It applies the same permissions and `404` behavior and can
 be used to check availability without rendering a PDF.
 
 See [the checkout and invoice requests](./http/checkout.http) for an authenticated example.

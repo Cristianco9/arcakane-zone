@@ -91,6 +91,17 @@ aparecen en el panel administrativo y descuentan inventario. Volver a arrancar
 con el mismo volumen conserva las compras existentes. El perfil de producción
 deshabilita la carga y `SEED_VENTAS_DEMO=false` la desactiva en desarrollo.
 
+Para preparar el cliente local `carlos` con dos pedidos confirmados, ejecuta
+`docker compose exec backend python manage.py asegurar_cliente_carlos` e introduce
+la contraseña cuando el comando la solicite. La cuenta y sus pedidos quedan en
+la base de datos del entorno local.
+
+El checkout envía dentro de Colombia. La migración carga los departamentos,
+Bogotá D. C. y los municipios a partir del [catálogo DIVIPOLA del DANE](https://www.datos.gov.co/d/gdxc-w37w).
+El formulario de tarjeta usa la pasarela simulada. Selecciona Visa o Mastercard,
+escribe el número de prueba que muestra el formulario y usa una fecha futura
+con CVV `123`. El servidor recibe la marca de la tarjeta de prueba.
+
 Para cargar datos de ejemplo del catálogo:
 
 ```bash

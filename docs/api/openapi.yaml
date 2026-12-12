@@ -4779,8 +4779,7 @@ paths:
   /api/v1/checkout/:
     get:
       operationId: checkout_retrieve
-      description: Returns current prices, availability, and supported offline payment
-        methods.
+      description: Returns current prices, availability, and supported payment methods.
       summary: Review the cart for checkout
       tags:
       - carrito
@@ -4818,7 +4817,8 @@ paths:
       description: Submit the cart ID and revision from GET and the delivery details.
         The server calculates the total. Repeating checkout for the same cart returns
         the existing order. Stale revisions and stock conflicts require a new review.
-      summary: Confirm an order with offline payment
+        For a simulated card payment, send only card_brand (visa or mastercard).
+      summary: Confirm an order with delivery in Colombia
       tags:
       - carrito
       requestBody:
@@ -4888,6 +4888,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: No autenticado o firma inválida (código `no_autenticado`).
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: El pago fue rechazado por la pasarela.
         '404':
           content:
             application/json:
@@ -4900,6 +4906,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Conflicto de negocio o de idempotencia.
+  /api/v1/checkout/ubicaciones/:
+    get:
+      operationId: checkout_ubicaciones_retrieve
+      summary: Consultar los departamentos y municipios de envío en Colombia
+      tags:
+      - carrito
+      security:
+      - TokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - success
+                - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    $ref: '#/components/schemas/CheckoutLocations'
+                  message:
+                    type: string
+                    description: Mensaje opcional de la operación.
+                description: Sobre de respuesta exitosa de la API.
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No autenticado o firma inválida (código `no_autenticado`).
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -8634,6 +8675,9 @@ components:
       - id
       - usuario_afectado
       - usuario_username
+    BlankEnum:
+      enum:
+      - ''
     CambioPasswordRequest:
       type: object
       properties:
@@ -8653,6 +8697,14 @@ components:
       - new_password
       - new_password_confirm
       - old_password
+    CardBrandEnum:
+      enum:
+      - visa
+      - mastercard
+      type: string
+      description: |-
+        * `visa` - Visa
+        * `mastercard` - Mastercard
     CarritoDetalle:
       type: object
       description: Línea del carrito con su disponibilidad actual frente al catálogo.
@@ -8812,6 +8864,15 @@ components:
       - payment_method
       - payment_status
       - total
+    CheckoutLocations:
+      type: object
+      properties:
+        departamentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepartamentoCheckout'
+      required:
+      - departamentos
     CheckoutRequestRequest:
       type: object
       properties:
@@ -8831,6 +8892,10 @@ components:
           type: string
           maxLength: 20
           pattern: ^[A-Za-z0-9][A-Za-z0-9 -]*$
+        card_brand:
+          oneOf:
+          - $ref: '#/components/schemas/CardBrandEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         recipient_name:
           type: string
           minLength: 1
@@ -8943,6 +9008,21 @@ components:
           type: string
         atendido:
           type: boolean
+    DepartamentoCheckout:
+      type: object
+      properties:
+        codigo:
+          type: string
+        nombre:
+          type: string
+        municipios:
+          type: array
+          items:
+            $ref: '#/components/schemas/MunicipioCheckout'
+      required:
+      - codigo
+      - municipios
+      - nombre
     DetallePedido:
       type: object
       properties:
@@ -9612,6 +9692,16 @@ components:
       - unidad
       - usuario
       - usuario_responsable
+    MunicipioCheckout:
+      type: object
+      properties:
+        codigo:
+          type: string
+        nombre:
+          type: string
+      required:
+      - codigo
+      - nombre
     OfertaEnDetalle:
       type: object
       description: Datos comerciales actuales de la oferta referenciada por una línea.
@@ -10738,10 +10828,12 @@ components:
       enum:
       - cash_on_delivery
       - bank_transfer
+      - card_simulated
       type: string
       description: |-
         * `cash_on_delivery` - Cash on delivery
         * `bank_transfer` - Bank transfer
+        * `card_simulated` - Tarjeta de prueba
     PaymentOption:
       type: object
       properties:

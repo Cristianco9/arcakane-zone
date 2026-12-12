@@ -58,6 +58,7 @@ def test_registration_and_token_lifecycle_do_not_issue_cookies():
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("ubicaciones_checkout")
 def test_checkout_and_invoice_require_bearer_without_issuing_cookies(
     usuario_cliente, pedido_con_item,
 ):

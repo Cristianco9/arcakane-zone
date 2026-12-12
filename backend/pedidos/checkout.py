@@ -1,4 +1,4 @@
-"""Confirm a reviewed cart and store its offline fulfillment details."""
+"""Confirm a reviewed cart and store its fulfillment details."""
 import hashlib
 import json
 
@@ -6,7 +6,9 @@ from django.db import transaction
 from rest_framework.exceptions import NotFound
 
 from api.exceptions import ErrorDeNegocio
+from pagos.services import procesar_pago
 
+from .invoices import get_or_issue_invoice
 from .models import CheckoutDetails, DetallePedido, Pedido
 from .services import (
     _descontar_stock_confirmacion,
@@ -42,13 +44,24 @@ def submit_checkout(customer, cart_id, revision, details):
             extra={"ajustes": changes},
         )
 
+    card_payment = details["payment_method"] == CheckoutDetails.PaymentMethod.CARD_SIMULATED
+    if card_payment:
+        payment = procesar_pago(order)
+        if not payment.exito:
+            return order, None, False
+        order.refresh_from_db()
+
     lines = list(order.detalles.order_by("pk"))
     for line in lines:
         line.sku_snapshot = offers[line.oferta_id].sku
     DetallePedido.objects.bulk_update(lines, ["sku_snapshot"])
 
-    _descontar_stock_confirmacion(order, lines, offers, customer)
     checkout = CheckoutDetails.objects.create(order=order, **details)
+    if card_payment:
+        get_or_issue_invoice(order.pk)
+        return order, checkout, True
+
+    _descontar_stock_confirmacion(order, lines, offers, customer)
     order = cambiar_estado_pedido(
         order.pk,
         "confirmado",

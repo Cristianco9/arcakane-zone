@@ -11,14 +11,14 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import KeepTogether, LongTable, Paragraph, SimpleDocTemplate, Spacer, Table
 
-from .models import Invoice, Pedido
+from .models import CheckoutDetails, Invoice, Pedido
 from .payment_options import PAYMENT_METHODS
 
 INK = colors.HexColor("#182B42")
 MUTED = colors.HexColor("#435871")
 LINE = colors.HexColor("#D7E1EC")
 SURFACE = colors.HexColor("#F2F6FA")
-PAYMENT_STATUS_LABELS = {"pending": "PAGO PENDIENTE"}
+PAYMENT_STATUS_LABELS = {"pending": "PAGO PENDIENTE", "paid": "PAGO DE PRUEBA REGISTRADO"}
 
 
 @transaction.atomic
@@ -28,14 +28,19 @@ def get_or_issue_invoice(order_id):
     existing = Invoice.objects.filter(order=order).first()
     if existing is not None:
         return existing
-    if order.estado_id != "confirmado":
+    checkout = getattr(order, "checkout_details", None)
+    card_paid = (
+        order.estado_id == "pagado"
+        and checkout is not None
+        and checkout.payment_method == CheckoutDetails.PaymentMethod.CARD_SIMULATED
+    )
+    if order.estado_id != "confirmado" and not card_paid:
         return None
 
     lines = list(order.detalles.order_by("pk"))
     if not lines:
         return None
 
-    checkout = getattr(order, "checkout_details", None)
     if checkout:
         customer = {
             "name": checkout.recipient_name,
@@ -50,6 +55,8 @@ def get_or_issue_invoice(order_id):
             "delivery_instructions": checkout.delivery_instructions,
         }
         payment_method = PAYMENT_METHODS[checkout.payment_method]["label"]
+        if checkout.payment_brand:
+            payment_method += f" ({checkout.get_payment_brand_display()})"
     else:
         customer = {
             "name": order.cliente.get_full_name() or order.cliente.get_username(),
@@ -78,7 +85,7 @@ def get_or_issue_invoice(order_id):
             "subtotal": str(subtotal),
             "total": str(subtotal),
             "payment_method": payment_method,
-            "payment_status": "pending",
+            "payment_status": "paid" if card_paid else "pending",
         },
     )
 

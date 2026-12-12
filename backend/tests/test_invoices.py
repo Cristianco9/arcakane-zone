@@ -11,7 +11,7 @@ from pedidos.invoices import get_or_issue_invoice, render_invoice_pdf
 from pedidos.models import CheckoutDetails, DetallePedido, Invoice, Pedido
 from pedidos.services import agregar_o_incrementar, cambiar_estado_pedido, confirmar_pedido
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("ubicaciones_checkout")]
 
 
 def client_for(customer):

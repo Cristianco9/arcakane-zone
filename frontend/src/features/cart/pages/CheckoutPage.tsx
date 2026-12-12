@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
-import { Controller, useForm, type FieldErrors } from "react-hook-form";
+import { Controller, useForm, useWatch, type Control, type FieldErrors } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { routes } from "@/app/routes";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { SelectField } from "@/components/ui/Fields";
 import { useAuth } from "@/features/auth/AuthContext";
 import { TextField } from "@/features/auth/components/TextField";
 import { OrderInvoice } from "@/features/orders/components/OrderInvoice";
@@ -11,19 +12,27 @@ import { formatMoney } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { useCart } from "../CartContext";
 import {
-  checkoutConflict, checkoutFieldErrors, checkoutFields, fetchCheckout, submitCheckout,
+  checkoutConflict, checkoutFieldErrors, checkoutFields, fetchCheckout, fetchCheckoutLocations, submitCheckout,
   type CheckoutFields,
 } from "../checkout";
 import { CartReview } from "./CartReview";
+import { CheckoutCard } from "./CheckoutCard";
 
 const panel = "min-w-0 rounded-xl border border-divider bg-surface p-5";
+const country = [{ value: "Colombia", label: "Colombia" }];
+const compareLocations = new Intl.Collator("es").compare;
+function locationOptions(items: readonly { nombre: string }[], placeholder: string) {
+  return [
+    { value: "", label: placeholder },
+    ...items.map(({ nombre }) => ({ value: nombre, label: nombre }))
+      .sort((a, b) => compareLocations(a.label, b.label)),
+  ];
+}
+
 const textFields = [
   { name: "recipient_name", label: "Nombre completo del destinatario", autoComplete: "shipping name", maxLength: 150 },
   { name: "email", label: "Correo electrónico", type: "email", autoComplete: "shipping email", maxLength: 254 },
   { name: "phone", label: "Teléfono de contacto", type: "tel", autoComplete: "shipping tel", maxLength: 30 },
-  { name: "country", label: "País", autoComplete: "shipping country-name", maxLength: 100 },
-  { name: "region", label: "Departamento o estado", autoComplete: "shipping address-level1", maxLength: 100 },
-  { name: "city", label: "Ciudad", autoComplete: "shipping address-level2", maxLength: 100 },
   { name: "street_address", label: "Dirección completa", autoComplete: "shipping address-line1", maxLength: 250 },
   { name: "address_details", label: "Apartamento, piso u otros detalles (opcional)", autoComplete: "shipping address-line2", maxLength: 150, optional: true },
   { name: "postal_code", label: "Código postal (si aplica)", autoComplete: "shipping postal-code", maxLength: 20, optional: true },
@@ -36,6 +45,28 @@ const textFields = [
   maxLength: number;
   optional?: boolean;
 }[];
+const contactFields = textFields.slice(0, 3);
+const addressFields = textFields.slice(3);
+
+function CheckoutTextField({ spec, control }: {
+  spec: (typeof textFields)[number];
+  control: Control<CheckoutFields>;
+}) {
+  const { name, ...input } = spec;
+  return (
+    <Controller name={name} control={control} render={({ field, fieldState }) => (
+      <TextField
+        {...input}
+        name={name}
+        required={!("optional" in spec)}
+        inputRef={field.ref}
+        value={field.value}
+        onChange={field.onChange}
+        error={fieldState.error?.message}
+      />
+    )} />
+  );
+}
 
 export function CheckoutPage() {
   const { user, token } = useAuth();
@@ -53,10 +84,10 @@ export function CheckoutPage() {
     retry: false,
   });
 
-  const { control, handleSubmit, setError, setFocus, formState: { errors, isSubmitting } } =
+  const { control, handleSubmit, resetField, setError, setFocus, formState: { errors, isSubmitting } } =
     useForm<CheckoutFields>({
       defaultValues: {
-        recipient_name: "", email: user?.email ?? "", phone: "", country: "",
+        recipient_name: "", email: user?.email ?? "", phone: "", country: "Colombia",
         region: "", city: "", street_address: "", address_details: "",
         delivery_instructions: "", postal_code: "", payment_method: "",
       },
@@ -73,8 +104,17 @@ export function CheckoutPage() {
     });
 
   const data = review.data;
+  const locations = useQuery({
+    queryKey: ["checkout-locations"],
+    queryFn: ({ signal }) => fetchCheckoutLocations(token ?? "", signal),
+    enabled: Boolean(token && data?.cart.items.length && !confirmation),
+    staleTime: Infinity,
+  });
+  const region = useWatch({ control, name: "region" });
+  const paymentMethod = useWatch({ control, name: "payment_method" });
+  const department = locations.data?.find(({ nombre }) => nombre === region);
   const hasUnavailableItems = data?.cart.items.some((item) => item.unavailableReason);
-  const blocked = review.isFetching || review.isError || hasUnavailableItems;
+  const blocked = review.isFetching || review.isError || hasUnavailableItems || !locations.data;
   async function onSubmit(fields: CheckoutFields) {
     if (!token || !data?.cartId || !data.revision || blocked || submitting.current) return;
     if (!data.paymentMethods.some(({ code }) => code === fields.payment_method)) {
@@ -89,7 +129,7 @@ export function CheckoutPage() {
     } catch (error) {
       const details = error instanceof ApiError ? checkoutFieldErrors.safeParse(error.details) : null;
       if (error instanceof ApiError && error.status === 400 && details?.success) {
-        const names = [...textFields.map(({ name }) => name), "payment_method" as const];
+        const names = [...textFields.map(({ name }) => name), "country", "region", "city", "payment_method", "card_brand"] as const;
         const invalid = names.filter((name) => details.data[name]?.length);
         for (const name of invalid) setError(name, { message: details.data[name][0] });
         if (invalid.length) {
@@ -131,7 +171,7 @@ export function CheckoutPage() {
               Pago pendiente mediante {confirmation.payment_method.label.toLowerCase()}. {confirmation.payment_method.instructions}
             </p>
           )}
-          {confirmation.payment_status === "paid" && <p className="text-secondary-content">Pago registrado.</p>}
+          {confirmation.payment_status === "paid" && <p className="text-secondary-content">Pago de prueba aprobado.</p>}
           <OrderInvoice orderId={confirmation.order_id} />
           <ButtonLink variant="secondary" to={routes.pedidos}>Ver mis pedidos</ButtonLink>
         </section>
@@ -176,27 +216,36 @@ export function CheckoutPage() {
                 <fieldset className={panel} disabled={isSubmitting}>
                   <legend className="px-2 font-bold text-content">Envío y contacto</legend>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {textFields.map((spec) => {
-                      const { name, ...input } = spec;
-                      return (
-                        <Controller key={name} name={name} control={control} render={({ field, fieldState }) => (
-                          <TextField
-                            {...input}
-                            name={name}
-                            required={!("optional" in spec)}
-                            inputRef={field.ref}
-                            value={field.value}
-                            onChange={field.onChange}
-                            error={fieldState.error?.message}
-                          />
-                        )} />
-                      );
-                    })}
+                    {contactFields.map((spec) => <CheckoutTextField key={spec.name} spec={spec} control={control} />)}
+                    <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
+                      <Controller name="country" control={control} render={({ field, fieldState }) => (
+                        <SelectField visibleLabel required label="País" options={country}
+                          value={field.value} onChange={field.onChange} inputRef={field.ref} error={fieldState.error?.message} />
+                      )} />
+                      <Controller name="region" control={control} render={({ field, fieldState }) => (
+                        <SelectField visibleLabel required label="Departamento" disabled={!locations.data}
+                          options={locationOptions(locations.data ?? [], "Selecciona el departamento")}
+                          value={field.value} onChange={(value) => { field.onChange(value); resetField("city"); }}
+                          inputRef={field.ref} error={fieldState.error?.message} />
+                      )} />
+                      <Controller name="city" control={control} render={({ field, fieldState }) => (
+                        <SelectField visibleLabel required label="Ciudad o municipio" disabled={!department}
+                          options={locationOptions(department?.municipios ?? [], "Selecciona el municipio")}
+                          value={field.value} onChange={field.onChange} inputRef={field.ref} error={fieldState.error?.message} />
+                      )} />
+                      {locations.isFetching && !locations.data && <p role="status" className="text-sm text-muted sm:col-span-3">Cargando departamentos y municipios…</p>}
+                      {locations.isError && (
+                        <div className="space-y-2 sm:col-span-3">
+                          <p role="alert" className="text-sm text-danger">No pudimos cargar los departamentos y municipios.</p>
+                          <Button type="button" variant="secondary" onClick={() => void locations.refetch()}>Reintentar</Button>
+                        </div>
+                      )}
+                    </div>
+                    {addressFields.map((spec) => <CheckoutTextField key={spec.name} spec={spec} control={control} />)}
                   </div>
                 </fieldset>
                 <fieldset className={panel} disabled={isSubmitting}>
                   <legend className="px-2 font-bold text-content">Método de pago</legend>
-                  <p className="mb-4 text-sm text-secondary-content">El pago se realiza fuera de la aplicación.</p>
                   <Controller name="payment_method" control={control} render={({ field }) => (
                     <div className="space-y-3">
                       {data.paymentMethods.map(({ code, label, instructions }) => (
@@ -222,6 +271,7 @@ export function CheckoutPage() {
                       {errors.payment_method && <p id="checkout-payment-error" className="text-sm text-danger">{errors.payment_method.message}</p>}
                     </div>
                   )} />
+                  {paymentMethod === "card_simulated" && <CheckoutCard control={control} />}
                 </fieldset>
                 <Button type="submit" variant="commerce" className="w-full hover:bg-accent-active sm:w-auto" disabled={blocked || isSubmitting || !data.cartId || !data.revision}>
                   {isSubmitting ? "Confirmando…" : "Confirmar pedido"}

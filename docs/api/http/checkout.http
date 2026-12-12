@@ -4,6 +4,11 @@
 @cartId = 1
 @revision = REPLACE_WITH_REVIEW_REVISION
 
+### List the Colombian departments and their municipalities.
+GET {{baseUrl}}/checkout/ubicaciones/
+Authorization: Bearer {{token}}
+Accept: application/json
+
 ### Review checkout. Copy data.cart.id and data.revision into the variables above.
 GET {{baseUrl}}/checkout/
 Authorization: Bearer {{token}}

@@ -219,12 +219,39 @@ class HistorialEstadoPedido(ModeloInmutable):
         return f"Pedido #{self.pedido_id} → {self.estado_id} ({self.fecha:%Y-%m-%d %H:%M})"
 
 
+class DepartamentoColombia(models.Model):
+    codigo = models.CharField(max_length=2, primary_key=True)
+    nombre = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        ordering = ("nombre", "codigo")
+
+
+class MunicipioColombia(models.Model):
+    codigo = models.CharField(max_length=5, primary_key=True)
+    nombre = models.CharField(max_length=100)
+    departamento = models.ForeignKey(
+        DepartamentoColombia, on_delete=models.PROTECT, related_name="municipios",
+    )
+
+    class Meta:
+        ordering = ("nombre", "codigo")
+        constraints = [
+            models.UniqueConstraint(fields=("departamento", "nombre"), name="municipio_nombre_por_departamento"),
+        ]
+
+
 class CheckoutDetails(models.Model):
-    """Delivery and offline payment selection captured at confirmation."""
+    """Delivery and payment selection captured at confirmation."""
 
     class PaymentMethod(models.TextChoices):
         CASH_ON_DELIVERY = "cash_on_delivery", "Cash on delivery"
         BANK_TRANSFER = "bank_transfer", "Bank transfer"
+        CARD_SIMULATED = "card_simulated", "Tarjeta de prueba"
+
+    class CardBrand(models.TextChoices):
+        VISA = "visa", "Visa"
+        MASTERCARD = "mastercard", "Mastercard"
 
     order = models.OneToOneField(Pedido, on_delete=models.PROTECT, related_name="checkout_details")
     recipient_name = models.CharField(max_length=150)
@@ -238,6 +265,7 @@ class CheckoutDetails(models.Model):
     delivery_instructions = models.CharField(max_length=500, blank=True)
     postal_code = models.CharField(max_length=20, blank=True)
     payment_method = models.CharField(max_length=32, choices=PaymentMethod.choices)
+    payment_brand = models.CharField(max_length=10, choices=CardBrand.choices, blank=True)
 
 
 class Invoice(ModeloInmutable):

@@ -34,8 +34,8 @@ export function WishlistButton({
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         withLabel ? "px-3 py-2" : "h-9 w-9",
         active
-          ? "border-danger bg-danger-tint text-danger hover:bg-danger-tint"
-          : "border-divider text-muted hover:border-danger hover:bg-subtle hover:text-danger",
+          ? "border-secondary bg-secondary-tint text-secondary hover:bg-secondary-tint"
+          : "border-divider text-muted hover:border-secondary hover:bg-subtle hover:text-secondary",
         className,
       )}
     >

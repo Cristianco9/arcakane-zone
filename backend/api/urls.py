@@ -31,7 +31,7 @@ from .views.catalogo import (
     PlataformaViewSet,
     VideojuegoViewSet,
 )
-from .views.checkout import CheckoutView
+from .views.checkout import CheckoutLocationsView, CheckoutView
 from .views.inventario import AjusteInventarioView, MovimientoInventarioViewSet
 from .views.invoices import InvoiceDownloadView, InvoiceMetadataView
 from .views.merchandising import EscaparateView, MerchandisingView
@@ -121,6 +121,7 @@ urlpatterns = [
         name="carrito-item-detalle",
     ),
     path("checkout/", CheckoutView.as_view(), name="checkout"),
+    path("checkout/ubicaciones/", CheckoutLocationsView.as_view(), name="checkout-ubicaciones"),
     path("carrito/confirmar/", CarritoConfirmarView.as_view(), name="carrito-confirmar"),
     path("pagos/webhook/", PagoWebhookView.as_view(), name="pago-webhook"),
     # Inventario (solo administración)

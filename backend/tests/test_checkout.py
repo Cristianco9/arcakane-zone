@@ -13,6 +13,7 @@ from pedidos.models import CheckoutDetails, Invoice
 from pedidos.services import agregar_o_incrementar, cambiar_estado_pedido
 
 URL = "/api/v1/checkout/"
+pytestmark = pytest.mark.usefixtures("ubicaciones_checkout")
 
 
 def authenticated_client(customer):
@@ -23,9 +24,6 @@ def authenticated_client(customer):
 
 def checkout_payload(client):
     review = client.get(URL).json()["data"]
-    assert {method["code"] for method in review["payment_methods"]} == {
-        "bank_transfer", "cash_on_delivery",
-    }
     return {
         "cart_id": review["cart"]["id"], "revision": review["revision"],
         "recipient_name": "Avery Rivera", "email": "avery@example.com",
@@ -103,6 +101,66 @@ def test_checkout_rejects_invalid_fields_and_unexpected_payment_data(usuario_cli
     for extra in ("card_number", "total"):
         assert client.post(URL, {**payload, extra: "10"}, format="json").status_code == 400
     assert not CheckoutDetails.objects.exists()
+
+
+@pytest.mark.django_db
+def test_colombia_locations_are_loaded_and_validated(usuario_cliente, pedido_con_item):
+    client = authenticated_client(usuario_cliente)
+    response = client.get(f"{URL}ubicaciones/")
+    departamentos = response.json()["data"]["departamentos"]
+    assert len(departamentos) == 33
+    assert sum(len(item["municipios"]) for item in departamentos) == 1103
+    antioquia = next(item for item in departamentos if item["codigo"] == "05")
+    assert {"codigo": "05001", "nombre": "Medellín"} in antioquia["municipios"]
+    payload = checkout_payload(client)
+    for campos, error in (
+        ({"country": "Ecuador"}, "country"),
+        ({"region": "México"}, "region"),
+        ({"region": "Antioquia", "city": "Bogotá"}, "city"),
+    ):
+        response = client.post(URL, {**payload, **campos}, format="json")
+        assert response.status_code == 400
+        assert error in response.json()["error"]["details"]
+    payload.update(region="Antioquia", city="Medellín")
+    assert client.post(URL, payload, format="json").status_code == 201
+
+
+@pytest.mark.django_db
+def test_checkout_retries_declined_test_card_then_records_payment_once(
+    usuario_cliente, pedido_con_item, oferta, settings,
+):
+    settings.PAGOS_SIMULADO_DIFERIDO = False
+    settings.PAGOS_SIMULADO_MODO = "rechazar"
+    client = authenticated_client(usuario_cliente)
+    methods = client.get(URL).json()["data"]["payment_methods"]
+    assert {method["code"] for method in methods} == {"bank_transfer", "cash_on_delivery", "card_simulated"}
+    payload = {**checkout_payload(client), "payment_method": "card_simulated"}
+    assert client.post(URL, payload, format="json").status_code == 400
+    payload["card_brand"] = "mastercard"
+    for field in ("card_number", "card_cvc", "card_expiry", "cardholder"):
+        assert client.post(URL, {**payload, field: "123"}, format="json").status_code == 400
+
+    stock = oferta.stock
+    assert client.post(URL, payload, format="json").status_code == 402
+    oferta.refresh_from_db()
+    assert oferta.stock == stock
+    assert not CheckoutDetails.objects.exists()
+    assert IntentoPago.objects.get(pedido=pedido_con_item).estado_id == "rechazado"
+
+    settings.PAGOS_SIMULADO_MODO = "aprobar"
+    response = client.post(URL, payload, format="json")
+    assert response.status_code == 201, response.json()
+    assert response.json()["data"]["payment_status"] == "paid"
+    assert CheckoutDetails.objects.get(order=pedido_con_item).payment_brand == "mastercard"
+    invoice = Invoice.objects.get(order=pedido_con_item)
+    assert invoice.snapshot["payment_status"] == "paid"
+    assert "Mastercard" in invoice.snapshot["payment_method"]
+    replay = client.post(URL, payload, format="json")
+    assert replay.status_code == 200
+    assert replay.json() == response.json()
+    oferta.refresh_from_db()
+    assert oferta.stock == stock - pedido_con_item.detalles.get().cantidad
+    assert Venta.objects.filter(pedido=pedido_con_item).count() == 1
 
 
 @pytest.mark.django_db
