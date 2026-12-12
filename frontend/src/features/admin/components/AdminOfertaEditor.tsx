@@ -126,12 +126,12 @@ export function AdminOfertaEditor({
         onChange={cambiar}
       />
       {localError ? (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-sm text-danger">
           {localError}
         </p>
       ) : null}
       {errorGlobal ? (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-sm text-danger">
           {errorGlobal}
         </p>
       ) : null}

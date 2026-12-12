@@ -25,7 +25,7 @@ import { useDashboardReport, useVentasReport } from "../hooks/useAdminReports";
 import { formatDateTime } from "../lib/format";
 import type { OfertaReporte, VentaReporte } from "../types";
 
-const CHART_COLORS = ["#1a9fff", "#a4d007", "#66c0f4", "#f59e0b", "#ef4444", "#8b5cf6"];
+const CHART_COLORS = ["var(--ui-primary)", "var(--ui-secondary)", "var(--ui-accent)", "var(--ui-muted)"];
 
 type Tone = "default" | "brand" | "success" | "warning" | "danger";
 
@@ -86,22 +86,22 @@ function MetricGrid({ metrics }: { metrics: Metric[] }) {
 }
 
 function ChartState({ pending, empty, message }: { pending: boolean; empty: boolean; message: string }) {
-  if (pending) return <p role="status" className="text-sm text-slate-400">Cargando datos…</p>;
-  if (empty) return <p className="text-sm text-slate-400">{message}</p>;
+  if (pending) return <p role="status" className="text-sm text-muted">Cargando datos…</p>;
+  if (empty) return <p className="text-sm text-muted">{message}</p>;
   return null;
 }
 
 function AlertList({ items, emptyMessage }: { items: OfertaReporte[]; emptyMessage: string }) {
-  if (items.length === 0) return <p className="text-sm text-slate-400">{emptyMessage}</p>;
+  if (items.length === 0) return <p className="text-sm text-muted">{emptyMessage}</p>;
   return (
-    <ul className="divide-y divide-white/10">
+    <ul className="divide-y divide-divider">
       {items.map((oferta) => (
         <li key={oferta.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
           <div className="min-w-0">
-            <p className="break-words font-medium text-slate-200">
+            <p className="break-words font-medium text-secondary-content">
               {oferta.videojuego_titulo ?? `Oferta #${oferta.id}`}
             </p>
-            <p className="text-xs text-slate-400">{oferta.plataforma_nombre ?? "Sin plataforma"}</p>
+            <p className="text-xs text-muted">{oferta.plataforma_nombre ?? "Sin plataforma"}</p>
           </div>
           <Badge tone={oferta.stock === 0 ? "warning" : "neutral"}>{oferta.stock} en stock</Badge>
         </li>
@@ -316,9 +316,9 @@ export function AdminDashboardPage() {
     if (!catalogo) return [];
     const conStock = Math.max(catalogo.ofertas_disponibles - catalogo.ofertas_bajo_stock, 0);
     return [
-      { name: "Con stock", value: conStock, color: "#a4d007" },
-      { name: "Bajo stock", value: catalogo.ofertas_bajo_stock, color: "#f59e0b" },
-      { name: "Agotadas", value: catalogo.ofertas_agotadas, color: "#ef4444" },
+      { name: "Con stock", value: conStock, color: "var(--ui-success)" },
+      { name: "Bajo stock", value: catalogo.ofertas_bajo_stock, color: "var(--ui-warning)" },
+      { name: "Agotadas", value: catalogo.ofertas_agotadas, color: "var(--ui-danger)" },
     ].filter((item) => item.value > 0);
   }, [catalogo]);
 
@@ -350,9 +350,9 @@ export function AdminDashboardPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium uppercase tracking-wider text-brand-300">Administración</p>
-          <h1 className="mt-1 text-3xl font-extrabold text-white">Panel de control</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="text-sm font-medium uppercase tracking-wider text-primary">Administración</p>
+          <h1 className="mt-1 text-3xl font-extrabold text-content">Panel de control</h1>
+          <p className="mt-2 text-sm text-muted">
             Visión ejecutiva de usuarios, catálogo, ventas, pedidos e inventario desde la API.
           </p>
         </div>
@@ -361,69 +361,69 @@ export function AdminDashboardPage() {
         </Button>
       </div>
 
-      <form onSubmit={submitRange} aria-label="Filtros por periodo" className="rounded-2xl border border-white/10 bg-ink-900/70 p-4 sm:p-5">
+      <form onSubmit={submitRange} aria-label="Filtros por periodo" className="rounded-2xl border border-divider bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="text-sm text-slate-300">
+          <label className="text-sm text-secondary-content">
             Desde
             <input
               type="date"
               value={draftDesde}
               onChange={(event) => setDraftDesde(event.target.value)}
-              className="mt-1 block rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-200"
+              className="mt-1 block rounded-lg border border-control bg-elevated px-3 py-2 text-sm text-secondary-content"
             />
           </label>
-          <label className="text-sm text-slate-300">
+          <label className="text-sm text-secondary-content">
             Hasta
             <input
               type="date"
               value={draftHasta}
               onChange={(event) => setDraftHasta(event.target.value)}
-              className="mt-1 block rounded-lg border border-white/10 bg-ink-950 px-3 py-2 text-sm text-slate-200"
+              className="mt-1 block rounded-lg border border-control bg-elevated px-3 py-2 text-sm text-secondary-content"
             />
           </label>
           <Button type="submit">Aplicar periodo</Button>
           <Button type="button" variant="ghost" onClick={clearRange}>Limpiar</Button>
         </div>
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-muted">
           El periodo filtra ventas y nuevas cuentas. Si se omite, cubre los últimos 30 días (máximo 366 días).
         </p>
-        {validation ? <p role="alert" className="mt-2 text-sm text-rose-300">{validation}</p> : null}
-        {dateError ? <p role="alert" className="mt-2 text-sm text-rose-300">{dateError}</p> : null}
+        {validation ? <p role="alert" className="mt-2 text-sm text-danger">{validation}</p> : null}
+        {dateError ? <p role="alert" className="mt-2 text-sm text-danger">{dateError}</p> : null}
       </form>
 
       {dashboard.isError ? (
-        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
+        <div role="alert" className="rounded-xl border border-danger bg-danger-tint p-4 text-sm text-danger">
           No se pudieron cargar los indicadores globales.{" "}
           {dashboard.error instanceof Error ? dashboard.error.message : "Intenta actualizar."}
         </div>
       ) : null}
 
       {ventas.isError ? (
-        <div role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+        <div role="alert" className="rounded-xl border border-warning bg-warning-tint p-4 text-sm text-warning">
           No se pudieron cargar las ventas detalladas; los indicadores globales siguen disponibles.
         </div>
       ) : null}
 
       <section aria-labelledby="dash-usuarios" className="space-y-3">
-        <h2 id="dash-usuarios" className="text-lg font-bold text-white">Usuarios</h2>
+        <h2 id="dash-usuarios" className="text-lg font-bold text-content">Usuarios</h2>
         <MetricGrid metrics={usuarioMetrics} />
       </section>
 
       <section aria-labelledby="dash-catalogo" className="space-y-3">
-        <h2 id="dash-catalogo" className="text-lg font-bold text-white">Catálogo e inventario</h2>
-        <p className="text-sm text-slate-400">
+        <h2 id="dash-catalogo" className="text-lg font-bold text-content">Catálogo e inventario</h2>
+        <p className="text-sm text-muted">
           Los videojuegos se cuentan por título único; las ofertas se cuentan por plataforma.
         </p>
         <MetricGrid metrics={catalogoMetrics} />
       </section>
 
       <section aria-labelledby="dash-ventas" className="space-y-3">
-        <h2 id="dash-ventas" className="text-lg font-bold text-white">Ventas</h2>
+        <h2 id="dash-ventas" className="text-lg font-bold text-content">Ventas</h2>
         <MetricGrid metrics={ventasMetrics} />
       </section>
 
       <section aria-labelledby="dash-pedidos" className="space-y-3">
-        <h2 id="dash-pedidos" className="text-lg font-bold text-white">Pedidos por estado</h2>
+        <h2 id="dash-pedidos" className="text-lg font-bold text-content">Pedidos por estado</h2>
         <MetricGrid metrics={pedidosMetrics} />
       </section>
 
@@ -432,7 +432,7 @@ export function AdminDashboardPage() {
         description="Total vendido por fecha dentro del periodo seleccionado."
         action={
           resumen ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted">
               Periodo: {formatDate(resumen.desde)} – {formatDate(resumen.hasta)}
             </p>
           ) : null
@@ -443,11 +443,11 @@ export function AdminDashboardPage() {
           <div className="h-72 w-full">
             <ResponsiveContainer>
               <AreaChart data={ventasPorDia}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                <XAxis dataKey="fecha" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--ui-divider)" />
+                <XAxis dataKey="fecha" stroke="var(--ui-muted)" fontSize={12} />
+                <YAxis stroke="var(--ui-muted)" fontSize={12} />
                 <Tooltip formatter={(value) => formatPrice(toNumber(value))} />
-                <Area type="monotone" dataKey="total" stroke="#1a9fff" fill="rgba(26,159,255,0.2)" />
+                <Area type="monotone" dataKey="total" stroke="var(--ui-primary)" fill="var(--ui-primary-tint)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -461,11 +461,11 @@ export function AdminDashboardPage() {
             <div className="h-72 w-full">
               <ResponsiveContainer>
                 <BarChart data={masVendidos} layout="vertical" margin={{ left: 24 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                  <XAxis type="number" stroke="#94a3b8" fontSize={12} />
-                  <YAxis type="category" dataKey="titulo" stroke="#94a3b8" fontSize={12} width={120} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--ui-divider)" />
+                  <XAxis type="number" stroke="var(--ui-muted)" fontSize={12} />
+                  <YAxis type="category" dataKey="titulo" stroke="var(--ui-muted)" fontSize={12} width={120} />
                   <Tooltip />
-                  <Bar dataKey="cantidad" fill="#a4d007" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="cantidad" fill="var(--ui-success)" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -478,11 +478,11 @@ export function AdminDashboardPage() {
             <div className="h-72 w-full">
               <ResponsiveContainer>
                 <BarChart data={menosVendidos} layout="vertical" margin={{ left: 24 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                  <XAxis type="number" stroke="#94a3b8" fontSize={12} />
-                  <YAxis type="category" dataKey="titulo" stroke="#94a3b8" fontSize={12} width={120} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--ui-divider)" />
+                  <XAxis type="number" stroke="var(--ui-muted)" fontSize={12} />
+                  <YAxis type="category" dataKey="titulo" stroke="var(--ui-muted)" fontSize={12} width={120} />
                   <Tooltip />
-                  <Bar dataKey="cantidad" fill="#66c0f4" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="cantidad" fill="var(--ui-info)" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -542,11 +542,11 @@ export function AdminDashboardPage() {
           <div className="h-80 w-full">
             <ResponsiveContainer>
               <BarChart data={ventasPorCategoria}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                <XAxis dataKey="categoria" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--ui-divider)" />
+                <XAxis dataKey="categoria" stroke="var(--ui-muted)" fontSize={12} />
+                <YAxis stroke="var(--ui-muted)" fontSize={12} />
                 <Tooltip formatter={(value) => formatPrice(toNumber(value))} />
-                <Bar dataKey="total" fill="#1a9fff" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="total" fill="var(--ui-primary)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -554,24 +554,24 @@ export function AdminDashboardPage() {
       </ChartCard>
 
       <section aria-labelledby="dash-alertas" className="space-y-4">
-        <h2 id="dash-alertas" className="text-lg font-bold text-white">Alertas de inventario</h2>
+        <h2 id="dash-alertas" className="text-lg font-bold text-content">Alertas de inventario</h2>
         <div className="grid gap-6 xl:grid-cols-2">
           <ChartCard title="Ofertas agotadas" description="Ofertas publicadas con stock cero.">
             {dashboard.isPending ? (
-              <p role="status" className="text-sm text-slate-400">Cargando ofertas…</p>
+              <p role="status" className="text-sm text-muted">Cargando ofertas…</p>
             ) : dashboard.data ? (
               <AlertList items={dashboard.data.agotados} emptyMessage="No hay ofertas agotadas." />
             ) : (
-              <p className="text-sm text-slate-400">Información no disponible.</p>
+              <p className="text-sm text-muted">Información no disponible.</p>
             )}
           </ChartCard>
           <ChartCard title="Ofertas con bajo stock" description="Ofertas publicadas cerca del agotamiento.">
             {dashboard.isPending ? (
-              <p role="status" className="text-sm text-slate-400">Cargando ofertas…</p>
+              <p role="status" className="text-sm text-muted">Cargando ofertas…</p>
             ) : dashboard.data ? (
               <AlertList items={dashboard.data.bajo_stock} emptyMessage="No hay ofertas con bajo stock." />
             ) : (
-              <p className="text-sm text-slate-400">Información no disponible.</p>
+              <p className="text-sm text-muted">Información no disponible.</p>
             )}
           </ChartCard>
         </div>
@@ -581,26 +581,26 @@ export function AdminDashboardPage() {
         title="Actividad administrativa reciente"
         description="Últimos eventos de la bitácora transversal expuestos por el dashboard."
         action={
-          <Link to={routes.adminActivity} className="text-sm font-medium text-brand-300 hover:text-brand-200">
+          <Link to={routes.adminActivity} className="text-sm font-medium text-primary hover:text-primary">
             Ver toda la actividad
           </Link>
         }
       >
         {dashboard.isPending ? (
-          <p role="status" className="text-sm text-slate-400">Cargando actividad…</p>
+          <p role="status" className="text-sm text-muted">Cargando actividad…</p>
         ) : !dashboard.data ? (
-          <p className="text-sm text-slate-400">Actividad no disponible.</p>
+          <p className="text-sm text-muted">Actividad no disponible.</p>
         ) : actividad.length === 0 ? (
-          <p className="text-sm text-slate-400">Sin actividad administrativa reciente.</p>
+          <p className="text-sm text-muted">Sin actividad administrativa reciente.</p>
         ) : (
-          <ul className="divide-y divide-white/10">
+          <ul className="divide-y divide-divider">
             {actividad.map((evento) => (
               <li key={evento.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                 <div className="min-w-0">
-                  <p className="break-words font-medium text-slate-200">
+                  <p className="break-words font-medium text-secondary-content">
                     <code className="break-all">{evento.accion}</code>
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted">
                     {evento.tipo_recurso} #{evento.recurso_id} ·{" "}
                     <time dateTime={evento.fecha_hora}>{formatDateTime(evento.fecha_hora)}</time>
                     {evento.actor_id !== null ? ` · Actor #${evento.actor_id}` : ""}
@@ -615,7 +615,7 @@ export function AdminDashboardPage() {
         )}
       </ChartCard>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         Indicadores globales de `/api/v1/reportes/dashboard/`; ventas detalladas de `/api/v1/reportes/ventas/`.
       </p>
     </div>

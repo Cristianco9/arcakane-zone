@@ -10,10 +10,10 @@ export function ConsentBanner() {
   return (
     <section
       aria-label="Preferencias de privacidad"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/95 px-4 py-4 shadow-2xl shadow-black/40 backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-divider bg-elevated px-4 py-4 shadow-2xl shadow-black/40 backdrop-blur-xl"
     >
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
+        <p className="max-w-2xl text-sm leading-relaxed text-secondary-content">
           Puedes aceptar o rechazar las métricas anónimas del sitio. Tu elección
           se guarda en este navegador.
         </p>

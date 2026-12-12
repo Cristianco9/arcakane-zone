@@ -108,9 +108,9 @@ export function ProductsPage() {
         )}
       </div>
 
-      <p className="mt-10 text-center text-xs text-slate-600">
+      <p className="mt-10 text-center text-xs text-muted">
         Los productos mostrados provienen del catálogo de la API. El enlace{" "}
-        <a className="text-brand-300 underline-offset-4 hover:underline" href={buildProductsUrl()}>
+        <a className="text-primary underline underline-offset-4" href={buildProductsUrl()}>
           /productos
         </a>{" "}
         conserva los filtros en la URL para compartirlos.

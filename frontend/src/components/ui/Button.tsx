@@ -7,17 +7,17 @@ type Variant = "primary" | "secondary" | "ghost" | "commerce";
 type Size = "sm" | "md" | "lg";
 
 const baseStyles =
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition duration-200 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl text-center font-semibold transition duration-200 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-divider disabled:bg-disabled disabled:text-disabled-content";
 
 const variantStyles: Record<Variant, string> = {
   primary:
-    "bg-brand-500 text-white shadow-lg shadow-brand-500/25 hover:bg-brand-400 focus-visible:outline-brand-300 active:bg-brand-600",
+    "bg-primary text-on-primary shadow-sm hover:bg-primary-hover focus-visible:outline-focus active:bg-primary-active",
   secondary:
-    "border border-white/15 bg-white/5 text-slate-100 hover:border-brand-300/60 hover:bg-white/10 focus-visible:outline-brand-300 active:bg-white/15",
+    "border border-control bg-subtle text-secondary-content hover:border-primary hover:bg-hover focus-visible:outline-focus active:bg-active",
   ghost:
-    "text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-brand-300 active:bg-white/15",
+    "text-secondary-content hover:bg-hover hover:text-content focus-visible:outline-focus active:bg-active",
   commerce:
-    "bg-accent-500 text-white shadow-lg shadow-accent-500/25 hover:bg-accent-400 focus-visible:outline-accent-300 active:bg-accent-600",
+    "bg-accent text-on-accent shadow-sm hover:bg-accent-hover focus-visible:outline-focus active:bg-accent-active",
 };
 
 const sizeStyles: Record<Size, string> = {

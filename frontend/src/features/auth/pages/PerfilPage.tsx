@@ -215,10 +215,10 @@ export function PerfilPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-content sm:text-3xl">
           Mi perfil
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-muted">
           Administra tus datos personales y la foto con la que te identificas.
         </p>
       </header>
@@ -227,10 +227,10 @@ export function PerfilPage() {
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-3 rounded-2xl border border-white/10 bg-ink-950/60 px-5 py-6 text-sm text-slate-300"
+          className="flex items-center gap-3 rounded-2xl border border-divider bg-elevated px-5 py-6 text-sm text-secondary-content"
         >
           <span
-            className="h-5 w-5 animate-spin rounded-full border-2 border-brand-300 border-t-transparent"
+            className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"
             aria-hidden="true"
           />
           Cargando tu perfil…
@@ -240,7 +240,7 @@ export function PerfilPage() {
       {!cargando && errorCarga && (
         <div
           role="alert"
-          className="space-y-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-5 py-4 text-sm text-rose-200"
+          className="space-y-3 rounded-2xl border border-danger bg-danger-tint px-5 py-4 text-sm text-danger"
         >
           <p>{errorCarga}</p>
           <Button type="button" variant="secondary" size="sm" onClick={reintentar}>
@@ -255,7 +255,7 @@ export function PerfilPage() {
             <div
               role="status"
               aria-live="polite"
-              className="flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
+              className="flex items-start gap-3 rounded-xl border border-success bg-success-tint px-4 py-3 text-sm text-success"
             >
               <span aria-hidden="true" className="mt-0.5">
                 ✓
@@ -267,7 +267,7 @@ export function PerfilPage() {
           {errorGeneral && (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+              className="flex items-start gap-3 rounded-xl border border-danger bg-danger-tint px-4 py-3 text-sm text-danger"
             >
               <span aria-hidden="true" className="mt-0.5">
                 !
@@ -279,14 +279,14 @@ export function PerfilPage() {
           <form
             noValidate
             onSubmit={(event) => void enviar(event)}
-            className="rounded-2xl border border-white/10 bg-ink-950/60 p-5 shadow-xl shadow-black/20 sm:p-7"
+            className="rounded-2xl border border-divider bg-elevated p-5 shadow-xl shadow-black/20 sm:p-7"
           >
-            <div className="flex flex-col gap-5 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-5 border-b border-divider pb-6 sm:flex-row sm:items-center">
               {fotoPreview ? (
                 <img
                   src={fotoPreview}
                   alt="Vista previa de la nueva foto de perfil"
-                  className="h-24 w-24 shrink-0 rounded-full object-cover ring-2 ring-brand-500/40 sm:h-28 sm:w-28"
+                  className="h-24 w-24 shrink-0 rounded-full object-cover ring-2 ring-focus sm:h-28 sm:w-28"
                 />
               ) : (
                 <Avatar user={user} size="xl" />
@@ -310,15 +310,15 @@ export function PerfilPage() {
                 />
                 <label
                   htmlFor="perfil-foto"
-                  className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:border-brand-300/60 hover:bg-white/10 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-ink-900 motion-reduce:transition-none"
+                  className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-divider bg-subtle px-4 py-2 text-sm font-semibold text-secondary-content transition hover:border-primary hover:bg-hover peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface motion-reduce:transition-none"
                 >
                   Cambiar foto
                 </label>
-                <p id="perfil-foto-ayuda" className="mt-2 text-xs text-slate-500">
+                <p id="perfil-foto-ayuda" className="mt-2 text-xs text-muted">
                   JPG, PNG o WebP. Tamaño máximo: 2 MB.
                 </p>
                 {errores.foto && (
-                  <p id="perfil-foto-error" className="mt-1.5 text-sm text-rose-300">
+                  <p id="perfil-foto-error" className="mt-1.5 text-sm text-danger">
                     {errores.foto}
                   </p>
                 )}
@@ -380,10 +380,10 @@ export function PerfilPage() {
               </div>
             </div>
 
-            <div className="mt-7 flex flex-col-reverse gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-500">
+            <div className="mt-7 flex flex-col-reverse gap-3 border-t border-divider pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-muted">
                 Los campos marcados con{" "}
-                <span className="text-brand-300">*</span> son obligatorios.
+                <span className="text-primary">*</span> son obligatorios.
               </p>
               <Button
                 type="submit"
@@ -392,7 +392,7 @@ export function PerfilPage() {
               >
                 {guardando && (
                   <span
-                    className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-divider border-t-transparent"
                     aria-hidden="true"
                   />
                 )}

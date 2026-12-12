@@ -73,7 +73,7 @@ export function WishlistPage() {
           />
         ) : (
           <>
-            <p role="status" className="text-sm text-slate-400">
+            <p role="status" className="text-sm text-muted">
               {products.length === 1
                 ? "1 juego guardado"
                 : `${products.length} juegos guardados`}

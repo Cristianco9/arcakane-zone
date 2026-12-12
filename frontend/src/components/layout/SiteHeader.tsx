@@ -23,8 +23,8 @@ function navLinkClass(isActive: boolean): string {
   return cn(
     "rounded-lg px-3 py-2 text-sm font-medium transition motion-reduce:transition-none",
     isActive
-      ? "bg-brand-500/15 text-brand-200"
-      : "text-slate-400 hover:bg-white/5 hover:text-white",
+      ? "bg-primary-tint text-primary underline underline-offset-4"
+      : "text-muted hover:bg-subtle hover:text-content",
   );
 }
 
@@ -77,18 +77,18 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-ink-950/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-divider bg-elevated backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to={routes.home}
-          className="flex items-center gap-2.5 text-white"
+          className="flex items-center gap-2.5 text-content"
           onClick={() => setMenuOpen(false)}
         >
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-aqua-500 shadow-lg shadow-brand-500/25">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-on-primary shadow-sm">
             <GamesIcon className="h-5 w-5" />
           </span>
           <span className="text-base font-extrabold tracking-tight">
-            Arkane<span className="text-brand-300">Zone</span>
+            Arkane<span className="text-primary">Zone</span>
           </span>
         </Link>
 
@@ -114,14 +114,14 @@ export function SiteHeader() {
             <label htmlFor="header-search" className="sr-only">
               Buscar en la tienda
             </label>
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               id="header-search"
               type="search"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder="Buscar en la tienda…"
-              className="w-full rounded-xl border border-white/10 bg-ink-900/80 py-2 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+              className="w-full rounded-xl border border-control bg-surface py-2 pl-9 pr-3 text-sm text-secondary-content placeholder:text-muted focus:border-primary focus:outline-none"
             />
           </div>
         </form>
@@ -133,7 +133,7 @@ export function SiteHeader() {
             aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
             aria-pressed={isDark}
             title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 motion-reduce:transition-none"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-divider text-secondary-content transition hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus motion-reduce:transition-none"
           >
             {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
           </button>
@@ -141,7 +141,7 @@ export function SiteHeader() {
             <Link
               to={routes.perfil}
               aria-label={`Perfil de ${user?.first_name || user?.username || "usuario"}`}
-              className="hidden items-center gap-2 rounded-xl border border-white/10 px-2 py-1.5 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
+              className="hidden items-center gap-2 rounded-xl border border-divider px-2 py-1.5 text-sm font-medium text-secondary-content transition hover:bg-subtle motion-reduce:transition-none sm:inline-flex"
             >
               <Avatar user={user} size="sm" />
               <span className="max-w-[9rem] truncate">
@@ -151,7 +151,7 @@ export function SiteHeader() {
           ) : (
             <Link
               to={routes.login}
-              className="hidden rounded-xl border border-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none sm:inline-flex"
+              className="hidden rounded-xl border border-divider px-3 py-2 text-sm font-medium text-secondary-content transition hover:bg-subtle motion-reduce:transition-none sm:inline-flex"
             >
               Iniciar sesión
             </Link>
@@ -159,13 +159,13 @@ export function SiteHeader() {
           <Link
             to={routes.cart}
             aria-label={`Ver carrito (${itemCount} ${itemCount === 1 ? "artículo" : "artículos"})`}
-            className="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 transition hover:bg-white/5 motion-reduce:transition-none"
+            className="relative grid h-10 w-10 place-items-center rounded-xl border border-divider text-secondary-content transition hover:bg-subtle motion-reduce:transition-none"
           >
             <CartIcon className="h-5 w-5" />
             {itemCount > 0 ? (
               <span
                 aria-hidden="true"
-                className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white"
+                className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-on-primary"
               >
                 {itemCount > 99 ? "99+" : itemCount}
               </span>
@@ -174,7 +174,7 @@ export function SiteHeader() {
 
           <button
             type="button"
-            className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-slate-200 lg:hidden"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-divider text-secondary-content lg:hidden"
             aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
@@ -191,7 +191,7 @@ export function SiteHeader() {
             <nav
               id="mobile-navigation"
               aria-label="Navegación móvil"
-              className="border-t border-white/10 bg-ink-900/95 px-4 py-3 lg:hidden"
+              className="border-t border-divider bg-surface px-4 py-3 lg:hidden"
             >
               <form role="search" onSubmit={handleSearchSubmit} className="mb-3 md:hidden">
                 <label htmlFor="header-search-mobile" className="sr-only">
@@ -203,7 +203,7 @@ export function SiteHeader() {
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder="Buscar en la tienda…"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+                  className="w-full rounded-xl border border-divider bg-surface px-3 py-2 text-sm text-secondary-content placeholder:text-muted focus:border-primary focus:outline-none"
                 />
               </form>
               <ul className="flex flex-col gap-1">
@@ -243,7 +243,7 @@ export function SiteHeader() {
             <motion.nav
               id="mobile-navigation"
               aria-label="Navegación móvil"
-              className="overflow-hidden border-t border-white/10 bg-ink-900/95 px-4 py-3 lg:hidden"
+              className="overflow-hidden border-t border-divider bg-surface px-4 py-3 lg:hidden"
               variants={menuVariants}
               initial="closed"
               animate="open"
@@ -259,7 +259,7 @@ export function SiteHeader() {
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder="Buscar en la tienda…"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/80 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-brand-400/70 focus:outline-none"
+                  className="w-full rounded-xl border border-divider bg-surface px-3 py-2 text-sm text-secondary-content placeholder:text-muted focus:border-primary focus:outline-none"
                 />
               </form>
               <ul className="flex flex-col gap-1">

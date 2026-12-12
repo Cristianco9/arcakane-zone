@@ -65,7 +65,7 @@ export function AdminUsersPage() {
       <Failure error={users.error ?? state.error} />
       {users.isPending && <p role="status">Cargando usuarios…</p>}
       {users.data && <>
-        <p className="text-sm text-slate-400">{users.data.pagination.count} cuentas</p>
+        <p className="text-sm text-muted">{users.data.pagination.count} cuentas</p>
         {users.data.data.length === 0 && <p>No se encontraron usuarios.</p>}
         <ul className="grid gap-4 lg:grid-cols-2">{users.data.data.map(account =>
           <li key={account.id} className={panel}>

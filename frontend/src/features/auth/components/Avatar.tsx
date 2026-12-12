@@ -49,7 +49,7 @@ export function Avatar({ user, size = "md", className = "" }: AvatarProps) {
 
   const base = [
     "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
-    "bg-ink-800 font-semibold text-brand-200 ring-2 ring-brand-500/30",
+    "bg-supporting font-semibold text-primary ring-2 ring-focus",
     TAMANOS[size],
     className,
   ].join(" ");

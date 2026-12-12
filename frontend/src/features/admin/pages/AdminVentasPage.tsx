@@ -1,3 +1,4 @@
+import { TableViewport } from "@/components/ui/TableViewport";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatPrice } from "../../../lib/format";
@@ -33,13 +34,13 @@ export function AdminVentasPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-white">Ventas</h1>
-          <p className="mt-2 text-sm text-slate-400">Reporte de ventas vigentes por periodo.</p>
+          <h1 className="text-3xl font-extrabold text-content">Ventas</h1>
+          <p className="mt-2 text-sm text-muted">Reporte de ventas vigentes por periodo.</p>
         </div>
         <button
           type="button"
           onClick={() => void ventas.refetch()}
-          className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-white/10"
+          className="rounded-xl border border-divider bg-subtle px-4 py-2 text-sm font-medium text-secondary-content hover:bg-hover"
         >
           Actualizar
         </button>
@@ -55,36 +56,36 @@ export function AdminVentasPage() {
         description="Filtra por rango de fechas."
         action={
           <div className="flex flex-wrap gap-2">
-            <label className="text-xs text-slate-400">
+            <label className="text-xs text-muted">
               Desde
-              <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="ml-2 rounded-lg border border-white/10 bg-ink-950 px-2 py-1 text-sm text-slate-200" />
+              <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="ml-2 rounded-lg border border-control bg-elevated px-2 py-1 text-sm text-secondary-content" />
             </label>
-            <label className="text-xs text-slate-400">
+            <label className="text-xs text-muted">
               Hasta
-              <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="ml-2 rounded-lg border border-white/10 bg-ink-950 px-2 py-1 text-sm text-slate-200" />
+              <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="ml-2 rounded-lg border border-control bg-elevated px-2 py-1 text-sm text-secondary-content" />
             </label>
           </div>
         }
       >
-        {ventas.isLoading ? <p className="text-sm text-slate-400">Cargando…</p> : null}
-        {ventas.error ? <p role="alert" className="text-sm text-rose-300">{ventas.error.message}</p> : null}
+        {ventas.isLoading ? <p className="text-sm text-muted">Cargando…</p> : null}
+        {ventas.error ? <p role="alert" className="text-sm text-danger">{ventas.error.message}</p> : null}
         <div className="h-72 w-full">
           <ResponsiveContainer>
             <AreaChart data={porDia}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-              <XAxis dataKey="fecha" stroke="#94a3b8" fontSize={12} />
-              <YAxis stroke="#94a3b8" fontSize={12} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--ui-divider)" />
+              <XAxis dataKey="fecha" stroke="var(--ui-muted)" fontSize={12} />
+              <YAxis stroke="var(--ui-muted)" fontSize={12} />
               <Tooltip formatter={(value) => formatPrice(toNumber(value))} />
-              <Area type="monotone" dataKey="total" stroke="#1a9fff" fill="rgba(26,159,255,0.2)" />
+              <Area type="monotone" dataKey="total" stroke="var(--ui-primary)" fill="var(--ui-primary-tint)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </ChartCard>
 
       <ChartCard title="Ventas registradas" description="Detalle de ventas del periodo seleccionado.">
-        <div className="overflow-x-auto">
+        <TableViewport label="Reporte de ventas">
           <table className="min-w-full text-left text-sm">
-            <thead className="text-slate-400">
+            <thead className="text-muted">
               <tr>
                 <th className="px-3 py-2">ID</th>
                 <th className="px-3 py-2">Fecha</th>
@@ -93,18 +94,18 @@ export function AdminVentasPage() {
             </thead>
             <tbody>
               {(ventas.data?.resultados ?? []).map((venta) => (
-                <tr key={venta.id} className="border-t border-white/10">
-                  <td className="px-3 py-2 text-slate-200">#{venta.id}</td>
-                  <td className="px-3 py-2 text-slate-400">{(venta.registrada_en ?? venta.fecha ?? "").slice(0, 10)}</td>
-                  <td className="px-3 py-2 font-medium text-white">{formatPrice(toNumber(venta.total))}</td>
+                <tr key={venta.id} className="border-t border-divider">
+                  <td className="px-3 py-2 text-secondary-content">#{venta.id}</td>
+                  <td className="px-3 py-2 text-muted">{(venta.registrada_en ?? venta.fecha ?? "").slice(0, 10)}</td>
+                  <td className="px-3 py-2 font-medium text-content">{formatPrice(toNumber(venta.total))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {!ventas.isLoading && (ventas.data?.resultados.length ?? 0) === 0 ? (
-            <p className="px-3 py-4 text-sm text-slate-500">No hay ventas para el periodo seleccionado.</p>
+            <p className="px-3 py-4 text-sm text-muted">No hay ventas para el periodo seleccionado.</p>
           ) : null}
-        </div>
+        </TableViewport>
       </ChartCard>
     </div>
   );

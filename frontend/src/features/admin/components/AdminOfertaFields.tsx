@@ -13,12 +13,12 @@ interface AdminOfertaFieldsProps {
 }
 
 const inputClass =
-  "block w-full rounded-lg border border-slate-600 bg-ink-950 px-3 py-2 text-slate-100 focus-visible:outline-brand-300";
+  "block w-full rounded-lg border border-control bg-elevated px-3 py-2 text-secondary-content focus-visible:outline-focus";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="text-sm text-rose-300">
+    <p id={id} role="alert" className="text-sm text-danger">
       {message}
     </p>
   );

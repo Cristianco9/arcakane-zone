@@ -14,7 +14,7 @@ export function ReleaseCard({ release }: { release: ClassifiedRelease }) {
 
   const contenido = (
     <>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-ink-800">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-supporting">
         {product.cover ? (
           <img
             src={product.cover}
@@ -26,7 +26,7 @@ export function ReleaseCard({ release }: { release: ClassifiedRelease }) {
         ) : (
           <div
             aria-hidden="true"
-            className="h-full w-full bg-gradient-to-br from-brand-500/40 via-ink-800 to-aqua-500/30"
+            className="h-full w-full bg-supporting"
           />
         )}
         <span className="absolute left-2 top-2">
@@ -37,13 +37,13 @@ export function ReleaseCard({ release }: { release: ClassifiedRelease }) {
       </div>
 
       <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
-        <h3 className="line-clamp-2 text-sm font-bold text-white">
+        <h3 className="line-clamp-2 text-sm font-bold text-content">
           {product.title}
         </h3>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-muted">
           {product.developer || "Arcakane Zone"}
         </p>
-        <p className="mt-auto pt-3 text-xs font-semibold uppercase tracking-wider text-brand-300">
+        <p className="mt-auto pt-3 text-xs font-semibold uppercase tracking-wider text-primary">
           {proximo ? "Llega el" : "Estrenado el"} {formatReleaseDate(fecha)}
         </p>
       </div>
@@ -51,7 +51,7 @@ export function ReleaseCard({ release }: { release: ClassifiedRelease }) {
   );
 
   const clases =
-    "group flex h-full flex-col rounded-2xl border border-white/10 bg-ink-900/70 p-3 transition duration-300 hover:border-brand-400/50 hover:bg-ink-800/80 motion-reduce:transition-none";
+    "group flex h-full flex-col rounded-2xl border border-divider bg-surface p-3 transition duration-300 hover:border-primary hover:bg-supporting motion-reduce:transition-none";
 
   if (!tieneDetalle(product)) {
     return <article className={clases}>{contenido}</article>;

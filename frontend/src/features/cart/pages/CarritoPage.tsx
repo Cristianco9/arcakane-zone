@@ -21,12 +21,12 @@ export function CarritoPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-12 sm:px-6">
-      <h1 className="text-2xl font-extrabold text-white">Tu carrito</h1>
-      {edit.isError && <p role="alert" className="text-rose-300 [.light_&]:text-rose-800">{edit.error.message}</p>}
-      {isLoading && <p role="status" className="text-slate-300">Cargando carrito…</p>}
+      <h1 className="text-2xl font-extrabold text-content">Tu carrito</h1>
+      {edit.isError && <p role="alert" className="text-danger">{edit.error.message}</p>}
+      {isLoading && <p role="status" className="text-secondary-content">Cargando carrito…</p>}
       {error ? (
         <div className="space-y-3">
-          <p role="alert" className="text-rose-300 [.light_&]:text-rose-800">{error}</p>
+          <p role="alert" className="text-danger">{error}</p>
           <Button variant="secondary" onClick={() => void refresh()} disabled={isLoading}>Reintentar</Button>
         </div>
       ) : cart.items.length ? (
@@ -51,7 +51,7 @@ export function CarritoPage() {
         </>
       ) : !isLoading && (
         <div className="space-y-4">
-          <p className="text-slate-300">Tu carrito está vacío.</p>
+          <p className="text-secondary-content">Tu carrito está vacío.</p>
           <ButtonLink variant="secondary" to={routes.products}>Explorar catálogo de juegos</ButtonLink>
         </div>
       )}

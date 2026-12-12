@@ -9,14 +9,14 @@ import type { ResetStatus } from "../types";
 const MIN_LENGTH = 8;
 
 const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d9bff]";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 function fieldClass(hasError: boolean) {
   return cn(
-    "w-full rounded-md border bg-[#26262e] py-2.5 pl-3 pr-10 text-sm text-white",
-    "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2d9bff]",
+    "w-full rounded-md border bg-elevated py-2.5 pl-3 pr-10 text-sm text-content",
+    "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus",
     "disabled:opacity-60",
-    hasError ? "border-[#ff6b6b]" : "border-[#34343d]",
+    hasError ? "border-danger" : "border-control",
   );
 }
 
@@ -24,7 +24,7 @@ function fieldClass(hasError: boolean) {
 function CenteredCard({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-[60vh] w-full items-center justify-center px-4 py-10">
-      <section className="w-full max-w-sm rounded-xl border border-[#34343d] bg-[#1e1e24] p-6 sm:p-7">
+      <section className="w-full max-w-sm rounded-xl border border-control bg-surface p-6 sm:p-7">
         {children}
       </section>
     </div>
@@ -75,7 +75,7 @@ function PasswordField({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-xs text-[#a3a3b2]">
+      <label htmlFor={id} className="mb-1 block text-xs text-muted">
         {label}
       </label>
       <div className="relative">
@@ -101,7 +101,7 @@ function PasswordField({
           }
           aria-pressed={visible}
           className={cn(
-            "absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-[#a3a3b2] hover:text-white",
+            "absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted hover:text-content",
             focusRing,
           )}
         >
@@ -112,7 +112,7 @@ function PasswordField({
         <ul
           id={errorId}
           role="alert"
-          className="mt-1 space-y-0.5 text-xs text-[#ff6b6b]"
+          className="mt-1 space-y-0.5 text-xs text-danger"
         >
           {errors.map((message) => (
             <li key={message}>{message}</li>
@@ -126,15 +126,15 @@ function PasswordField({
 function InvalidLink() {
   return (
     <CenteredCard>
-      <h1 className="mb-3 text-xl font-bold text-white">Enlace no válido</h1>
-      <p role="alert" className="mb-5 text-sm text-[#a3a3b2]">
+      <h1 className="mb-3 text-xl font-bold text-content">Enlace no válido</h1>
+      <p role="alert" className="mb-5 text-sm text-muted">
         Este enlace ya se usó o venció. Solicita uno nuevo para cambiar tu
         contraseña.
       </p>
       <Link
         to={routes.forgotPassword}
         className={cn(
-          "block rounded-md bg-[#0073e6] py-2.5 text-center text-sm font-bold text-white hover:bg-[#1a84f0]",
+          "block rounded-md bg-primary py-2.5 text-center text-sm font-bold text-on-primary hover:bg-primary-hover",
           focusRing,
         )}
       >
@@ -217,8 +217,8 @@ export function ResetPasswordPage() {
 
   return (
     <CenteredCard>
-      <h1 className="mb-5 text-xl font-bold text-white">Nueva contraseña</h1>
-      <p className="mb-4 text-sm text-[#a3a3b2]">Elige una contraseña segura</p>
+      <h1 className="mb-5 text-xl font-bold text-content">Nueva contraseña</h1>
+      <p className="mb-4 text-sm text-muted">Elige una contraseña segura</p>
 
       <form onSubmit={handleSubmit} noValidate aria-busy={loading} className="space-y-4">
         <PasswordField
@@ -239,7 +239,7 @@ export function ResetPasswordPage() {
         />
 
         {generalError && (
-          <p role="alert" className="text-xs text-[#ff6b6b]">
+          <p role="alert" className="text-xs text-danger">
             {generalError}
           </p>
         )}
@@ -252,7 +252,7 @@ export function ResetPasswordPage() {
           type="submit"
           disabled={loading}
           className={cn(
-            "w-full rounded-md bg-[#0073e6] py-2.5 text-sm font-bold text-white hover:bg-[#1a84f0] disabled:opacity-60",
+            "w-full rounded-md bg-primary py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover disabled:opacity-60",
             focusRing,
           )}
         >

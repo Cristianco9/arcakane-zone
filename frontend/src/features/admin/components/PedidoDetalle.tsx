@@ -42,7 +42,7 @@ export function PedidoDetalle({ id, volver }: { id: number; volver: (modificado:
         <p>Estado actual: <strong>{pedido.estado}</strong></p>
         <h2 className="text-lg font-semibold">Videojuegos</h2>
         {pedido.detalles.length === 0 && <p>El pedido no tiene videojuegos.</p>}
-        <ul className="divide-y divide-white/10">{pedido.detalles.map(linea =>
+        <ul className="divide-y divide-divider">{pedido.detalles.map(linea =>
           <li className="flex flex-wrap justify-between gap-3 py-2" key={linea.id}>
             <div><strong>{linea.titulo_snapshot}</strong><p>{linea.plataforma_snapshot}</p></div>
             <p>{linea.cantidad} × {importePedido(linea.precio_unitario)} = {importePedido(linea.subtotal)}</p>

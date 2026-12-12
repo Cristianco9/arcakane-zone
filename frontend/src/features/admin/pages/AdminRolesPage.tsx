@@ -64,7 +64,7 @@ export function AdminRolesPage() {
               <Button variant="secondary" disabled={!!reason || remove.isPending} onClick={() => {
                 if (window.confirm(`¿Eliminar definitivamente el rol ${role.etiqueta}?`)) { setNotice(""); remove.mutate(role.id); }
               }}>Eliminar</Button>
-              {reason && <span className="text-sm text-slate-400">{reason}</span>}
+              {reason && <span className="text-sm text-muted">{reason}</span>}
             </div></li>;
         })}</ul>
       </>}

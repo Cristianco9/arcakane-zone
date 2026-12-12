@@ -74,10 +74,10 @@ export function PurchasePanel({ videojuego, onAdd, children, items, actualizando
   }
 
   return (
-    <aside className="space-y-4 rounded-xl border border-slate-700 bg-slate-900/60 p-6">
+    <aside className="space-y-4 rounded-xl border border-control bg-surface p-6">
       {children}
       <fieldset disabled={enviando || actualizando}>
-        <span className="mb-2 block text-xs uppercase tracking-wide text-slate-400">
+        <span className="mb-2 block text-xs uppercase tracking-wide text-muted">
           Plataforma
         </span>
         <PlatformSelector
@@ -91,43 +91,43 @@ export function PurchasePanel({ videojuego, onAdd, children, items, actualizando
       </fieldset>
 
       <div>
-        <span className="text-xs uppercase tracking-wide text-slate-400">
+        <span className="text-xs uppercase tracking-wide text-muted">
           Precio
         </span>
-        <div className="mt-1 text-3xl font-bold text-white">
+        <div className="mt-1 text-3xl font-bold text-content">
           {precioFormateado ?? '—'}
         </div>
       </div>
 
       {ofertaSel && <StockIndicator stock={ofertaSel.stock} />}
       {enCarrito > 0 && ofertaSel && (
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-secondary-content">
           Ya tienes {enCarrito} en el carrito. Puedes añadir {disponibles} más.
         </p>
       )}
       <div>
-        <label htmlFor="cantidad" className="block text-sm font-medium text-white">Cantidad</label>
+        <label htmlFor="cantidad" className="block text-sm font-medium text-content">Cantidad</label>
         <div className="mt-2 flex gap-2">
           <button type="button" aria-label="Disminuir cantidad" disabled={bloqueado || !valida || cantidad <= 1}
-            className="size-11 rounded-lg border border-slate-600 disabled:opacity-50"
+            className="size-11 rounded-lg border border-control disabled:opacity-50"
             onClick={() => cambiarCantidad(String(cantidad - 1))}>−</button>
           <input id="cantidad" type="number" inputMode="numeric" min={1} max={disponibles || undefined} step={1}
             disabled={bloqueado} value={disponibles ? entrada : ''}
             aria-invalid={mostrarValidacion} aria-describedby={mostrarValidacion ? 'cantidad-error' : undefined}
             onChange={(event) => cambiarCantidad(event.target.value)}
-            className="w-20 min-w-0 rounded-lg border border-slate-600 bg-slate-900 px-2 text-center text-white" />
+            className="w-20 min-w-0 rounded-lg border border-control bg-canvas px-2 text-center text-content" />
           <button type="button" aria-label="Aumentar cantidad" disabled={deshabilitado || cantidad >= disponibles}
-            className="size-11 rounded-lg border border-slate-600 disabled:opacity-50"
+            className="size-11 rounded-lg border border-control disabled:opacity-50"
             onClick={() => cambiarCantidad(String(cantidad + 1))}>+</button>
         </div>
         {mostrarValidacion && (
-          <p id="cantidad-error" role="alert" className="mt-2 text-sm text-rose-300">
+          <p id="cantidad-error" role="alert" className="mt-2 text-sm text-danger">
             Introduce un número entero entre 1 y {disponibles}.
           </p>
         )}
       </div>
 
-      {agregado && <p role="status" className="text-sm text-emerald-300">Producto añadido al carrito.</p>}
+      {agregado && <p role="status" className="text-sm text-success">Producto añadido al carrito.</p>}
 
       <AnimatePresence>
         {error && (
@@ -136,7 +136,7 @@ export function PurchasePanel({ videojuego, onAdd, children, items, actualizando
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="rounded-md bg-rose-500/10 p-3 text-sm text-rose-300"
+            className="rounded-md bg-danger-tint p-3 text-sm text-danger"
           >
             {error}
           </motion.div>
@@ -149,7 +149,7 @@ export function PurchasePanel({ videojuego, onAdd, children, items, actualizando
           disabled={deshabilitado}
           whileTap={tap}
           onClick={() => handleAdd(false)}
-          className="rounded-lg bg-accent-500 px-4 py-3 font-semibold text-white transition hover:bg-accent-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-accent px-4 py-3 font-semibold text-on-accent transition hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-accent-active disabled:cursor-not-allowed disabled:opacity-50"
         >
           {enviando ? 'Añadiendo…' : 'Añadir al carrito'}
         </motion.button>
@@ -158,7 +158,7 @@ export function PurchasePanel({ videojuego, onAdd, children, items, actualizando
           disabled={deshabilitado}
           whileTap={tap}
           onClick={() => handleAdd(true)}
-          className="rounded-lg border border-accent-300 px-4 py-3 font-semibold text-accent-300 transition hover:bg-accent-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300 active:bg-accent-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg border border-accent px-4 py-3 font-semibold text-accent transition hover:bg-accent-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-accent-tint disabled:cursor-not-allowed disabled:opacity-50"
         >
           Comprar ahora
         </motion.button>

@@ -34,7 +34,7 @@ function FilterGroup({ label, options, value, onChange }: {
   const groupId = label.toLowerCase().replace(/\s+/g, "-");
   return (
     <fieldset className="border-0 p-0">
-      <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+      <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-muted">
         {label}
       </legend>
       <ul className="space-y-1">
@@ -48,8 +48,8 @@ function FilterGroup({ label, options, value, onChange }: {
                 className={cn(
                   "flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition motion-reduce:transition-none",
                   selected
-                    ? "bg-brand-500/10 text-brand-100"
-                    : "text-slate-300 hover:bg-white/5",
+                    ? "bg-primary-tint text-primary"
+                    : "text-secondary-content hover:bg-subtle",
                 )}
               >
                 <input
@@ -59,7 +59,7 @@ function FilterGroup({ label, options, value, onChange }: {
                   value={option.value}
                   checked={selected}
                   onChange={() => onChange(option.value)}
-                  className="h-4 w-4 accent-brand-500"
+                  className="h-4 w-4 accent-primary"
                 />
                 <span>{option.label}</span>
               </label>
@@ -142,11 +142,11 @@ export function CatalogFiltersSidebar({
   return (
     <aside aria-label="Filtros del catálogo" className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-white">Filtros</h2>
+        <h2 className="text-base font-bold text-content">Filtros</h2>
         <button
           type="button"
           onClick={onClear}
-          className="text-xs font-semibold text-slate-400 hover:text-brand-200"
+          className="text-xs font-semibold text-muted hover:text-primary"
         >
           Limpiar filtros
         </button>
@@ -169,11 +169,11 @@ export function CatalogFiltersSidebar({
             plataforma: draft.plataforma,
           })
         }
-        className="w-full rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-400"
+        className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover"
       >
         Aplicar filtros
       </button>
-      <p className="text-[11px] leading-relaxed text-slate-500">
+      <p className="text-[11px] leading-relaxed text-muted">
         Nota: la API hoy acepta un solo valor por filtro. La selección múltiple
         queda registrada como mejora de backend.
       </p>

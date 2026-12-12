@@ -14,10 +14,10 @@ interface ItemMenu {
 const claseEnlace = ({ isActive }: { isActive: boolean }): string =>
   [
     "flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition motion-reduce:transition-none",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
     isActive
-      ? "bg-brand-500/15 text-brand-200 ring-1 ring-inset ring-brand-500/30"
-      : "text-slate-400 hover:bg-white/5 hover:text-slate-100",
+      ? "bg-primary-tint text-primary ring-1 ring-inset ring-focus"
+      : "text-muted hover:bg-subtle hover:text-secondary-content",
   ].join(" ");
 
 function IconoPerfil() {
@@ -115,18 +115,18 @@ export function CuentaLayout() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-        <aside className="rounded-2xl border border-white/10 bg-ink-950/60 p-2 shadow-xl shadow-black/20 lg:sticky lg:top-20 lg:p-4">
+        <aside className="rounded-2xl border border-divider bg-elevated p-2 shadow-xl shadow-black/20 lg:sticky lg:top-20 lg:p-4">
           <div className="hidden items-center gap-3 px-2 pb-4 lg:flex">
             <Avatar user={user} size="md" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-100">
+              <p className="truncate text-sm font-semibold text-secondary-content">
                 {nombre || user?.username}
               </p>
-              <p className="truncate text-xs text-slate-500">{user?.email}</p>
+              <p className="truncate text-xs text-muted">{user?.email}</p>
             </div>
           </div>
 
-          <p className="hidden px-2 pb-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 lg:block">
+          <p className="hidden px-2 pb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted lg:block">
             Mi cuenta
           </p>
 
@@ -140,11 +140,11 @@ export function CuentaLayout() {
                   </NavLink>
                 </li>
               ))}
-              <li className="ml-1 shrink-0 lg:ml-0 lg:mt-2 lg:w-full lg:border-t lg:border-white/10 lg:pt-2">
+              <li className="ml-1 shrink-0 lg:ml-0 lg:mt-2 lg:w-full lg:border-t lg:border-divider lg:pt-2">
                 <button
                   type="button"
                   onClick={signOut}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-900 motion-reduce:transition-none lg:justify-start"
+                  className="flex w-full items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-danger transition hover:bg-danger-tint hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2 focus-visible:ring-offset-surface motion-reduce:transition-none lg:justify-start"
                 >
                   <IconoSalir />
                   <span className="whitespace-nowrap">

@@ -1,3 +1,4 @@
+import { TableViewport } from "@/components/ui/TableViewport";
 import { useId, useState, type FormEvent } from "react";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
@@ -77,7 +78,7 @@ function FilterSelect({ label, value, options, onChange }: {
 }) {
   const id = useId();
   return <div>
-    <label htmlFor={id} className="text-sm text-slate-300">{label}</label>
+    <label htmlFor={id} className="text-sm text-secondary-content">{label}</label>
     <select id={id} value={value} onChange={event => onChange(event.target.value)} className={control}>
       {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select>
@@ -90,28 +91,28 @@ function EventDetail({ event, close }: { event: ActivityEvent; close: () => void
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 id="activity-detail-title" className="text-xl font-semibold">Detalle del evento #{event.id}</h2>
-        <p className="text-sm text-slate-400"><time dateTime={event.fecha_hora}>{formatDateTime(event.fecha_hora)}</time></p>
+        <p className="text-sm text-muted"><time dateTime={event.fecha_hora}>{formatDateTime(event.fecha_hora)}</time></p>
       </div>
       <Button variant="ghost" onClick={close}>Cerrar detalle</Button>
     </div>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      <div><dt className="text-slate-400">Actor</dt><dd>{event.actor_username ?? "Sistema"}{event.actor !== null ? ` (#${event.actor})` : ""}</dd></div>
-      <div><dt className="text-slate-400">Acción</dt><dd><code>{event.accion}</code></dd></div>
-      <div><dt className="text-slate-400">Tipo de recurso</dt><dd>{event.tipo_recurso}</dd></div>
-      <div><dt className="text-slate-400">Identificador del recurso</dt><dd>#{event.recurso_id}</dd></div>
-      <div><dt className="text-slate-400">Resultado</dt><dd>
+      <div><dt className="text-muted">Actor</dt><dd>{event.actor_username ?? "Sistema"}{event.actor !== null ? ` (#${event.actor})` : ""}</dd></div>
+      <div><dt className="text-muted">Acción</dt><dd><code>{event.accion}</code></dd></div>
+      <div><dt className="text-muted">Tipo de recurso</dt><dd>{event.tipo_recurso}</dd></div>
+      <div><dt className="text-muted">Identificador del recurso</dt><dd>#{event.recurso_id}</dd></div>
+      <div><dt className="text-muted">Resultado</dt><dd>
         <Badge tone={event.resultado === "exito" ? "success" : "warning"}>{event.resultado === "exito" ? "Éxito" : "Fallo"}</Badge>
       </dd></div>
     </dl>
     <div>
-      <h3 className="text-sm font-semibold text-slate-300">Metadatos seguros</h3>
+      <h3 className="text-sm font-semibold text-secondary-content">Metadatos seguros</h3>
       {metadata.length
         ? <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">{metadata.map(([key, value]) =>
-          <div key={key} className="rounded-lg border border-white/10 bg-ink-950/40 px-3 py-2">
-            <dt className="break-all text-xs text-slate-500">{key}</dt>
-            <dd className="break-words text-slate-200">{value}</dd>
+          <div key={key} className="rounded-lg border border-divider bg-elevated px-3 py-2">
+            <dt className="break-all text-xs text-muted">{key}</dt>
+            <dd className="break-words text-secondary-content">{value}</dd>
           </div>)}</dl>
-        : <p className="mt-2 text-sm text-slate-400">Sin metadatos adicionales.</p>}
+        : <p className="mt-2 text-sm text-muted">Sin metadatos adicionales.</p>}
     </div>
   </section>;
 }
@@ -155,9 +156,9 @@ export function AdminActivityPage() {
   return <div className="space-y-6">
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="text-sm font-medium uppercase tracking-wider text-brand-300">Administración</p>
-        <h1 className="mt-1 text-3xl font-extrabold text-white">Centro de actividad</h1>
-        <p className="mt-2 text-sm text-slate-400">Bitácora transversal de operaciones administrativas desde la API.</p>
+        <p className="text-sm font-medium uppercase tracking-wider text-primary">Administración</p>
+        <h1 className="mt-1 text-3xl font-extrabold text-content">Centro de actividad</h1>
+        <p className="mt-2 text-sm text-muted">Bitácora transversal de operaciones administrativas desde la API.</p>
       </div>
       <Button variant="secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>Actualizar</Button>
     </header>
@@ -182,7 +183,7 @@ export function AdminActivityPage() {
         <Input label="Hasta" type="date" value={draft.fecha_fin} onChange={event => update("fecha_fin", event.target.value)}
           error={fieldError(query.error, "fecha_fin")} />
       </div>
-      {validation && <p role="alert" className="text-sm text-rose-300">{validation}</p>}
+      {validation && <p role="alert" className="text-sm text-danger">{validation}</p>}
       <Failure error={query.error} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit">Aplicar filtros</Button>
@@ -195,13 +196,13 @@ export function AdminActivityPage() {
     {query.isPending && <p role="status">Cargando actividad…</p>}
     {query.isError && <Button variant="secondary" onClick={() => void query.refetch()}>Reintentar</Button>}
     {query.data && <>
-      <p className="text-sm text-slate-400">{query.data.pagination.count} eventos</p>
+      <p className="text-sm text-muted">{query.data.pagination.count} eventos</p>
       {query.data.data.length === 0
         ? <EmptyState title="No hay eventos" description="No se encontraron operaciones administrativas con los filtros seleccionados." />
-        : <div className="overflow-x-auto rounded-xl border border-white/10">
+        : <TableViewport label="Registro de actividad administrativa" className="rounded-xl border border-divider">
           <table className="min-w-full text-left text-sm">
             <caption className="sr-only">Bitácora administrativa</caption>
-            <thead className="text-slate-400">
+            <thead className="text-muted">
               <tr>
                 <th scope="col" className="px-3 py-3">Fecha y hora</th>
                 <th scope="col" className="px-3 py-3">Actor</th>
@@ -212,11 +213,11 @@ export function AdminActivityPage() {
               </tr>
             </thead>
             <tbody>
-              {query.data.data.map(event => <tr key={event.id} className="border-t border-white/10">
+              {query.data.data.map(event => <tr key={event.id} className="border-t border-divider">
                 <td className="px-3 py-3 whitespace-nowrap"><time dateTime={event.fecha_hora}>{formatDateTime(event.fecha_hora)}</time></td>
-                <td className="px-3 py-3">{event.actor_username ?? "Sistema"}{event.actor !== null && <span className="text-slate-500"> #{event.actor}</span>}</td>
+                <td className="px-3 py-3">{event.actor_username ?? "Sistema"}{event.actor !== null && <span className="text-muted"> #{event.actor}</span>}</td>
                 <td className="px-3 py-3"><code className="break-all">{event.accion}</code></td>
-                <td className="px-3 py-3"><span className="break-all">{event.tipo_recurso}</span><span className="block text-slate-500">#{event.recurso_id}</span></td>
+                <td className="px-3 py-3"><span className="break-all">{event.tipo_recurso}</span><span className="block text-muted">#{event.recurso_id}</span></td>
                 <td className="px-3 py-3"><Badge tone={event.resultado === "exito" ? "success" : "warning"}>{event.resultado === "exito" ? "Éxito" : "Fallo"}</Badge></td>
                 <td className="px-3 py-3">
                   <Button size="sm" variant="ghost" aria-expanded={selected?.id === event.id}
@@ -227,7 +228,7 @@ export function AdminActivityPage() {
               </tr>)}
             </tbody>
           </table>
-        </div>}
+        </TableViewport>}
       <Pagination current={query.data.pagination.page} total={query.data.pagination.total_pages} onChange={setPage} label="Paginación de actividad" />
     </>}
   </div>;

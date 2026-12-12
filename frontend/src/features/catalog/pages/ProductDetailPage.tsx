@@ -54,7 +54,7 @@ export function ProductDetailPage() {
   if ((estado === 'loading' && !data) || estado === 'idle') {
     return (
       <main className="mx-auto max-w-6xl px-4 py-10" aria-busy="true">
-        <p className="text-slate-300">Cargando videojuego…</p>
+        <p className="text-secondary-content">Cargando videojuego…</p>
       </main>
     );
   }
@@ -62,8 +62,8 @@ export function ProductDetailPage() {
   if (estado === 'notfound') {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-white">Videojuego no encontrado</h1>
-        <p className="mt-2 text-slate-400">
+        <h1 className="text-2xl font-bold text-content">Videojuego no encontrado</h1>
+        <p className="mt-2 text-muted">
           El título no existe o ya no está disponible.
         </p>
       </main>
@@ -73,14 +73,14 @@ export function ProductDetailPage() {
   if (estado === 'error' || !data) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 text-center" role="alert">
-        <h1 className="text-xl font-bold text-rose-400">
+        <h1 className="text-xl font-bold text-danger">
           No se pudo cargar el videojuego
         </h1>
-        <p className="mt-2 text-slate-400">{error ?? 'Error desconocido'}</p>
+        <p className="mt-2 text-muted">{error ?? 'Error desconocido'}</p>
         <button
           type="button"
           onClick={recargar}
-          className="mt-6 rounded-lg border border-brand-400 px-4 py-2 text-brand-300 hover:bg-brand-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-300"
+          className="mt-6 rounded-lg border border-primary px-4 py-2 text-primary hover:bg-primary-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           Reintentar
         </button>
@@ -109,7 +109,7 @@ export function ProductDetailPage() {
           >
             <header className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <h1 className="text-3xl font-bold text-white">{data.titulo}</h1>
+                <h1 className="text-3xl font-bold text-content">{data.titulo}</h1>
                 <WishlistButton
                   productId={String(data.id)}
                   productTitle={data.titulo}
@@ -118,14 +118,14 @@ export function ProductDetailPage() {
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
                 {data.clasificacion_edad && (
-                  <span className="rounded bg-slate-800 px-2 py-1 text-slate-300">
+                  <span className="rounded bg-supporting px-2 py-1 text-secondary-content">
                     {data.clasificacion_edad.nombre}
                   </span>
                 )}
                 {data.categorias.map((c) => (
                   <span
                     key={c.id}
-                    className="rounded bg-slate-800 px-2 py-1 text-slate-300"
+                    className="rounded bg-supporting px-2 py-1 text-secondary-content"
                   >
                     {c.nombre}
                   </span>
@@ -138,10 +138,10 @@ export function ProductDetailPage() {
 
         <div className="space-y-6 lg:col-start-1 lg:row-start-2">
           <section aria-labelledby="acerca-heading">
-            <h2 id="acerca-heading" className="text-xl font-semibold text-white">
+            <h2 id="acerca-heading" className="text-xl font-semibold text-content">
               Acerca del juego
             </h2>
-            <p className="mt-2 whitespace-pre-line text-slate-300">
+            <p className="mt-2 whitespace-pre-line text-secondary-content">
               {data.descripcion || 'Sin descripción disponible.'}
             </p>
           </section>

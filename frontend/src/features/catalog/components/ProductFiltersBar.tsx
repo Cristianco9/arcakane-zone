@@ -31,7 +31,7 @@ export function ProductFiltersBar({
     query.length > 0 || category !== ALL_FILTER || platform !== ALL_FILTER;
 
   return (
-    <section className="rounded-3xl border border-white/10 bg-ink-900/60 p-4 sm:p-5" aria-label="Filtros de productos">
+    <section className="rounded-3xl border border-divider bg-surface p-4 sm:p-5" aria-label="Filtros de productos">
       <div className="grid gap-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <SearchField
           label="Buscar productos"
@@ -60,7 +60,7 @@ export function ProductFiltersBar({
           Limpiar filtros
         </Button>
       </div>
-      <p className="mt-4 text-sm text-slate-500" aria-live="polite">
+      <p className="mt-4 text-sm text-muted" aria-live="polite">
         {resultCount} {resultCount === 1 ? "resultado" : "resultados"}
       </p>
     </section>
