@@ -1,7 +1,6 @@
 import { formatMoney } from "@/lib/format";
 import type { Cart } from "../types";
-
-const cartPanel = "rounded-xl border border-divider bg-surface p-5";
+import { CartGameCard } from "./CartGameCard";
 
 export function CartTotals({ subtotal }: { subtotal: number }) {
   return (
@@ -18,23 +17,10 @@ export function CartTotals({ subtotal }: { subtotal: number }) {
 
 export function CartReview({ cart }: { cart: Cart }) {
   return (
-    <section aria-labelledby="order-summary" className={`${cartPanel} min-w-0 space-y-4`}>
+    <section aria-labelledby="order-summary" className="min-w-0 space-y-4 rounded-2xl border border-divider bg-supporting p-4 sm:p-5">
       <h2 id="order-summary" className="text-lg font-bold text-content">Resumen del pedido</h2>
-      <ul className="divide-y divide-divider" aria-label="Productos del pedido">
-        {cart.items.map((item) => (
-          <li key={item.id} className="space-y-2 py-3">
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-              <div className="min-w-0 wrap-anywhere">
-                <p className="font-semibold text-content">{item.title || `Oferta #${item.offerId}`}</p>
-                <p className="text-sm text-secondary-content">
-                  {item.platform && `${item.platform} · `}{item.quantity} × {formatMoney(item.price)}
-                </p>
-              </div>
-              <span className="font-semibold text-content">{formatMoney(item.price * item.quantity)}</span>
-            </div>
-            {item.unavailableReason && <p className="text-sm text-danger">{item.unavailableReason}</p>}
-          </li>
-        ))}
+      <ul className="space-y-3" aria-label="Productos del pedido">
+        {cart.items.map((item) => <CartGameCard key={item.id} item={item} />)}
       </ul>
       <CartTotals subtotal={cart.subtotal} />
     </section>

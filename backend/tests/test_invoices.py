@@ -160,6 +160,9 @@ def test_two_card_purchases_of_same_game_have_distinct_invoice_numbers(
         assert pdf["Content-Disposition"] == f'attachment; filename="factura-{metadata["number"]}.pdf"'
         first_page = PdfReader(BytesIO(b"".join(pdf.streaming_content))).pages[0].extract_text()
         assert metadata["number"] in first_page
+        assert "PAGO REGISTRADO" in first_page
+        assert "Tarjeta de crédito o débito (Visa)" in first_page
+        assert "de prueba" not in first_page.lower()
         assert api.post(url, payload, format="json").status_code == 200
         assert api.get(metadata_url).json()["data"] == metadata
         return order_id, metadata["number"]
@@ -171,6 +174,11 @@ def test_two_card_purchases_of_same_game_have_distinct_invoice_numbers(
     assert first_order == pedido_con_item.pk
     assert second_order != first_order
     assert int(second_number.removeprefix("AZ-")) > int(first_number.removeprefix("AZ-"))
+
+    historical_invoice = Invoice.objects.get(order_id=first_order)
+    historical_invoice.snapshot["payment_method"] = "Tarjeta de prueba (Visa)"
+    historical_pdf = PdfReader(render_invoice_pdf(historical_invoice)).pages[0].extract_text()
+    assert "Tarjeta de crédito o débito (Visa)" in historical_pdf
 
 
 def test_invoice_repeats_table_headings_across_pages(usuario_cliente, pedido_con_item, oferta):

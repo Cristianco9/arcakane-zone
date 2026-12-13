@@ -105,6 +105,8 @@ it("allows cart corrections and shows the reviewed items, quantity, and total", 
   await user.click(await screen.findByRole("button", { name: "Reducir cantidad de Aventura" }));
   await user.click(await screen.findByRole("link", { name: "Continuar al checkout" }));
   const summary = await screen.findByRole("region", { name: "Resumen del pedido" });
+  expect(within(summary).getByRole("img", { name: "Portada de Aventura" })).toHaveAttribute("src", "/media/portadas/aventura.jpg");
+  expect(within(summary).queryByRole("button", { name: "Aumentar cantidad de Aventura" })).toBeNull();
   expect(within(summary).getByText(/1 ×/)).toBeVisible();
   expect(within(summary).getByText("Subtotal")).toBeVisible();
   expect(within(summary).getByText("Total")).toBeVisible();

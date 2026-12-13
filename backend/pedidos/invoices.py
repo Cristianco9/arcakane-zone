@@ -18,7 +18,7 @@ INK = colors.HexColor("#182B42")
 MUTED = colors.HexColor("#435871")
 LINE = colors.HexColor("#D7E1EC")
 SURFACE = colors.HexColor("#F2F6FA")
-PAYMENT_STATUS_LABELS = {"pending": "PAGO PENDIENTE", "paid": "PAGO DE PRUEBA REGISTRADO"}
+PAYMENT_STATUS_LABELS = {"pending": "PAGO PENDIENTE", "paid": "PAGO REGISTRADO"}
 
 
 @transaction.atomic
@@ -104,6 +104,10 @@ def render_invoice_pdf(invoice):
     seller = data["seller"]
     customer = data["customer"]
     payment_status = PAYMENT_STATUS_LABELS[data["payment_status"]]
+    payment_method = data["payment_method"]
+    if payment_method.startswith("Tarjeta de prueba"):
+        label = PAYMENT_METHODS[CheckoutDetails.PaymentMethod.CARD_SIMULATED]["label"]
+        payment_method = label + payment_method.removeprefix("Tarjeta de prueba")
     body = ParagraphStyle("InvoiceBody", fontName="Helvetica", fontSize=10, leading=15, textColor=INK)
     small = ParagraphStyle("InvoiceSmall", parent=body, fontSize=9, leading=13, textColor=MUTED)
     heading = ParagraphStyle("InvoiceTitle", parent=body, fontName="Helvetica-Bold", fontSize=27, leading=33)
@@ -165,7 +169,7 @@ def render_invoice_pdf(invoice):
         story.append(paragraph(locality))
     if customer.get("delivery_instructions"):
         story.append(field("Indicaciones de entrega", customer["delivery_instructions"]))
-    story.extend([Spacer(1, 8), field("Método de pago", data["payment_method"] or "Sin registrar"), Spacer(1, 18)])
+    story.extend([Spacer(1, 8), field("Método de pago", payment_method or "Sin registrar"), Spacer(1, 18)])
 
     rows = [[
         paragraph("PRODUCTO", small),
