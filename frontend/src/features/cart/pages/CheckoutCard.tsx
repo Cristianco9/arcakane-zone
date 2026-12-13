@@ -1,38 +1,20 @@
 import { useId } from "react";
-import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
+import { Controller, type Control } from "react-hook-form";
 import { CheckIcon } from "@/components/icons";
 import { TextField } from "@/features/auth/components/TextField";
-import { testCards, type CheckoutFields } from "../checkout";
+import type { CheckoutFields } from "../checkout";
 
 const brands = [
   { value: "visa", label: "Visa", logo: "/payments/visa.png" },
   { value: "mastercard", label: "Mastercard", logo: "/payments/mastercard.png" },
 ] as const;
 
-type CheckoutCardProps = Pick<UseFormReturn<CheckoutFields>, "control" | "setValue" | "clearErrors">;
-
-export function CheckoutCard({ control, setValue, clearErrors }: CheckoutCardProps) {
+export function CheckoutCard({ control }: { control: Control<CheckoutFields> }) {
   const brandError = useId();
-  const brand = useWatch({ control, name: "card_brand" });
-  const selectedBrand = brands.find(({ value }) => value === brand);
-  const number = selectedBrand && testCards[selectedBrand.value];
-
-  function fillExample() {
-    if (!number) return;
-    const nextYear = new Date().getFullYear() + 1;
-    setValue("card_number", number, { shouldDirty: true });
-    setValue("cardholder", "Cliente de prueba", { shouldDirty: true });
-    setValue("card_expiry", `12/${String(nextYear).slice(-2)}`, { shouldDirty: true });
-    setValue("card_cvc", "123", { shouldDirty: true });
-    clearErrors(["card_number", "cardholder", "card_expiry", "card_cvc"]);
-  }
 
   return (
     <div className="mt-4 space-y-5 rounded-xl border border-divider bg-supporting p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h2 className="font-semibold text-content">Datos de la tarjeta</h2>
-        <span className="rounded-full bg-primary-tint px-2.5 py-1 text-xs font-medium text-primary">Modo de prueba</span>
-      </div>
+      <h2 className="font-semibold text-content">Datos de la tarjeta</h2>
       <Controller name="card_brand" control={control} defaultValue="" shouldUnregister render={({ field, fieldState }) => (
         <fieldset aria-describedby={fieldState.error ? brandError : undefined}>
           <legend className="mb-2 text-sm font-medium text-secondary-content">Marca de tarjeta</legend>
@@ -59,13 +41,6 @@ export function CheckoutCard({ control, setValue, clearErrors }: CheckoutCardPro
           {fieldState.error && <p id={brandError} className="mt-2 text-sm text-danger">{fieldState.error.message}</p>}
         </fieldset>
       )} />
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-tint px-3 py-2.5">
-        <p className="text-sm text-secondary-content">Ingresa los datos manualmente o usa un ejemplo.</p>
-        <button type="button" onClick={fillExample} disabled={!number}
-          className="rounded px-1 py-1 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover disabled:text-muted disabled:no-underline">
-          Usar datos de prueba
-        </button>
-      </div>
       <Controller name="card_number" control={control} defaultValue="" shouldUnregister render={({ field, fieldState }) => (
         <TextField required label="Número de tarjeta" name={field.name} value={field.value ?? ""}
           onChange={(value) => field.onChange(value.replace(/\D/g, "").match(/.{1,4}/g)?.join(" ") ?? "")}

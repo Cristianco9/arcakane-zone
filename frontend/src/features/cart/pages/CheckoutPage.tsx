@@ -79,12 +79,14 @@ export function CheckoutPage() {
     queryKey: ["checkout", user?.id],
     queryFn: ({ signal }) => fetchCheckout(token ?? "", signal),
     enabled: Boolean(token) && !confirmation,
+    // A new visit must review the current cart before enabling payment.
+    staleTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false,
   });
 
-  const { clearErrors, control, handleSubmit, resetField, setError, setFocus, setValue, formState: { errors, isSubmitting } } =
+  const { control, handleSubmit, resetField, setError, setFocus, formState: { errors, isSubmitting } } =
     useForm<CheckoutFields>({
       defaultValues: {
         recipient_name: "", email: user?.email ?? "", phone: "", country: "Colombia",
@@ -172,7 +174,7 @@ export function CheckoutPage() {
               Pago pendiente mediante {confirmation.payment_method.label.toLowerCase()}. {confirmation.payment_method.instructions}
             </p>
           )}
-          {confirmation.payment_status === "paid" && <p className="text-secondary-content">Pago de prueba aprobado.</p>}
+          {confirmation.payment_status === "paid" && <p className="text-secondary-content">Pago aprobado.</p>}
           <OrderInvoice orderId={confirmation.order_id} />
           <ButtonLink variant="secondary" to={routes.pedidos}>Ver mis pedidos</ButtonLink>
         </section>
@@ -264,7 +266,7 @@ export function CheckoutPage() {
                       {errors.payment_method && <p id="checkout-payment-error" className="text-sm text-danger">{errors.payment_method.message}</p>}
                     </div>
                   )} />
-                  {payingByCard && <CheckoutCard control={control} setValue={setValue} clearErrors={clearErrors} />}
+                  {payingByCard && <CheckoutCard control={control} />}
                   <div className="mt-5 space-y-3 border-t border-divider pt-5">
                     {submissionError.length > 0 && (
                       <div role="alert" className="space-y-2 rounded-lg border border-danger bg-danger-tint p-3 text-sm text-danger">
@@ -280,7 +282,6 @@ export function CheckoutPage() {
                         ? (payingByCard ? "Procesando pago…" : "Confirmando…")
                         : (payingByCard ? `Pagar ${formatMoney(data.cart.subtotal)}` : "Confirmar pedido")}
                     </Button>
-                    {payingByCard && <p className="text-center text-xs text-muted">Simulación sin cobro real</p>}
                     {isSubmitting && <p role="status" className="text-sm text-secondary-content">Estamos registrando tu pedido…</p>}
                   </div>
                 </fieldset>

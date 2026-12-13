@@ -62,7 +62,7 @@ class CheckoutRequestSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"city": "Selecciona un municipio del departamento indicado."})
         if attrs["payment_method"] == CheckoutDetails.PaymentMethod.CARD_SIMULATED:
             if not card_checkout_available():
-                raise serializers.ValidationError({"payment_method": "El pago con tarjeta de prueba no está disponible."})
+                raise serializers.ValidationError({"payment_method": "El pago con tarjeta no está disponible."})
             if not attrs.get("payment_brand"):
                 raise serializers.ValidationError({"card_brand": "Selecciona Visa o Mastercard."})
         elif attrs.get("payment_brand"):
@@ -179,7 +179,7 @@ class CheckoutView(APIView):
         if checkout is None:
             return respuesta_error(
                 "pago_simulado_rechazado",
-                "La pasarela simulada rechazó el pago. Puedes intentar de nuevo o elegir otro medio.",
+                "El pago fue rechazado. Vuelve a intentarlo o elige otro método de pago.",
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
             )
         payment_status = {

@@ -13,8 +13,8 @@ PAYMENT_METHODS = {
         "instructions": "Contacta a soporte con el número de pedido para recibir las instrucciones de transferencia.",
     },
     CheckoutDetails.PaymentMethod.CARD_SIMULATED: {
-        "label": "Tarjeta de prueba",
-        "instructions": "Simula un pago con Visa o Mastercard.",
+        "label": "Tarjeta de crédito o débito",
+        "instructions": "Visa y Mastercard.",
     },
 }
 

@@ -141,6 +141,38 @@ def test_historical_confirmation_issues_once_and_numbers_increase(
     assert second.number != first.number
 
 
+def test_two_card_purchases_of_same_game_have_distinct_invoice_numbers(
+    usuario_cliente, pedido_con_item, oferta, settings,
+):
+    settings.PAGOS_SIMULADO_MODO = "aprobar"
+    settings.PAGOS_SIMULADO_DIFERIDO = False
+    api = client_for(usuario_cliente)
+    url = "/api/v1/checkout/"
+
+    def buy_and_read_invoice():
+        payload = {**checkout(api), "payment_method": "card_simulated", "card_brand": "visa"}
+        response = api.post(url, payload, format="json")
+        assert response.status_code == 201, response.json()
+        order_id = response.json()["data"]["order_id"]
+        metadata_url = f"/api/v1/pedidos/{order_id}/invoice/metadata/"
+        metadata = api.get(metadata_url).json()["data"]
+        pdf = download(api, Pedido.objects.get(pk=order_id))
+        assert pdf["Content-Disposition"] == f'attachment; filename="factura-{metadata["number"]}.pdf"'
+        first_page = PdfReader(BytesIO(b"".join(pdf.streaming_content))).pages[0].extract_text()
+        assert metadata["number"] in first_page
+        assert api.post(url, payload, format="json").status_code == 200
+        assert api.get(metadata_url).json()["data"] == metadata
+        return order_id, metadata["number"]
+
+    first_order, first_number = buy_and_read_invoice()
+    assert agregar_o_incrementar(usuario_cliente, oferta.pk)[0]
+    second_order, second_number = buy_and_read_invoice()
+
+    assert first_order == pedido_con_item.pk
+    assert second_order != first_order
+    assert int(second_number.removeprefix("AZ-")) > int(first_number.removeprefix("AZ-"))
+
+
 def test_invoice_repeats_table_headings_across_pages(usuario_cliente, pedido_con_item, oferta):
     Pedido.objects.filter(pk=pedido_con_item.pk).update(estado_id="confirmado")
     for index in range(1, 35):

@@ -13,10 +13,10 @@ type InitialEntries = ComponentProps<typeof MemoryRouter>["initialEntries"];
 export function renderHome(
   ui: ReactElement,
   initialEntries: InitialEntries = ["/"],
-): RenderResult {
-  const queryClient = new QueryClient({
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  }),
+): RenderResult {
   return render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>

@@ -100,8 +100,7 @@ El checkout envía dentro de Colombia. La migración carga los departamentos,
 Bogotá D. C. y los municipios a partir del [catálogo DIVIPOLA del DANE](https://www.datos.gov.co/d/gdxc-w37w).
 El formulario de tarjeta usa la pasarela simulada. Puedes ingresar un número
 Visa o Mastercard que pase la validación de formato y dígito de control, una
-fecha vigente y un CVV de tres dígitos. **Usar datos de prueba** completa el
-formulario con un ejemplo. El servidor recibe únicamente la marca.
+fecha vigente y un CVV de tres dígitos. El servidor recibe únicamente la marca.
 
 Para cargar datos de ejemplo del catálogo:
 

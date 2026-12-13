@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -17,7 +18,7 @@ const paymentOption = {
   instructions: "Paga al recibir el pedido.",
 };
 const cardOption = {
-  code: "card_simulated", label: "Tarjeta de prueba", instructions: "Simula un pago con Visa o Mastercard.",
+  code: "card_simulated", label: "Tarjeta de crédito o débito", instructions: "Visa y Mastercard.",
 };
 
 function cartResponse(quantity = 2, available = true) {
@@ -41,7 +42,7 @@ function reviewResponse(quantity = 2, available = true, paymentMethods = [paymen
   });
 }
 
-function startAt(path = "/checkout") {
+function startAt(path = "/checkout", queryClient?: QueryClient) {
   server.use(http.get("*/api/v1/checkout/ubicaciones/", () => HttpResponse.json({
     success: true, data: { departamentos: [
       { codigo: "11", nombre: "Bogotá", municipios: [{ codigo: "11001", nombre: "Bogotá" }] },
@@ -57,6 +58,7 @@ function startAt(path = "/checkout") {
       <Route path="/checkout" element={<CheckoutPage />} />
     </Routes>,
     [path],
+    queryClient,
   );
 }
 
@@ -228,11 +230,11 @@ it("validates different card numbers in the browser and sends only the selected 
   startAt();
   await enterShipping(user);
   expect(screen.queryByLabelText(/número de tarjeta/i)).toBeNull();
-  await user.click(screen.getByRole("radio", { name: /tarjeta de prueba/i }));
+  await user.click(screen.getByRole("radio", { name: /tarjeta de crédito o débito/i }));
   const visa = screen.getByRole("radio", { name: "Visa" });
   const mastercard = screen.getByRole("radio", { name: "Mastercard" });
-  const useExample = screen.getByRole("button", { name: "Usar datos de prueba" });
-  expect(useExample).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Usar datos de prueba" })).toBeNull();
+  expect(screen.queryByText(/modo de prueba|simulación/i)).toBeNull();
   await user.click(visa);
   expect(visa).toBeChecked();
   await user.type(screen.getByLabelText(/nombre del titular/i), "Carlos");
@@ -248,8 +250,6 @@ it("validates different card numbers in the browser and sends only the selected 
   await user.click(confirm);
   expect(await screen.findByText("Revisa la longitud y la marca del número de tarjeta.")).toBeVisible();
   expect(payloads).toHaveLength(0);
-  await user.click(useExample);
-  expect(number).toHaveValue("5555 5555 5555 4444");
   const securityCode = screen.getByLabelText(/código de seguridad/i);
   expect(securityCode).toHaveValue("123");
   await user.clear(number);
@@ -262,12 +262,52 @@ it("validates different card numbers in the browser and sends only the selected 
   await user.clear(number);
   await user.type(number, "2223520043560014");
   await user.click(confirm);
-  expect(await screen.findByText("Pago de prueba aprobado.")).toBeVisible();
+  expect(await screen.findByText("Pago aprobado.")).toBeVisible();
   expect(payloads).toHaveLength(1);
   expect(payloads[0]).toMatchObject({ payment_method: "card_simulated", card_brand: "mastercard" });
   for (const field of ["card_number", "card_cvc", "card_expiry", "cardholder"]) {
     expect(payloads[0]).not.toHaveProperty(field);
   }
+});
+
+it("starts a new checkout for the same product and shows the new invoice", async () => {
+  const user = userEvent.setup();
+  const submissions: number[] = [];
+  let currentCart = 16;
+  const invoices: Record<number, string> = { 16: "AZ-00000073", 17: "AZ-00000074" };
+  const cart = () => ({ ...cartResponse(), id: currentCart });
+  server.use(
+    http.get("*/api/v1/carrito/", () => HttpResponse.json({ success: true, data: cart() })),
+    http.get("*/api/v1/checkout/", () => HttpResponse.json({
+      success: true, data: { cart: cart(), revision, payment_methods: [paymentOption] },
+    })),
+    http.post("*/api/v1/checkout/", async ({ request }) => {
+      const { cart_id } = await request.json() as { cart_id: number };
+      submissions.push(cart_id);
+      return HttpResponse.json({ success: true, data: {
+        order_id: cart_id, total: "4000.00", payment_status: "pending", payment_method: paymentOption,
+      } });
+    }),
+    http.get("*/api/v1/pedidos/:id/invoice/metadata/", ({ params }) => {
+      const id = Number(params.id);
+      return HttpResponse.json({ success: true, data: {
+        number: invoices[id], issued_on: "2026-12-11", order_id: id, payment_status: "pending",
+      } });
+    }),
+  );
+  startAt("/checkout", new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } }));
+  await enterShipping(user);
+  await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+  expect(await screen.findByText(invoices[16])).toBeVisible();
+
+  // The same product has since been added to a new cart.
+  currentCart = 17;
+  await user.click(screen.getByRole("link", { name: "Volver al carrito" }));
+  await user.click(await screen.findByRole("link", { name: "Continuar al checkout" }));
+  await enterShipping(user);
+  await user.click(screen.getByRole("button", { name: "Confirmar pedido" }));
+  expect(await screen.findByText(invoices[17])).toBeVisible();
+  expect(submissions).toEqual([16, 17]);
 });
 
 it("retries the same cart following a network error and maps field errors returned by the server", async () => {

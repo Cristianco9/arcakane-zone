@@ -55,11 +55,6 @@ const shippingAndPaymentFields = z.object({
   payment_method: z.string().min(1, "Selecciona un método de pago."),
 });
 
-export const testCards = {
-  visa: "4242 4242 4242 4242",
-  mastercard: "5555 5555 5555 4444",
-};
-
 const cardBrand = z.enum(["visa", "mastercard"]);
 
 function matchesCardBrand(number: string, brand: z.infer<typeof cardBrand>) {
