@@ -140,6 +140,11 @@ export async function listarPedidos(
             .map((d) => {
               const dr = asRecord(d);
               if (!dr) return null;
+              const oferta = asRecord(dr.oferta_detalle);
+              const videojuego = asRecord(oferta?.videojuego);
+              const cover = [videojuego?.imagen_url, videojuego?.portada].find(
+                (value): value is string => typeof value === "string" && value.trim() !== "",
+              );
               return {
                 id: toNumber(dr.id, 0),
                 cantidad: toNumber(dr.cantidad, 0),
@@ -148,6 +153,7 @@ export async function listarPedidos(
                 precio_unitario:
                   typeof dr.precio_unitario === "string" ? dr.precio_unitario : undefined,
                 subtotal: String(dr.subtotal ?? "0"),
+                cover,
               };
             })
             .filter((d): d is NonNullable<typeof d> => d !== null)

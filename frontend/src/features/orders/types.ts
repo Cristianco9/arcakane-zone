@@ -23,6 +23,7 @@ export interface PedidoDetalleResumen {
   plataforma_snapshot: string;
   precio_unitario?: string;
   subtotal: string;
+  cover?: string;
 }
 
 export interface PedidoResumen {

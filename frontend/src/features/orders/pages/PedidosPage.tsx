@@ -5,6 +5,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useAuth } from "@/features/auth/AuthContext";
 import { mensajeError } from "@/features/auth/utils/errores";
+import { GameLineCard } from "@/features/catalog/components/GameLineCard";
 import { listarPedidos } from "../api";
 import { OrderInvoiceDisclosure } from "../components/OrderInvoice";
 
@@ -135,9 +136,9 @@ export function PedidosPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-secondary-content">
+                    <h2 className="text-sm font-semibold text-secondary-content">
                       Pedido #{pedido.id}
-                    </p>
+                    </h2>
                     <p className="text-xs text-muted">
                       {fechaLegible(pedido.creado_en)}
                     </p>
@@ -158,25 +159,19 @@ export function PedidosPage() {
                 </div>
 
                 {pedido.detalles.length > 0 && (
-                  <ul className="mt-4 divide-y divide-divider border-t border-divider">
+                  <ul className="mt-4 space-y-3" aria-label={`Juegos del pedido #${pedido.id}`}>
                     {pedido.detalles.map((detalle) => (
-                      <li
+                      <GameLineCard
                         key={detalle.id}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
-                      >
-                        <span className="min-w-0 text-secondary-content">
-                          {detalle.cantidad} × {detalle.titulo_snapshot}
-                          {detalle.plataforma_snapshot ? (
-                            <span className="text-muted">
-                              {" "}
-                              · {detalle.plataforma_snapshot}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="text-muted">
-                          {importe(detalle.subtotal)}
-                        </span>
-                      </li>
+                        item={{
+                          title: detalle.titulo_snapshot || "Juego",
+                          platform: detalle.plataforma_snapshot,
+                          quantity: detalle.cantidad,
+                          unitPrice: detalle.precio_unitario ? Number(detalle.precio_unitario) : undefined,
+                          subtotal: Number(detalle.subtotal),
+                          cover: detalle.cover,
+                        }}
+                      />
                     ))}
                   </ul>
                 )}
