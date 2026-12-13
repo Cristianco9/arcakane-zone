@@ -1,13 +1,22 @@
-import type { ReactNode } from "react";
 import { formatMoney } from "@/lib/format";
-import type { Cart, CartItem } from "../types";
+import type { Cart } from "../types";
 
 const cartPanel = "rounded-xl border border-divider bg-surface p-5";
 
-export function CartReview({ cart, actions }: {
-  cart: Cart;
-  actions?: (item: CartItem) => ReactNode;
-}) {
+export function CartTotals({ subtotal }: { subtotal: number }) {
+  return (
+    <dl className="space-y-2 border-t border-divider pt-4">
+      <div className="flex justify-between gap-3 text-sm text-secondary-content">
+        <dt>Subtotal</dt><dd>{formatMoney(subtotal)}</dd>
+      </div>
+      <div className="flex justify-between gap-3 text-lg font-extrabold text-content">
+        <dt>Total</dt><dd>{formatMoney(subtotal)}</dd>
+      </div>
+    </dl>
+  );
+}
+
+export function CartReview({ cart }: { cart: Cart }) {
   return (
     <section aria-labelledby="order-summary" className={`${cartPanel} min-w-0 space-y-4`}>
       <h2 id="order-summary" className="text-lg font-bold text-content">Resumen del pedido</h2>
@@ -24,18 +33,10 @@ export function CartReview({ cart, actions }: {
               <span className="font-semibold text-content">{formatMoney(item.price * item.quantity)}</span>
             </div>
             {item.unavailableReason && <p className="text-sm text-danger">{item.unavailableReason}</p>}
-            {actions?.(item)}
           </li>
         ))}
       </ul>
-      <dl className="space-y-2 border-t border-divider pt-4">
-        <div className="flex justify-between gap-3 text-sm text-secondary-content">
-          <dt>Subtotal</dt><dd>{formatMoney(cart.subtotal)}</dd>
-        </div>
-        <div className="flex justify-between gap-3 text-lg font-extrabold text-content">
-          <dt>Total</dt><dd>{formatMoney(cart.subtotal)}</dd>
-        </div>
-      </dl>
+      <CartTotals subtotal={cart.subtotal} />
     </section>
   );
 }

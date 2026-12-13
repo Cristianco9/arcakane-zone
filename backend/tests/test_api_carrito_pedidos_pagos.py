@@ -51,6 +51,10 @@ def test_carrito_vacio_no_crea_pedido(usuario_cliente):
 
 def test_agregar_item_al_carrito(usuario_cliente, oferta):
     client = _auth(usuario_cliente)
+    juego = oferta.videojuego
+    juego.imagen_url = "https://example.test/portada.jpg"
+    juego.portada = "portadas/juego.jpg"
+    juego.save(update_fields=["imagen_url", "portada"])
 
     response = client.post(
         "/api/v1/carrito/items/",
@@ -68,6 +72,9 @@ def test_agregar_item_al_carrito(usuario_cliente, oferta):
     assert carrito.status_code == 200
     assert carrito.json()["data"]["total_items"] == 2
     assert len(carrito.json()["data"]["detalles"]) == 1
+    videojuego = carrito.json()["data"]["detalles"][0]["oferta_detalle"]["videojuego"]
+    assert videojuego["imagen_url"] == "https://example.test/portada.jpg"
+    assert videojuego["portada"].endswith("/media/portadas/juego.jpg")
 
 
 def test_agregar_misma_oferta_incrementa_cantidad(usuario_cliente, oferta):

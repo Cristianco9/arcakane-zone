@@ -11655,6 +11655,15 @@ components:
         titulo:
           type: string
           maxLength: 200
+        portada:
+          type: string
+          format: uri
+          nullable: true
+        imagen_url:
+          type: string
+          format: uri
+          description: URL pública de la portada cuando no se sube un archivo local.
+          maxLength: 200
         categoria:
           type: integer
           readOnly: true

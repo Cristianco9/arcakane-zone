@@ -1,11 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderHome } from "@/test/renderHome";
 import { server } from "@/test/server";
+import { COVER_FALLBACK } from "@/features/catalog/cover";
 import { CarritoPage } from "./CarritoPage";
 import { CheckoutPage } from "./CheckoutPage";
 
@@ -30,6 +31,10 @@ function cartResponse(quantity = 2, available = true) {
       id: 9, oferta: 2, cantidad: quantity, titulo_snapshot: "Aventura",
       precio_unitario: "2000.00", disponible: available,
       motivo_no_disponible: available ? null : "sin_stock",
+      oferta_detalle: {
+        plataforma_nombre: "PC",
+        videojuego: { id: 7, imagen_url: "", portada: "/media/portadas/aventura.jpg" },
+      },
     }],
     advertencias: available ? [] : [{ mensaje: "Aventura: quedan 1 unidades." }],
   };
@@ -90,6 +95,13 @@ it("allows cart corrections and shows the reviewed items, quantity, and total", 
   );
   startAt("/carrito");
   expect(screen.queryByRole("button", { name: "Confirmar pedido" })).toBeNull();
+  const games = await screen.findByRole("list", { name: "Juegos en el carrito" });
+  const cover = within(games).getByRole("img", { name: "Portada de Aventura" });
+  expect(cover).toHaveAttribute("src", "/media/portadas/aventura.jpg");
+  fireEvent.error(cover);
+  expect(cover).toHaveAttribute("src", COVER_FALLBACK);
+  expect(within(games).getByRole("link", { name: "Aventura" })).toHaveAttribute("href", "/productos/7");
+  expect(within(games).getByText("PC")).toBeVisible();
   await user.click(await screen.findByRole("button", { name: "Reducir cantidad de Aventura" }));
   await user.click(await screen.findByRole("link", { name: "Continuar al checkout" }));
   const summary = await screen.findByRole("region", { name: "Resumen del pedido" });

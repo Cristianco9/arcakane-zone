@@ -59,6 +59,7 @@ export function normalizeCart(raw: unknown): Cart {
     .map((it, i) => {
       const ofertaDetalle = asRecord(it.oferta_detalle);
       const videojuego = asRecord(ofertaDetalle?.videojuego);
+      const cover = firstDefined(it.portada, videojuego?.imagen_url, videojuego?.portada);
       return {
         id: (it.id as string | number) ?? `item-${i}`,
         offerId: String(
@@ -92,12 +93,7 @@ export function normalizeCart(raw: unknown): Cart {
             ? "Stock insuficiente para la cantidad solicitada."
             : "Este producto ya no está disponible."
           : undefined,
-        cover:
-          typeof it.portada === "string"
-            ? it.portada
-            : typeof videojuego?.imagen_url === "string"
-              ? videojuego.imagen_url
-              : null,
+        cover: typeof cover === "string" ? cover : null,
       };
     });
 

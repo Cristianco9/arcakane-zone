@@ -469,6 +469,8 @@ class VideojuegoResumenSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "titulo",
+            "portada",
+            "imagen_url",
             "categoria",
             "categoria_nombre",
             "categorias",
