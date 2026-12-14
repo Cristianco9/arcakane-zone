@@ -10,6 +10,7 @@ from .services import (
     cancelar_pedido,
     get_or_create_carrito,
     quitar_item,
+    revalidar_carrito,
 )
 
 
@@ -19,12 +20,14 @@ def _es_htmx(request) -> bool:
 
 def _render_carrito_zona(request, mensaje="", exito=True):
     pedido = get_or_create_carrito(request.user)
+    advertencias = revalidar_carrito(pedido, sincronizar=True)
     detalles = pedido.detalles.select_related(
         "oferta__videojuego", "oferta__plataforma"
     ).all()
     return render(request, "pedidos/_carrito_contenido.html", {
         "pedido": pedido,
         "detalles": detalles,
+        "advertencias": advertencias,
         "mensaje": mensaje,
         "exito": exito,
     })
@@ -35,10 +38,15 @@ def _render_carrito_zona(request, mensaje="", exito=True):
 @login_required
 def carrito(request):
     pedido = get_or_create_carrito(request.user)
+    advertencias = revalidar_carrito(pedido, sincronizar=True)
     detalles = pedido.detalles.select_related(
         "oferta__videojuego", "oferta__plataforma"
     ).all()
-    return render(request, "pedidos/carrito.html", {"pedido": pedido, "detalles": detalles})
+    return render(request, "pedidos/carrito.html", {
+        "pedido": pedido,
+        "detalles": detalles,
+        "advertencias": advertencias,
+    })
 
 
 @login_required
@@ -46,7 +54,11 @@ def agregar_al_carrito(request, oferta_id):
     if request.method != "POST":
         return redirect("catalogo:lista")
 
-    exito, mensaje = agregar_o_incrementar(request.user, oferta_id)
+    try:
+        quantity = int(request.POST.get("cantidad", 1))
+    except ValueError:
+        quantity = 0
+    exito, mensaje = agregar_o_incrementar(request.user, oferta_id, quantity)
 
     if _es_htmx(request):
         hx_target = request.headers.get("HX-Target", "")
@@ -73,8 +85,11 @@ def actualizar_item(request, detalle_id):
     if request.method != "POST":
         return redirect("pedidos:carrito")
 
-    cantidad = int(request.POST.get("cantidad", 1))
-    exito, mensaje = actualizar_cantidad(request.user, detalle_id, cantidad)
+    try:
+        quantity = int(request.POST["cantidad"])
+    except (KeyError, ValueError):
+        quantity = 0
+    exito, mensaje = actualizar_cantidad(request.user, detalle_id, quantity)
 
     if _es_htmx(request):
         return _render_carrito_zona(request, mensaje, exito)

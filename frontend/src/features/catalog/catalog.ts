@@ -10,8 +10,11 @@ function normalize(value: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-export function getProductById(productId: string): Product | undefined {
-  return products.find((product) => product.id === productId);
+export function getProductById(
+  productId: string,
+  source: readonly Product[] = products,
+): Product | undefined {
+  return source.find((product) => product.id === productId);
 }
 
 export function getPublishedOffers(product: Product): ProductOffer[] {
@@ -60,8 +63,9 @@ export function filterProducts(
 
 export function groupProductsByCategory(
   source: readonly Product[],
+  categoryList: readonly CatalogCategory[] = categories,
 ): { category: CatalogCategory; products: Product[] }[] {
-  return categories
+  return categoryList
     .map((category) => ({
       category,
       products: source.filter((product) => product.category.id === category.id),
@@ -69,17 +73,65 @@ export function groupProductsByCategory(
     .filter((group) => group.products.length > 0);
 }
 
-export function getRelatedProducts(product: Product, limit = 3): Product[] {
-  return products
+export function getRelatedProducts(
+  product: Product,
+  source: readonly Product[] = products,
+  limit = 3,
+): Product[] {
+  return source
     .filter((item) => item.id !== product.id && item.category.id === product.category.id)
     .slice(0, limit);
 }
 
-export function getAvailablePlatforms(source: readonly Product[] = products): string[] {
+export function getAvailablePlatforms(
+  source: readonly Product[] = products,
+  availablePlatforms: readonly string[] = platforms,
+): string[] {
   const usedPlatforms = new Set(
     source.flatMap((product) =>
       getPublishedOffers(product).map((offer) => offer.platform),
     ),
   );
-  return platforms.filter((platform) => usedPlatforms.has(platform));
+  const conocidas = availablePlatforms.filter((platform) => usedPlatforms.has(platform));
+  const adicionales = [...usedPlatforms]
+    .filter((platform) => !availablePlatforms.includes(platform))
+    .sort((a, b) => a.localeCompare(b, "es"));
+  return [...conocidas, ...adicionales];
+}
+
+import type { CatalogFilters } from "./types";
+
+// Nota: ALL_FILTER ya existe en este archivo.
+
+export const ORDERING_OPTIONS = [
+  { value: "-creado_en", label: "Más recientes" },
+  { value: "titulo", label: "Título (A-Z)" },
+  { value: "-titulo", label: "Título (Z-A)" },
+  { value: "-id", label: "Más vendidos (provisional)" },
+] as const;
+
+export const DEFAULT_ORDERING = "-creado_en";
+
+export function parseFilters(searchParams: URLSearchParams): CatalogFilters {
+  const rawPage = Number(searchParams.get("page") ?? "1");
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
+  return {
+    q: searchParams.get("q") ?? "",
+    categoria: searchParams.get("categoria") ?? ALL_FILTER,
+    genero: searchParams.get("genero") ?? ALL_FILTER,
+    plataforma: searchParams.get("plataforma") ?? ALL_FILTER,
+    ordering: searchParams.get("ordering") ?? DEFAULT_ORDERING,
+    page,
+  };
+}
+
+export function buildFiltersSearchParams(filters: CatalogFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.categoria !== ALL_FILTER) params.set("categoria", filters.categoria);
+  if (filters.genero !== ALL_FILTER) params.set("genero", filters.genero);
+  if (filters.plataforma !== ALL_FILTER) params.set("plataforma", filters.plataforma);
+  if (filters.ordering !== DEFAULT_ORDERING) params.set("ordering", filters.ordering);
+  if (filters.page > 1) params.set("page", String(filters.page));
+  return params;
 }

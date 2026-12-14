@@ -113,18 +113,24 @@ def test_login_credenciales_invalidas_devuelve_401():
     assert response.json()["error"]["code"] == "credenciales_invalidas"
 
 
-def test_login_por_sesion_mantiene_cookie(usuario_cliente):
+def test_login_issues_bearer_token_without_a_django_session(usuario_cliente):
     client = _client()
-    login = client.post(
+    response = client.post(
         "/api/v1/auth/login/",
         {"username": usuario_cliente.username, "password": "pass1234!"},
         format="json",
     )
-    perfil = client.get("/api/v1/auth/me/")
+    assert response.status_code == 200
+    assert not response.cookies
+    usuario_cliente.refresh_from_db()
+    assert usuario_cliente.last_login is not None
+    assert client.get("/api/v1/auth/me/").status_code == 401
 
-    assert login.status_code == 200
-    assert perfil.status_code == 200
-    assert perfil.json()["data"]["id"] == usuario_cliente.pk
+    token = response.json()["data"]["token"]
+    profile = client.get("/api/v1/auth/me/", HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert profile.status_code == 200
+    assert profile.json()["data"]["id"] == usuario_cliente.pk
+    assert not profile.cookies
 
 
 def test_perfil_requiere_autenticacion():
@@ -231,9 +237,7 @@ def test_logout_invalida_el_token(usuario_cliente):
     assert reutilizado.get("/api/v1/auth/me/").status_code == 401
 
 
-def test_endpoint_csrf_entrega_cookie():
+def test_obsolete_api_csrf_endpoint_does_not_issue_a_cookie():
     response = _client().get("/api/v1/auth/csrf/")
-
-    assert response.status_code == 200
-    assert response.json()["data"]["csrfToken"]
-    assert "csrftoken" in response.cookies
+    assert response.status_code == 404
+    assert not response.cookies

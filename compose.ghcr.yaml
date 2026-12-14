@@ -1,0 +1,15 @@
+# Aplicar después de compose.yaml y compose.prod.yaml.
+services:
+  db:
+    ports: !reset []
+
+  backend:
+    build: !reset null
+    image: "${GHCR_IMAGE_PREFIX:-ghcr.io/cristianco9/arcakane-zone}-backend:${IMAGE_TAG:?IMAGE_TAG debe ser el SHA publicado}"
+    ports: !reset []
+
+  frontend:
+    build: !reset null
+    image: "${GHCR_IMAGE_PREFIX:-ghcr.io/cristianco9/arcakane-zone}-frontend:${IMAGE_TAG:?IMAGE_TAG debe ser el SHA publicado}"
+    ports: !override
+      - "127.0.0.1:${FRONTEND_PUBLISHED_PORT:?FRONTEND_PUBLISHED_PORT is required}:${FRONTEND_PORT:?FRONTEND_PORT is required}"

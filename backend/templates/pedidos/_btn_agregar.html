@@ -8,8 +8,8 @@
     hx-push-url="{% url 'pedidos:carrito' %}">
     {% csrf_token %}
     <button type="submit"
-      class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold px-6 py-2 rounded-lg transition">
-      🛒 Agregar al carrito
+      class="w-full bg-accent-500 hover:bg-accent-400 active:bg-accent-600 text-white font-semibold px-6 py-2 rounded-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-300">
+      🛒 Añadir al carrito
     </button>
   </form>
   {% else %}

@@ -13,7 +13,7 @@ export function NotFoundPage() {
       <div className="flex flex-wrap gap-3">
         <ButtonLink to={routes.home}>Volver al inicio</ButtonLink>
         <ButtonLink to={routes.products} variant="secondary">
-          Ver productos
+          Explorar catálogo de juegos
         </ButtonLink>
       </div>
     </div>

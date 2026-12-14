@@ -13,18 +13,18 @@ export function ProductOffers({ product }: ProductOffersProps) {
 
   return (
     <section aria-labelledby="offers-heading">
-      <h2 id="offers-heading" className="text-lg font-bold text-white">
+      <h2 id="offers-heading" className="text-lg font-bold text-content">
         Ediciones disponibles
       </h2>
       <ul className="mt-3 space-y-2">
         {offers.map((offer) => (
           <li
             key={offer.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-divider bg-elevated/[0.03] px-4 py-3"
           >
             <div>
-              <p className="text-sm font-semibold text-slate-100">{offer.platform}</p>
-              <p className="mt-0.5 text-xs text-slate-500">SKU {offer.sku}</p>
+              <p className="text-sm font-semibold text-secondary-content">{offer.platform}</p>
+              <p className="mt-0.5 text-xs text-muted">SKU {offer.sku}</p>
             </div>
             <div className="flex items-center gap-3">
               <Badge tone={offer.stock > 0 ? "success" : "warning"}>
@@ -37,7 +37,7 @@ export function ProductOffers({ product }: ProductOffersProps) {
                   "Agotado"
                 )}
               </Badge>
-              <span className="text-base font-bold text-white">{formatPrice(offer.price)}</span>
+              <span className="text-base font-bold text-content">{formatPrice(offer.price)}</span>
             </div>
           </li>
         ))}

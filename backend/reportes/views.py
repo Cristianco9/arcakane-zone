@@ -13,8 +13,9 @@ UMBRAL_BAJO_STOCK = 5
 
 def _ofertas_catalogo():
     """Ofertas del catálogo con su contexto de videojuego precargado."""
-    return OfertaVideojuego.objects.select_related(
-        "videojuego", "plataforma", "videojuego__categoria", "videojuego__genero"
+    return (
+        OfertaVideojuego.objects.select_related("videojuego", "plataforma")
+        .prefetch_related("videojuego__categorias", "videojuego__generos")
     )
 
 
@@ -29,8 +30,14 @@ def dashboard(request):
     )
     conteo_estados = {e["estado"]: e["total"] for e in estados}
 
-    total_ventas = Venta.objects.aggregate(suma=Sum("total"))["suma"] or 0
-    num_pedidos_pagados = conteo_estados.get("pagado", 0)
+    # Los pedidos cancelados conservan su Venta, pero no cuentan como venta vigente.
+    total_ventas = (
+        Venta.objects.exclude(pedido__estado_id="cancelado").aggregate(
+            suma=Sum("total")
+        )["suma"]
+        or 0
+    )
+    num_pedidos_confirmados = conteo_estados.get("confirmado", 0) + conteo_estados.get("pagado", 0)
 
     ofertas = _ofertas_catalogo()
     agotados = ofertas.publicadas().filter(stock=0, videojuego__activo=True)
@@ -40,9 +47,11 @@ def dashboard(request):
 
     contexto = {
         "total_ventas": total_ventas,
-        "num_pedidos_pagados": num_pedidos_pagados,
+        "num_pedidos_pagados": num_pedidos_confirmados,
+        "num_pedidos_confirmados": num_pedidos_confirmados,
         "conteo_pendiente": conteo_estados.get("pendiente", 0),
         "conteo_pagado": conteo_estados.get("pagado", 0),
+        "conteo_confirmado": conteo_estados.get("confirmado", 0),
         "conteo_cancelado": conteo_estados.get("cancelado", 0),
         "agotados": agotados,
         "bajo_stock": bajo_stock,
@@ -55,7 +64,9 @@ def dashboard(request):
 
 @staff_member_required(login_url="login")
 def reporte_ventas(request):
-    ventas = Venta.objects.select_related(
+    ventas = Venta.objects.exclude(
+        pedido__estado_id="cancelado"
+    ).select_related(
         "pedido__cliente"
     ).prefetch_related(
         "pedido__detalles"
@@ -105,7 +116,7 @@ def reporte_inventario(request):
             stock__gt=UMBRAL_BAJO_STOCK, videojuego__activo=True
         )
     elif filtro == "inactivas":
-        ofertas = ofertas.exclude(estado_publicacion=OfertaVideojuego.EstadoPublicacion.PUBLICADO)
+        ofertas = ofertas.exclude(estado_publicacion_id="publicado")
 
     contexto = {
         "ofertas": ofertas,
@@ -136,9 +147,9 @@ def reporte_videojuegos(request):
     disponibilidad = request.GET.get("disponibilidad", "")
 
     if categoria_id:
-        ofertas = ofertas.filter(videojuego__categoria_id=categoria_id)
+        ofertas = ofertas.filter(videojuego__categorias__id=categoria_id).distinct()
     if genero_id:
-        ofertas = ofertas.filter(videojuego__genero_id=genero_id)
+        ofertas = ofertas.filter(videojuego__generos__id=genero_id).distinct()
     if plataforma_id:
         ofertas = ofertas.filter(plataforma_id=plataforma_id)
     if estado == "activo":

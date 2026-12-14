@@ -1,0 +1,10 @@
+Hola {{ pedido.cliente.username }}:
+
+{% if estado == "pagado" %}Tu pago ha sido aprobado y tu pedido ya está en preparación.{% elif estado == "cancelado" %}Tu pedido ha sido cancelado. Si correspondía un reembolso, ya fue registrado.{% else %}El estado de tu pedido ha cambiado a {{ etiqueta }}.{% endif %}
+
+Número de pedido: #{{ pedido.pk }}
+Estado actual: {{ etiqueta }}
+
+Este mensaje es informativo y no incluye datos de pago.
+
+Equipo de Arcakane Zone

@@ -1,42 +1,135 @@
 @import "tailwindcss";
 
-@theme {
-  --color-ink-950: #060913;
-  --color-ink-900: #0b1120;
-  --color-ink-800: #121a2e;
-  --color-ink-700: #1b2640;
-  --color-ink-600: #273551;
-
-  --color-brand-100: #ede9fe;
-  --color-brand-200: #ddd6fe;
-  --color-brand-300: #c4b5fd;
-  --color-brand-400: #a78bfa;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
-
-  --color-aqua-300: #67e8f9;
-  --color-aqua-400: #22d3ee;
-  --color-aqua-500: #06b6d4;
-
+@theme inline {
+  --color-canvas: var(--ui-canvas);
+  --color-surface: var(--ui-surface);
+  --color-elevated: var(--ui-elevated);
+  --color-supporting: var(--ui-supporting);
+  --color-subtle: var(--ui-subtle);
+  --color-hover: var(--ui-hover);
+  --color-active: var(--ui-active);
+  --color-content: var(--ui-content);
+  --color-secondary-content: var(--ui-secondary-content);
+  --color-muted: var(--ui-muted);
+  --color-divider: var(--ui-divider);
+  --color-control: var(--ui-control);
+  --color-primary: var(--ui-primary);
+  --color-primary-hover: var(--ui-primary-hover);
+  --color-primary-active: var(--ui-primary-active);
+  --color-on-primary: var(--ui-on-primary);
+  --color-primary-tint: var(--ui-primary-tint);
+  --color-secondary: var(--ui-secondary);
+  --color-secondary-tint: var(--ui-secondary-tint);
+  --color-accent: var(--ui-accent);
+  --color-accent-hover: var(--ui-accent-hover);
+  --color-accent-active: var(--ui-accent-active);
+  --color-on-accent: var(--ui-on-accent);
+  --color-accent-tint: var(--ui-accent-tint);
+  --color-success: var(--ui-success);
+  --color-success-tint: var(--ui-success-tint);
+  --color-warning: var(--ui-warning);
+  --color-warning-tint: var(--ui-warning-tint);
+  --color-danger: var(--ui-danger);
+  --color-danger-tint: var(--ui-danger-tint);
+  --color-info: var(--ui-info);
+  --color-info-tint: var(--ui-info-tint);
+  --color-focus: var(--ui-focus);
+  --color-disabled: var(--ui-disabled);
+  --color-disabled-content: var(--ui-disabled-content);
+  --color-media-scrim: var(--ui-media-scrim);
+  --color-on-media: var(--ui-on-media);
   --font-display: "Segoe UI", "Inter", system-ui, sans-serif;
 }
 
 @layer base {
-  html {
+  /* Azul, lima y magenta: triada sobre superficies neutras. */
+  :root {
     color-scheme: dark;
-    scroll-behavior: smooth;
+    --ui-canvas: #101014;
+    --ui-surface: #18181d;
+    --ui-elevated: #222228;
+    --ui-supporting: #1c1e25;
+    --ui-subtle: #272830;
+    --ui-hover: #30313a;
+    --ui-active: #3a3c47;
+    --ui-content: #f6f6f8;
+    --ui-secondary-content: #e2e3ea;
+    --ui-muted: #b5b8c5;
+    --ui-divider: #373943;
+    --ui-control: #85899a;
+    --ui-primary: #2eafff;
+    --ui-primary-hover: #6ac6ff;
+    --ui-primary-active: #249eed;
+    --ui-on-primary: #071522;
+    --ui-primary-tint: #152d3f;
+    --ui-secondary: #f38ac8;
+    --ui-secondary-tint: #3d2435;
+    --ui-accent: #b4ed58;
+    --ui-accent-hover: #ccf885;
+    --ui-accent-active: #a2dc43;
+    --ui-on-accent: #192306;
+    --ui-accent-tint: #29391a;
+    --ui-success: #80d8a6;
+    --ui-success-tint: #1c372a;
+    --ui-warning: #f8ce73;
+    --ui-warning-tint: #3b3020;
+    --ui-danger: #ff9ba1;
+    --ui-danger-tint: #41252b;
+    --ui-info: #73c9ff;
+    --ui-info-tint: #182e42;
+    --ui-focus: #78cfff;
+    --ui-disabled: #343641;
+    --ui-disabled-content: #afb2c0;
+    --ui-media-scrim: #141419;
+    --ui-on-media: #fafafe;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --ui-canvas: #f3f4f6;
+    --ui-surface: #fafafc;
+    --ui-elevated: #ffffff;
+    --ui-supporting: #eef0f4;
+    --ui-subtle: #e9ebf1;
+    --ui-hover: #e0e3eb;
+    --ui-active: #d5d9e5;
+    --ui-content: #191b23;
+    --ui-secondary-content: #3a3e4e;
+    --ui-muted: #52586b;
+    --ui-divider: #d1d5e0;
+    --ui-control: #777f91;
+    --ui-primary: #0067a3;
+    --ui-primary-hover: #005689;
+    --ui-primary-active: #004773;
+    --ui-on-primary: #ffffff;
+    --ui-primary-tint: #ddeefa;
+    --ui-secondary: #9a286e;
+    --ui-secondary-tint: #f8e4ef;
+    --ui-accent: #426607;
+    --ui-accent-hover: #365603;
+    --ui-accent-active: #2c4603;
+    --ui-on-accent: #ffffff;
+    --ui-accent-tint: #e9f4d8;
+    --ui-success: #286348;
+    --ui-success-tint: #e0f0e8;
+    --ui-warning: #765215;
+    --ui-warning-tint: #fbedd8;
+    --ui-danger: #a32d3c;
+    --ui-danger-tint: #fae5e8;
+    --ui-info: #0067a3;
+    --ui-info-tint: #ddeefa;
+    --ui-focus: #0067a3;
+    --ui-disabled: #e2e5ed;
+    --ui-disabled-content: #545b6e;
+    --ui-media-scrim: #141419;
+    --ui-on-media: #fafafe;
   }
 
   body {
     margin: 0;
-    min-width: 320px;
     min-height: 100svh;
-    background-color: var(--color-ink-950);
-    background-image:
-      radial-gradient(circle at 12% -10%, rgba(139, 92, 246, 0.2), transparent 36rem),
-      radial-gradient(circle at 88% 0%, rgba(34, 211, 238, 0.1), transparent 32rem);
-    background-attachment: fixed;
-    color: #dbe2f0;
+    background: var(--ui-canvas);
+    color: var(--ui-content);
     font-family: var(--font-display);
     -webkit-font-smoothing: antialiased;
   }
@@ -48,12 +141,38 @@
   }
 
   ::selection {
-    background-color: var(--color-brand-500);
-    color: #fff;
+    background: var(--ui-primary);
+    color: var(--ui-on-primary);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand-400);
+    outline: 2px solid var(--ui-focus);
     outline-offset: 3px;
+  }
+
+  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+    border-color: var(--ui-control);
+  }
+
+  :where(input, select, textarea):focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+  }
+
+  :where(button, input, select, textarea):disabled {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+}
+
+@layer components {
+  .recharts-default-tooltip {
+    background-color: var(--ui-elevated) !important;
+    border-color: var(--ui-divider) !important;
+    border-radius: 0.5rem;
+    color: var(--ui-content);
   }
 }

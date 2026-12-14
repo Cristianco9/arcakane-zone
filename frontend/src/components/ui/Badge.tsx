@@ -4,11 +4,11 @@ import { cn } from "../../lib/cn";
 type Tone = "neutral" | "brand" | "aqua" | "success" | "warning";
 
 const toneStyles: Record<Tone, string> = {
-  neutral: "border-white/10 bg-white/5 text-slate-300",
-  brand: "border-brand-400/30 bg-brand-500/15 text-brand-200",
-  aqua: "border-aqua-400/30 bg-aqua-500/10 text-aqua-300",
-  success: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300",
-  warning: "border-amber-400/30 bg-amber-500/10 text-amber-300",
+  neutral: "border-divider bg-subtle text-secondary-content",
+  brand: "border-primary bg-primary-tint text-primary",
+  aqua: "border-info bg-info-tint text-info",
+  success: "border-success bg-success-tint text-success",
+  warning: "border-warning bg-warning-tint text-warning",
 };
 
 interface BadgeProps extends ComponentPropsWithoutRef<"span"> {

@@ -17,13 +17,16 @@ from catalogo.models import (
     OfertaVideojuego,
     Plataforma,
     Videojuego,
+    VideojuegoCategoria,
+    VideojuegoGenero,
 )
 from pedidos.models import DetallePedido, Pedido
 
 ANTES = [("catalogo", "0001_initial"), ("pedidos", "0001_initial")]
 DESPUES = [
-    ("catalogo", "0002_ofertavideojuego"),
-    ("pedidos", "0002_detallepedido_oferta"),
+    ("catalogo", "0012_oferta_estado_definitivo"),
+    ("pedidos", "0008_pedido_estado_definitivo"),
+    ("pagos", "0007_pago_estado_definitivo"),
 ]
 
 
@@ -41,6 +44,13 @@ def _apps_at(migration_nodes):
     executor = MigrationExecutor(connection)
     executor.loader.build_graph()
     return executor.loader.project_state(migration_nodes).apps
+
+
+@pytest.fixture(autouse=True)
+def restaurar_esquema_actual(transactional_db):
+    yield
+    # PostgreSQL necesita el esquema completo antes del flush de Django.
+    _migrate()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -77,6 +87,11 @@ def test_migracion_traslada_precio_y_stock_a_la_oferta():
     assert oferta.sku == f"AZ-{vj.pk:04d}-{plataforma.pk:03d}"
     assert oferta.esta_publicada is True
 
+    # El teardown trunca solo las tablas del registro actual: si el esquema
+    # queda en una migración intermedia, una tabla histórica (p. ej.
+    # pagos_pago) sigue referenciada por FKs y PostgreSQL rechaza el TRUNCATE.
+    _migrate()
+
 
 @pytest.mark.django_db(transaction=True)
 def test_migracion_traslada_estado_no_publicado(usuario_cliente):
@@ -101,8 +116,10 @@ def test_migracion_traslada_estado_no_publicado(usuario_cliente):
     _migrate(DESPUES)
 
     oferta = OfertaVideojuego.objects.get(videojuego__titulo="Juego Retirado")
-    assert oferta.estado_publicacion == OfertaVideojuego.EstadoPublicacion.RETIRADO
+    assert oferta.estado_publicacion_id == "retirado"
     assert vj.pk is not None
+
+    _migrate()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -139,8 +156,9 @@ def test_migracion_reasigna_detalles_a_la_oferta(usuario_cliente):
 
     _migrate(DESPUES)
 
-    pedido = Pedido.objects.get(pk=pedido_viejo.pk)
-    detalle = pedido.detalles.get()
+    apps_despues = _apps_at(DESPUES)
+    HistoricalOrderLine = apps_despues.get_model("pedidos", "DetallePedido")
+    detalle = HistoricalOrderLine.objects.get(pedido_id=pedido_viejo.pk)
     assert detalle.oferta.videojuego.titulo == "Juego Comprado"
     assert detalle.oferta.precio_vigente == Decimal("50000.00")
     # El detalle conserva su precio unitario histórico y congela el snapshot.
@@ -148,6 +166,8 @@ def test_migracion_reasigna_detalles_a_la_oferta(usuario_cliente):
     assert detalle.titulo_snapshot == "Juego Comprado"
     assert detalle.plataforma_snapshot == "PC"
     assert detalle.cantidad == 2
+
+    _migrate()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -170,9 +190,9 @@ def test_migraciones_desde_cero_aplican_limpio(usuario_cliente):
     categoria = Categoria.objects.create(nombre="Acción")
     genero = Genero.objects.create(nombre="RPG")
     plataforma = Plataforma.objects.create(nombre="PC")
-    videojuego = Videojuego.objects.create(
-        titulo="Juego Desde Cero", categoria=categoria, genero=genero
-    )
+    videojuego = Videojuego.objects.create(titulo="Juego Desde Cero")
+    VideojuegoCategoria.objects.create(videojuego=videojuego, categoria=categoria)
+    VideojuegoGenero.objects.create(videojuego=videojuego, genero=genero)
     oferta = OfertaVideojuego.objects.create(
         videojuego=videojuego,
         plataforma=plataforma,
@@ -181,7 +201,7 @@ def test_migraciones_desde_cero_aplican_limpio(usuario_cliente):
         stock=2,
     )
     pedido = Pedido.objects.create(
-        cliente=usuario_cliente, estado=Pedido.Estado.PENDIENTE
+        cliente=usuario_cliente, estado_id="pendiente"
     )
     detalle = DetallePedido.objects.create(
         pedido=pedido, oferta=oferta, cantidad=1,

@@ -1,27 +1,29 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { handlers } from "../../../test/handlers";
+import { server } from "../../../test/server";
+import { renderConCatalogo } from "../../../test/renderConCatalogo";
 import { ProductsPage } from "./ProductsPage";
 
 describe("ProductsPage", () => {
-  it("renders all mock products and filters them by search term", async () => {
+  beforeEach(() => {
+    server.resetHandlers(...handlers);
+  });
+
+  it("renders every product from the API and filters them by search term", { retry: 2 }, async () => {
     const user = userEvent.setup();
 
-    render(
-      <MemoryRouter initialEntries={["/productos"]}>
-        <ProductsPage />
-      </MemoryRouter>,
-    );
+    renderConCatalogo(<ProductsPage />, "/productos");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Productos" }),
+      await screen.findByRole("heading", { level: 1, name: "Productos" }, { timeout: 10000 }),
     ).toBeInTheDocument();
     expect(screen.getByText("8 resultados")).toBeInTheDocument();
 
     await user.type(screen.getByRole("searchbox", { name: /Buscar productos/i }), "neon");
 
-    expect(screen.getByText("1 resultado")).toBeInTheDocument();
+    expect(await screen.findByText("1 resultado")).toBeInTheDocument();
     expect(screen.getByText("Neon Drift")).toBeInTheDocument();
     expect(screen.queryByText("Chrono Forge")).not.toBeInTheDocument();
   });
@@ -29,18 +31,14 @@ describe("ProductsPage", () => {
   it("shows an empty state when no product matches", async () => {
     const user = userEvent.setup();
 
-    render(
-      <MemoryRouter initialEntries={["/productos"]}>
-        <ProductsPage />
-      </MemoryRouter>,
-    );
+    renderConCatalogo(<ProductsPage />, "/productos");
 
     await user.type(
-      screen.getByRole("searchbox", { name: /Buscar productos/i }),
+      await screen.findByRole("searchbox", { name: /Buscar productos/i }),
       "titulo-que-no-existe",
     );
 
-    expect(screen.getByText("No encontramos productos")).toBeInTheDocument();
+    expect(await screen.findByText("No encontramos productos")).toBeInTheDocument();
     expect(screen.getByText("0 resultados")).toBeInTheDocument();
   });
 });

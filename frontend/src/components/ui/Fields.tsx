@@ -1,9 +1,9 @@
-import { useId, type ChangeEventHandler } from "react";
+import { useId, type ChangeEventHandler, type Ref } from "react";
 import { cn } from "../../lib/cn";
 import { SearchIcon } from "../icons";
 
 const fieldStyles =
-  "w-full rounded-xl border border-white/10 bg-ink-900/80 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-brand-400/70 focus:outline-none";
+  "w-full rounded-xl border border-control bg-surface py-2.5 text-sm text-secondary-content placeholder:text-muted transition focus:border-primary focus:outline-none";
 
 interface SearchFieldProps {
   label: string;
@@ -30,7 +30,7 @@ export function SearchField({
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <input
         id={id}
         type="search"
@@ -54,6 +54,11 @@ interface SelectFieldProps {
   options: readonly SelectOption[];
   onChange: (value: string) => void;
   className?: string;
+  visibleLabel?: boolean;
+  disabled?: boolean;
+  required?: boolean;
+  error?: string;
+  inputRef?: Ref<HTMLSelectElement>;
 }
 
 export function SelectField({
@@ -62,6 +67,11 @@ export function SelectField({
   options,
   onChange,
   className,
+  visibleLabel = false,
+  disabled = false,
+  required = false,
+  error,
+  inputRef,
 }: SelectFieldProps) {
   const id = useId();
   const handleChange: ChangeEventHandler<HTMLSelectElement> = (event) => {
@@ -69,25 +79,32 @@ export function SelectField({
   };
 
   return (
-    <div className={cn("relative", className)}>
-      <label htmlFor={id} className="sr-only">
+    <div className={className}>
+      <label htmlFor={id} className={visibleLabel ? "mb-1.5 block text-sm font-medium text-secondary-content" : "sr-only"}>
         {label}
+        {visibleLabel && required && <span aria-hidden="true" className="ml-1 text-primary">*</span>}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={handleChange}
-        className={cn(fieldStyles, "appearance-none px-3 pr-9")}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
-        ▾
-      </span>
+      <div className="relative">
+        <select
+          ref={inputRef}
+          id={id}
+          value={value}
+          onChange={handleChange}
+          required={required}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={cn(fieldStyles, "appearance-none px-3 pr-9 focus-visible:ring-2 focus-visible:ring-focus disabled:bg-disabled disabled:text-disabled-content", error && "border-danger")}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">
+          ▾
+        </span>
+      </div>
+      {error && <p id={`${id}-error`} className="mt-1.5 text-sm text-danger">{error}</p>}
     </div>
   );
 }

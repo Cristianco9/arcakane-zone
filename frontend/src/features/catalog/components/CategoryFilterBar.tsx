@@ -37,12 +37,12 @@ export function CategoryFilterBar({
             className={cn(
               "rounded-full border px-4 py-2 text-sm font-medium transition motion-reduce:transition-none",
               isSelected
-                ? "border-brand-400/50 bg-brand-500/20 text-brand-100"
-                : "border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-white",
+                ? "border-primary bg-primary-tint text-primary underline underline-offset-4"
+                : "border-divider bg-subtle text-muted hover:border-divider hover:text-content",
             )}
           >
             {option.label}
-            <span className="ml-2 text-xs text-slate-500">{option.count}</span>
+            <span className="ml-2 text-xs text-muted">{option.count}</span>
           </button>
         );
       })}

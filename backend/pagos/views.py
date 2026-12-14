@@ -3,15 +3,13 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from pedidos.models import Pedido
-from pedidos.services import validar_para_checkout
-
-from .services import procesar_pago_simulado
+from pedidos.services import confirmar_pedido, validar_para_checkout
 
 
 @login_required
 def checkout(request, pedido_id):
     pedido = get_object_or_404(
-        Pedido, pk=pedido_id, cliente=request.user, estado=Pedido.Estado.PENDIENTE
+        Pedido, pk=pedido_id, cliente=request.user, estado_id="pendiente"
     )
     errores = validar_para_checkout(pedido)
     if errores:
@@ -29,18 +27,20 @@ def procesar_pago(request, pedido_id):
         return redirect("pagos:checkout", pedido_id=pedido_id)
 
     pedido = get_object_or_404(
-        Pedido, pk=pedido_id, cliente=request.user, estado=Pedido.Estado.PENDIENTE
+        Pedido, pk=pedido_id, cliente=request.user, estado_id="pendiente"
     )
-    # Re-validar stock justo antes de cobrar
     errores = validar_para_checkout(pedido)
     if errores:
         for error in errores:
             messages.error(request, error)
         return redirect("pedidos:carrito")
 
-    exito, mensaje = procesar_pago_simulado(pedido)
-    if exito:
-        messages.success(request, mensaje)
-        return redirect("pedidos:detalle", pk=pedido_id)
-    messages.error(request, mensaje)
-    return redirect("pagos:checkout", pedido_id=pedido_id)
+    try:
+        confirmado = confirmar_pedido(request.user, pedido_id=pedido.pk)
+    except Exception as exc:
+        mensaje = getattr(exc, "detail", str(exc))
+        messages.error(request, str(mensaje))
+        return redirect("pagos:checkout", pedido_id=pedido_id)
+
+    messages.success(request, f"Pedido #{confirmado.pk} confirmado correctamente.")
+    return redirect("pedidos:detalle", pk=confirmado.pk)

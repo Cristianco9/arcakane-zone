@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+  <body>
+    <p>Hola {{ pedido.cliente.username }}:</p>
+    {% if estado == "pagado" %}
+    <p>Tu pago ha sido aprobado y tu pedido ya está en preparación.</p>
+    {% elif estado == "cancelado" %}
+    <p>
+      Tu pedido ha sido cancelado. Si correspondía un reembolso, ya fue
+      registrado.
+    </p>
+    {% else %}
+    <p>El estado de tu pedido ha cambiado a {{ etiqueta }}.</p>
+    {% endif %}
+    <ul>
+      <li>Número de pedido: #{{ pedido.pk }}</li>
+      <li>Estado actual: {{ etiqueta }}</li>
+    </ul>
+    <p>Este mensaje es informativo y no incluye datos de pago.</p>
+    <p>Equipo de Arcakane Zone</p>
+  </body>
+</html>
