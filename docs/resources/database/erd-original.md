@@ -1,6 +1,6 @@
 # Diagrama entidad-relación del diseño original
 
-Esta versión conserva las entidades, claves y cardinalidades del diseño original de Arcakane Zone. [Abrir el archivo de Draw.io](<resources/database/Diagrama entidad relación drawio.png>).
+Esta versión conserva las entidades, claves y cardinalidades del diseño original de Arcakane Zone. [Abrir el archivo de Draw.io](<Diagrama entidad relación drawio.png>).
 
 Consulta también el [diagrama del esquema normalizado](erd.md).
 

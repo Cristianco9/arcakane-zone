@@ -10,7 +10,7 @@ diccionario (`DetallePedido.pedido` es `CASCADE`; `Contacto.usuario` es
 `SET_NULL`; `UsuarioRol.usuario` es `CASCADE`).
 
 El diseño original se conserva en un [diagrama Mermaid](erd-original.md) y en el
-[archivo de Draw.io](<resources/database/Diagrama entidad relación drawio.png>).
+[archivo de Draw.io](<Diagrama entidad relación drawio.png>).
 
 ## Diagrama Mermaid
 

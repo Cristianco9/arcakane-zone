@@ -1,6 +1,6 @@
 # Diagrama de clases
 
-El diagrama muestra las clases, los atributos y las multiplicidades del diseño original de Arcakane Zone. [Abrir el archivo de Draw.io](<resources/classes/Diagrama de clases.drawio.png>).
+El diagrama muestra las clases, los atributos y las multiplicidades del diseño original de Arcakane Zone. [Abrir el archivo de Draw.io](<Diagrama de clases.drawio.png>).
 
 ```mermaid
 classDiagram
